@@ -7,7 +7,7 @@ from data.scripts.audit_p3_leakage import audit
 
 def task(tid, prompt, domain="coding", transfer=None):
     result = {"task_id": tid, "domain": domain, "prompt": prompt,
-              "operations": [{"op": "execute"}], "gold": {"label": "SUPPORT"}}
+              "operations": [{"op": "execute"}], "gold": {"label": "SUPPORT", "evidence": ["example evidence statement"]}}
     if transfer:
         result["transfer_task_id"] = transfer
     return result
