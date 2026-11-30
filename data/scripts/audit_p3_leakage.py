@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Read-only P3/P4 dataset split and answer-conditioning audit."""
+from __future__ import annotations
+import argparse
+import csv
+import hashlib
+import json
+import sys
+from collections import Counter, defaultdict
+from itertools import combinations
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from assist.ft.prepare_dataset import abstract_text, norm_text, shingles
+from assist.prompts import build_user_prompt
+
+SPLITS = ("train", "dev", "test")
+MANIFEST = "assist/ft/manifests/qwen3_06b_lora_v1_split.csv"
+SUMMARY = "assist/ft/manifests/qwen3_06b_lora_v1_split_summary.json"
+
+
+def read_tasks(path):
+    records = {}
+    with Path(path).open(encoding="utf-8") as stream:
+        for n, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            key = item["task_id"]
+            if key in records:
+                raise ValueError(f"duplicate task ID {key} on line {n}")
+            records[key] = item
+    return records
+
+
+def audit(tasks, manifest_rows, hints=None, summary=None):
+    """No changes to frozen files. Return a deterministic structured report."""
+    errors, warnings = [], []
+    base = {k: t for k, t in tasks.items() if not k.endswith("_T")}
+    manifest = {}
+    groups = defaultdict(set)
+
+    def issue(collection, code, **details):
+        collection.append({"check": code, **details})
+
+    for row in manifest_rows:
+        tid = row["base_task_id"]
+        if tid in manifest:
+            issue(errors, "duplicate_manifest_task", task_id=tid)
+            continue
+        manifest[tid] = row
+        split = row["split"]
+        if split not in SPLITS:
+            issue(errors, "invalid_split", task_id=tid, split=split)
+        groups[row["group_id"]].add(split)
+        if tid not in base:
+            issue(errors, "manifest_unknown_base", task_id=tid)
+            continue
+        task = base[tid]
+        transfer = task.get("transfer_task_id")
+        if transfer not in tasks or row["transfer_task_id"] != transfer:
+            issue(errors, "pair_missing_or_mismatched", task_id=tid)
+        if row["domain"] != task["domain"]:
+            issue(errors, "domain_mismatch", task_id=tid)
+        if task["domain"] == "science":
+            abstract = abstract_text(task)
+            digest = hashlib.sha256(abstract.encode()).hexdigest() if abstract else ""
+            if row["science_abstract_sha256"] != digest:
+                issue(errors, "science_abstract_fingerprint_mismatch", task_id=tid)
+
+    for tid in sorted(set(base) - set(manifest)):
+        issue(errors, "missing_manifest_base", task_id=tid)
+    for group, splits in sorted(groups.items()):
+        if len(splits) > 1:
+            issue(errors, "cross_split_group", group_id=group, splits=sorted(splits))
+
+    prompts, abstracts = defaultdict(lambda: defaultdict(set)), defaultdict(lambda: defaultdict(set))
+    sci, coding = [], []
+    for tid, row in sorted(manifest.items()):
+        if tid not in base or row["split"] not in SPLITS:
+            continue
+        task, split = base[tid], row["split"]
+        for ident in (tid, task.get("transfer_task_id")):
+            if ident in tasks:
+                norm = norm_text(tasks[ident]["prompt"])
+                if norm:
+                    prompts[norm][split].add(ident)
+        if task["domain"] == "science":
+            norm = abstract_text(task)
+            if norm:
+                abstracts[norm][split].add(tid)
+                sci.append((tid, split, norm))
+        elif task["domain"] == "coding":
+            coding.append((tid, split, norm_text(task["prompt"])))
+
+    for mapping, label in ((prompts, "cross_split_exact_prompt"),
+                           (abstracts, "cross_split_exact_science_abstract")):
+        for text, bysplit in mapping.items():
+            if len(bysplit) > 1:
+                issue(errors, label, splits=sorted(bysplit),
+                      ids=sorted(i for ids in bysplit.values() for i in ids),
+                      fingerprint=hashlib.sha256(text.encode()).hexdigest()[:12])
+
+    def similar(items, threshold, label, destination):
+        data = [(ident, split, shingles(value)) for ident, split, value in items]
+        for (a, sa, x), (b, sb, y) in combinations(data, 2):
+            if sa == sb or not x or not y:
+                continue
+            jaccard = len(x & y) / len(x | y)
+            if jaccard >= threshold:
+                issue(destination, label, first=a, second=b,
+                      splits=[sa, sb], jaccard=round(jaccard, 4))
+
+    similar(sci, 0.95, "cross_split_science_near_identical", errors)
+    similar(sci, 0.85, "science_similarity_review", warnings)
+    similar(coding, 0.90, "coding_similarity_review", warnings)
+
+    source_counts = Counter()
+    per_split = Counter()
+    if hints is not None:
+        keys = set()
+        for hint in hints:
+            tid = hint["task_id"]
+            key = (tid, hint["op"], hint["level"])
+            if key in keys:
+                issue(errors, "duplicate_hint_key", task_id=tid)
+            keys.add(key)
+            source = hint.get("source", "missing")
+            source_counts[source] += 1
+            if tid in manifest:
+                per_split[(manifest[tid]["split"], source)] += 1
+            if tid.endswith("_T"):
+                issue(errors, "hint_on_transfer_variant", task_id=tid)
+        if summary:
+            for source, field in (("qwen", "included_qwen"),
+                                  ("handwritten", "included_handwritten"),
+                                  ("fallback", "excluded_source_fallback")):
+                recorded = summary.get("source_filter_counts", {}).get(field)
+                if recorded != source_counts[source]:
+                    issue(warnings, "source_count_mismatch",
+                          source=source, raw=source_counts[source], recorded=recorded)
+
+    answer_conditioning = {"coding_level4": 0, "science_level4": 0}
+    for tid, task in sorted(base.items()):
+        if tid not in manifest:
+            continue
+        op = task["operations"][0]["op"]
+        for level in (1, 2, 3, 4):
+            prompt = build_user_prompt(task, op, level,
+                                       solution="AUDIT_SOLUTION_SENTINEL")
+            if level == 4:
+                if task["domain"] == "coding" and "Reference solution:" in prompt:
+                    answer_conditioning["coding_level4"] += 1
+                if task["domain"] == "science" and "Correct label:" in prompt:
+                    answer_conditioning["science_level4"] += 1
+            elif ("Reference solution:" in prompt or
+                  "AUDIT_SOLUTION_SENTINEL" in prompt or
+                  "Correct label:" in prompt):
+                issue(errors, "unexpected_gold_in_low_level_prompt",
+                      task_id=tid, level=level)
+
+    return {
+        "schema_version": 1,
+        "scope": "P3 frozen data and P4 committed task-group split; structural checks only",
+        "counts": {
+            "base_tasks": len(base), "total_tasks": len(tasks),
+            "manifest_rows": len(manifest_rows),
+            "base_by_split": dict(Counter(r["split"] for r in manifest.values())),
+            "groups_by_split": {
+                s: len({r["group_id"] for r in manifest.values() if r["split"] == s})
+                for s in SPLITS},
+            "hint_sources": dict(sorted(source_counts.items())),
+            "hint_sources_by_split": {
+                f"{s}:{source}": n
+                for (s, source), n in sorted(per_split.items())},
+        },
+        "answer_conditioning": answer_conditioning,
+        "errors": errors,
+        "warnings": warnings,
+        "limitations": [
+            "Exact checks cannot identify all paraphrased or semantic duplicates.",
+            "Near-duplicate shingle overlap is only a review heuristic.",
+            "Model pretraining exposure and human-label correctness cannot be audited here.",
+            "Level 4 prompts intentionally reveal reference solutions or gold science labels.",
+            "Most training hints are validator-filtered base-model pseudo-labels.",
+            "This audit does not measure model overfitting, semantic hint correctness or real learning.",
+        ],
+        "verdict": "FAIL" if errors else "PASS_WITH_WARNINGS" if warnings else "PASS",
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--root", type=Path, default=ROOT)
+    ap.add_argument("--report", type=Path, help="New JSON output path, never overwritten")
+    args = ap.parse_args()
+    root = args.root.resolve()
+    tasks = read_tasks(root / "data/tasks.jsonl")
+    with (root / MANIFEST).open(encoding="utf-8-sig", newline="") as f:
+        manifest = list(csv.DictReader(f))
+    with (root / "data/hints.jsonl").open(encoding="utf-8") as f:
+        hints = [json.loads(line) for line in f if line.strip()]
+    summary = json.loads((root / SUMMARY).read_text(encoding="utf-8"))
+    result = audit(tasks, manifest, hints, summary)
+    if args.report:
+        destination = args.report.resolve()
+        if destination.exists():
+            ap.error(f"Refusing to overwrite: {destination}")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, indent=2))
+    if result["errors"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

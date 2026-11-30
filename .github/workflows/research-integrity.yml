@@ -27,6 +27,8 @@ jobs:
         run: python -m pytest -q tests/
       - name: Manuscript numerical provenance
         run: python -m paper.check_reported_results
+      - name: P3 independent P4 split-leakage audit
+        run: python data/scripts/audit_p3_leakage.py
       - name: Frozen P3 data verification
         run: |
           python data/scripts/freeze_manifest.py --verify

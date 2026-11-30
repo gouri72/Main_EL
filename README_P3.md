@@ -107,6 +107,16 @@ python data/scripts/audit_agreement.py data/audit/annotations_P3.csv data/audit/
 
 The agreement report is generated only when both complete sheets exist.
 
+## Independent P4 split-contamination audit
+
+Run the new read-only audit to validate the committed train/dev/test mapping against frozen task pairs, normalized prompts, science abstracts and hint provenance:
+
+```powershell
+python data/scripts/audit_p3_leakage.py
+```
+
+The analysis and scientific limitations are documented in [P3 leakage audit](paper/p3_leakage_audit.md). The P4 Level 4 full-assistance prompt intentionally includes gold solutions or labels, so automatic validator acceptance is **not** independent answer accuracy.
+
 ## Important: do not accidentally rebuild the research corpus
 
 The scripts below are **regeneration tools** and will overwrite task files or
