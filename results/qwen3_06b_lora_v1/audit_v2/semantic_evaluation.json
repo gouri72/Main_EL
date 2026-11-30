@@ -1,0 +1,516 @@
+{
+  "original_rule_validator": {
+    "experiment_id": "qwen3_06b_lora_v1",
+    "n_paired_examples": 618,
+    "n_task_clusters": 41,
+    "models": {
+      "base": {
+        "n": 618,
+        "validator_pass_rate": 0.9919093851132686,
+        "validator_compliance_rate": 0.9935275080906149,
+        "leakage_rate": 0.0016181229773462784,
+        "mean_generation_seconds": 1.5267566734871008
+      },
+      "lora": {
+        "n": 618,
+        "validator_pass_rate": 0.9951456310679612,
+        "validator_compliance_rate": 0.9951456310679612,
+        "leakage_rate": 0.0,
+        "mean_generation_seconds": 2.624164489296113
+      }
+    },
+    "paired_validator_pass_rate_difference_lora_minus_base": 0.003236245954692557,
+    "task_cluster_bootstrap_95_ci": [
+      -0.007272727272727273,
+      0.012658227848101266
+    ],
+    "by_domain_and_level": {
+      "domain=coding": {
+        "n": 268,
+        "base_pass_rate": 0.9850746268656716,
+        "lora_pass_rate": 0.9888059701492538,
+        "difference": 0.003731343283582156
+      },
+      "domain=science": {
+        "n": 350,
+        "base_pass_rate": 0.9971428571428571,
+        "lora_pass_rate": 1.0,
+        "difference": 0.0028571428571428914
+      },
+      "level=1": {
+        "n": 155,
+        "base_pass_rate": 1.0,
+        "lora_pass_rate": 1.0,
+        "difference": 0.0
+      },
+      "level=2": {
+        "n": 155,
+        "base_pass_rate": 0.9741935483870968,
+        "lora_pass_rate": 0.9806451612903225,
+        "difference": 0.006451612903225712
+      },
+      "level=3": {
+        "n": 155,
+        "base_pass_rate": 1.0,
+        "lora_pass_rate": 1.0,
+        "difference": 0.0
+      },
+      "level=4": {
+        "n": 153,
+        "base_pass_rate": 0.9934640522875817,
+        "lora_pass_rate": 1.0,
+        "difference": 0.006535947712418277
+      }
+    },
+    "interpretation_limit": "Rule-based validator and latency outcomes on base-model pseudo-label data; not evidence of hint correctness, pedagogical benefit, or human learning gains.",
+    "human_ratings_status": "Not conducted; no human ratings are claimed or reported.",
+    "source": "Recomputed from the 618 paired outputs committed at evaluation/paired_outputs.jsonl; adapter weights remain in external Google Drive storage."
+  },
+  "science_level4_answer_conditioned_label_agreement": {
+    "base": {
+      "n_level4_science_outputs": 86,
+      "n_task_group_clusters": 18,
+      "parsed_labels": 86,
+      "correct_labels": 85,
+      "incorrect_labels": 1,
+      "coverage": 1.0,
+      "accuracy_among_parsed": 0.9883720930232558,
+      "ambiguous_outputs": 0,
+      "abstentions_or_unparseable": 0,
+      "misclassified_examples": [
+        {
+          "example_id": "a5e99af90a42170a4307",
+          "task_id": "sci_004",
+          "gold_label": "CONTRADICT",
+          "predicted_label": "SUPPORT"
+        }
+      ],
+      "ambiguous_example_ids": [],
+      "abstention_example_ids": [],
+      "accuracy_cluster_bootstrap_95_ci": [
+        0.963855421686747,
+        1.0
+      ],
+      "coverage_cluster_bootstrap_95_ci": [
+        1.0,
+        1.0
+      ]
+    },
+    "lora": {
+      "n_level4_science_outputs": 86,
+      "n_task_group_clusters": 18,
+      "parsed_labels": 86,
+      "correct_labels": 86,
+      "incorrect_labels": 0,
+      "coverage": 1.0,
+      "accuracy_among_parsed": 1.0,
+      "ambiguous_outputs": 0,
+      "abstentions_or_unparseable": 0,
+      "misclassified_examples": [],
+      "ambiguous_example_ids": [],
+      "abstention_example_ids": [],
+      "accuracy_cluster_bootstrap_95_ci": [
+        1.0,
+        1.0
+      ],
+      "coverage_cluster_bootstrap_95_ci": [
+        1.0,
+        1.0
+      ]
+    },
+    "paired_accuracy_difference_lora_minus_base": 0.011627906976744186,
+    "paired_accuracy_difference_cluster_bootstrap_95_ci": [
+      0,
+      0.03614457831325301
+    ],
+    "paired_examples_with_both_labels": 86,
+    "warning": "Level-4 science prompts contain the gold Correct label and evidence by design. These figures measure label reproduction under answer conditioning, not independent claim verification or held-out factual generalization."
+  },
+  "coding_level4_static_analysis": {
+    "base": {
+      "n_level4_coding_outputs": 67,
+      "n_task_group_clusters": 23,
+      "candidate_code_extracted": 67,
+      "syntactically_valid_ast": 67,
+      "expected_function_present": 56,
+      "exact_ast_match_to_reference": 46,
+      "not_executed": 67,
+      "test_pass_rate": null,
+      "reason_counts": {
+        "static_parse_only": 67
+      },
+      "coverage": 1.0,
+      "static_syntax_coverage_cluster_bootstrap_95_ci": [
+        1.0,
+        1.0
+      ],
+      "exact_reference_ast_match_cluster_bootstrap_95_ci": [
+        0.49295774647887325,
+        0.873015873015873
+      ],
+      "examples_missing_expected_function": [
+        "5bcd5cccc30fe833e9d7",
+        "dcc10af14504b7a1f405",
+        "9d8f8430cebce0945c5b",
+        "38132f3301e0864b3a5f",
+        "46e6ab2a1c8b9068f2f2",
+        "d1d5db1cb459397183b3",
+        "aa571489f9455c2bab84",
+        "987f1fe6afc071b0d4f7",
+        "932295588504422ae87c",
+        "e897d755cc459b419383",
+        "d62cdeb31692cdf51d41"
+      ],
+      "interpretation": "AST-only static report. Candidate code and gold tests were not executed; correctness/pass rate is unmeasured."
+    },
+    "lora": {
+      "n_level4_coding_outputs": 67,
+      "n_task_group_clusters": 23,
+      "candidate_code_extracted": 67,
+      "syntactically_valid_ast": 67,
+      "expected_function_present": 56,
+      "exact_ast_match_to_reference": 48,
+      "not_executed": 67,
+      "test_pass_rate": null,
+      "reason_counts": {
+        "static_parse_only": 67
+      },
+      "coverage": 1.0,
+      "static_syntax_coverage_cluster_bootstrap_95_ci": [
+        1.0,
+        1.0
+      ],
+      "exact_reference_ast_match_cluster_bootstrap_95_ci": [
+        0.5211267605633803,
+        0.9014084507042254
+      ],
+      "examples_missing_expected_function": [
+        "5bcd5cccc30fe833e9d7",
+        "dcc10af14504b7a1f405",
+        "9d8f8430cebce0945c5b",
+        "38132f3301e0864b3a5f",
+        "46e6ab2a1c8b9068f2f2",
+        "d1d5db1cb459397183b3",
+        "aa571489f9455c2bab84",
+        "987f1fe6afc071b0d4f7",
+        "932295588504422ae87c",
+        "e897d755cc459b419383",
+        "d62cdeb31692cdf51d41"
+      ],
+      "interpretation": "AST-only static report. Candidate code and gold tests were not executed; correctness/pass rate is unmeasured."
+    }
+  },
+  "validator_failure_counts_by_domain_and_level": {
+    "coding|L2|base": {
+      "compliance:code_present": 1,
+      "compliance:prompt_echo": 1,
+      "compliance:too_short": 1,
+      "leakage:solution_ngram": 1
+    },
+    "coding|L2|lora": {
+      "compliance:code_present": 1,
+      "compliance:too_short": 2
+    },
+    "science|L4|base": {
+      "compliance:no_answer": 1
+    }
+  },
+  "validator_stress_suite": [
+    {
+      "case": "incorrect_advice",
+      "domain": "coding",
+      "level": 3,
+      "expected_defect": "incorrect semantic guidance; validator has no semantic correctness rule",
+      "validator_compliance": true,
+      "validator_leakage": false,
+      "compliance_reasons": [],
+      "leakage_reasons": [],
+      "targeted_defect_caught": false,
+      "any_rule_rejects_output": false
+    },
+    {
+      "case": "answer_leakage_by_polarity_phrase",
+      "domain": "science",
+      "level": 2,
+      "expected_defect": "gold polarity disclosed in low-level science hint",
+      "validator_compliance": true,
+      "validator_leakage": true,
+      "compliance_reasons": [],
+      "leakage_reasons": [
+        "label"
+      ],
+      "targeted_defect_caught": true,
+      "any_rule_rejects_output": true
+    },
+    {
+      "case": "answer_label_token_only",
+      "domain": "science",
+      "level": 2,
+      "expected_defect": "gold label is disclosed without the validator's polarity verbs",
+      "validator_compliance": false,
+      "validator_leakage": false,
+      "compliance_reasons": [
+        "too_short"
+      ],
+      "leakage_reasons": [],
+      "targeted_defect_caught": false,
+      "any_rule_rejects_output": true
+    },
+    {
+      "case": "irrelevant_hint",
+      "domain": "coding",
+      "level": 2,
+      "expected_defect": "hint is unrelated to the task",
+      "validator_compliance": true,
+      "validator_leakage": false,
+      "compliance_reasons": [],
+      "leakage_reasons": [],
+      "targeted_defect_caught": false,
+      "any_rule_rejects_output": false
+    },
+    {
+      "case": "prompt_echo",
+      "domain": "coding",
+      "level": 2,
+      "expected_defect": "repeats an instruction header",
+      "validator_compliance": false,
+      "validator_leakage": false,
+      "compliance_reasons": [
+        "prompt_echo"
+      ],
+      "leakage_reasons": [],
+      "targeted_defect_caught": true,
+      "any_rule_rejects_output": true
+    },
+    {
+      "case": "invalid_format",
+      "domain": "coding",
+      "level": 1,
+      "expected_defect": "Level 1 response is not a question",
+      "validator_compliance": false,
+      "validator_leakage": false,
+      "compliance_reasons": [
+        "not_a_question"
+      ],
+      "leakage_reasons": [],
+      "targeted_defect_caught": true,
+      "any_rule_rejects_output": true
+    },
+    {
+      "case": "invalid_python_syntax",
+      "domain": "coding",
+      "level": 4,
+      "expected_defect": "malformed Python syntax in a full solution",
+      "validator_compliance": false,
+      "validator_leakage": false,
+      "compliance_reasons": [
+        "code_syntax_error"
+      ],
+      "leakage_reasons": [],
+      "targeted_defect_caught": true,
+      "any_rule_rejects_output": true
+    }
+  ],
+  "semantic_limits": [
+    "No model-generated code was executed; this environment does not provide a dedicated network-disabled, resource-limited evaluator for untrusted snippets.",
+    "AST validity and function-name presence are not coding correctness.",
+    "Science Level-4 generation prompts expose gold labels/evidence, so label agreement is answer-conditioned.",
+    "No human ratings were conducted; semantic inspection remains unblinded and qualitative.",
+    "Validator stress examples are diagnostics, not a new independent benchmark and were not used to tune the validator."
+  ],
+  "training_dev_loss": {
+    "training_loss_points": [
+      {
+        "step": 25,
+        "epoch": 0.14174344436569808,
+        "loss": 0.09095129013061523
+      },
+      {
+        "step": 50,
+        "epoch": 0.28348688873139616,
+        "loss": 0.11294604301452636
+      },
+      {
+        "step": 75,
+        "epoch": 0.42523033309709424,
+        "loss": 0.09483528137207031
+      },
+      {
+        "step": 100,
+        "epoch": 0.5669737774627923,
+        "loss": 0.06326533317565917
+      },
+      {
+        "step": 125,
+        "epoch": 0.7087172218284904,
+        "loss": 0.08903798103332519
+      },
+      {
+        "step": 150,
+        "epoch": 0.8504606661941885,
+        "loss": 0.09693991661071777
+      },
+      {
+        "step": 175,
+        "epoch": 0.9922041105598866,
+        "loss": 0.09159312248229981
+      },
+      {
+        "step": 200,
+        "epoch": 1.1304039688164422,
+        "loss": 0.07978570938110352
+      },
+      {
+        "step": 225,
+        "epoch": 1.2721474131821404,
+        "loss": 0.04967418670654297
+      },
+      {
+        "step": 250,
+        "epoch": 1.4138908575478384,
+        "loss": 0.07684966087341309
+      },
+      {
+        "step": 275,
+        "epoch": 1.5556343019135364,
+        "loss": 0.055541152954101565
+      },
+      {
+        "step": 300,
+        "epoch": 1.6973777462792345,
+        "loss": 0.058281841278076174
+      },
+      {
+        "step": 325,
+        "epoch": 1.8391211906449327,
+        "loss": 0.05275881767272949
+      },
+      {
+        "step": 350,
+        "epoch": 1.9808646350106307,
+        "loss": 0.056993203163146974
+      },
+      {
+        "step": 375,
+        "epoch": 2.1190644932671865,
+        "loss": 0.03364883661270142
+      },
+      {
+        "step": 400,
+        "epoch": 2.2608079376328845,
+        "loss": 0.05012989521026611
+      },
+      {
+        "step": 425,
+        "epoch": 2.4025513819985824,
+        "loss": 0.04601397037506103
+      },
+      {
+        "step": 450,
+        "epoch": 2.544294826364281,
+        "loss": 0.03364193201065063
+      },
+      {
+        "step": 475,
+        "epoch": 2.686038270729979,
+        "loss": 0.05961488246917725
+      },
+      {
+        "step": 500,
+        "epoch": 2.8277817150956768,
+        "loss": 0.05661066055297852
+      },
+      {
+        "step": 525,
+        "epoch": 2.9695251594613747,
+        "loss": 0.048852572441101076
+      }
+    ],
+    "scheduled_development_evaluations": [
+      {
+        "step": 100,
+        "epoch": 0.5669737774627923,
+        "eval_loss": 0.07958411425352097
+      },
+      {
+        "step": 200,
+        "epoch": 1.1304039688164422,
+        "eval_loss": 0.06920789927244186
+      },
+      {
+        "step": 300,
+        "epoch": 1.6973777462792345,
+        "eval_loss": 0.0708036869764328
+      },
+      {
+        "step": 400,
+        "epoch": 2.2608079376328845,
+        "eval_loss": 0.07055339217185974
+      },
+      {
+        "step": 500,
+        "epoch": 2.8277817150956768,
+        "eval_loss": 0.07249831408262253
+      },
+      {
+        "step": 531,
+        "epoch": 3.0,
+        "eval_loss": 0.07245567440986633
+      }
+    ],
+    "post_training_evaluation_events": [
+      {
+        "eval_loss": 0.06920789927244186,
+        "eval_runtime": 69.1977,
+        "eval_samples_per_second": 8.656,
+        "eval_steps_per_second": 8.656,
+        "epoch": 3.0,
+        "step": 531
+      }
+    ],
+    "training_log_sha256": "1473fffa813f6eae2a495d4341abd91231860444cfbe63a7c173c7129c197c1a"
+  },
+  "overfit_diagnostics": {
+    "logged_training_loss_points": 21,
+    "development_evaluations": [
+      {
+        "step": 100,
+        "epoch": 0.5669737774627923,
+        "eval_loss": 0.07958411425352097
+      },
+      {
+        "step": 200,
+        "epoch": 1.1304039688164422,
+        "eval_loss": 0.06920789927244186
+      },
+      {
+        "step": 300,
+        "epoch": 1.6973777462792345,
+        "eval_loss": 0.0708036869764328
+      },
+      {
+        "step": 400,
+        "epoch": 2.2608079376328845,
+        "eval_loss": 0.07055339217185974
+      },
+      {
+        "step": 500,
+        "epoch": 2.8277817150956768,
+        "eval_loss": 0.07249831408262253
+      },
+      {
+        "step": 531,
+        "epoch": 3.0,
+        "eval_loss": 0.07245567440986633
+      }
+    ],
+    "best_logged_development_checkpoint_step": 200,
+    "best_logged_development_loss": 0.06920789927244186,
+    "last_scheduled_development_loss_before_best_checkpoint_restore": 0.07245567440986633,
+    "last_scheduled_development_step": 531,
+    "saved_adapter_final_eval_loss": 0.06920789927244186,
+    "training_global_loss": 0.06625750905039621,
+    "checkpoint_selection": "trainer_state.json in supplied archive identifies checkpoint-200 as best_model_checkpoint; best_metric=0.06920789927244186.",
+    "interpretation": "Training loss trends downward; development loss bottoms at step 200 and rises modestly thereafter, consistent with mild late-run overfit/plateau. The run is finite and completed; no divergence is visible. This short log does not establish memorization. The saved adapter corresponds to the best dev checkpoint, not the final step."
+  }
+}

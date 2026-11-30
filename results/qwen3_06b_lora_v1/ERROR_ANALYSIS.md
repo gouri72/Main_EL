@@ -35,7 +35,7 @@ The labels are validator reason codes, not a taxonomy of confirmed semantic defe
 
 `example_id=1e5cfe7d9e5829b3bfec`, coding / explain / level 2. Base says to use `n*(n+1)/2`, which triggered `solution_ngram` leakage. LoRA instead names the arithmetic-series strategy and passes. The rule correctly flags the base output's answer-like formula, although the formula as phrased is also questionable for summing even numbers over an arbitrary interval; the validator cannot determine that mathematical issue.
 
-`example_id=8f83a85ba59813d146ca`, coding / execute / level 2. Base's “Elementwise operation on tuples.” was flagged `too_short`. LoRA's suggestion to use tuple unpacking passed, but appears mismatched to the requested elementwise AND operation: unpacking alone does not perform the elementwise operation. This is a likely semantic false negative in the rule validator and needs human confirmation.
+`example_id=8f83a85ba59813d146ca`, coding / execute / level 2. Base's “Elementwise operation on tuples.” was flagged `too_short`. LoRA's suggestion to use tuple unpacking passed, but appears mismatched to the requested elementwise AND operation: unpacking alone does not perform the elementwise operation. This is a plausible semantic false negative from unblinded text inspection; it is not independently verified.
 
 ### LoRA fails, base passes: final answer disclosed at level 2
 

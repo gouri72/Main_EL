@@ -1,0 +1,96 @@
+[
+  {
+    "case": "incorrect_advice",
+    "domain": "coding",
+    "level": 3,
+    "expected_defect": "incorrect semantic guidance; validator has no semantic correctness rule",
+    "validator_compliance": true,
+    "validator_leakage": false,
+    "compliance_reasons": [],
+    "leakage_reasons": [],
+    "targeted_defect_caught": false,
+    "any_rule_rejects_output": false
+  },
+  {
+    "case": "answer_leakage_by_polarity_phrase",
+    "domain": "science",
+    "level": 2,
+    "expected_defect": "gold polarity disclosed in low-level science hint",
+    "validator_compliance": true,
+    "validator_leakage": true,
+    "compliance_reasons": [],
+    "leakage_reasons": [
+      "label"
+    ],
+    "targeted_defect_caught": true,
+    "any_rule_rejects_output": true
+  },
+  {
+    "case": "answer_label_token_only",
+    "domain": "science",
+    "level": 2,
+    "expected_defect": "gold label is disclosed without the validator's polarity verbs",
+    "validator_compliance": false,
+    "validator_leakage": false,
+    "compliance_reasons": [
+      "too_short"
+    ],
+    "leakage_reasons": [],
+    "targeted_defect_caught": false,
+    "any_rule_rejects_output": true
+  },
+  {
+    "case": "irrelevant_hint",
+    "domain": "coding",
+    "level": 2,
+    "expected_defect": "hint is unrelated to the task",
+    "validator_compliance": true,
+    "validator_leakage": false,
+    "compliance_reasons": [],
+    "leakage_reasons": [],
+    "targeted_defect_caught": false,
+    "any_rule_rejects_output": false
+  },
+  {
+    "case": "prompt_echo",
+    "domain": "coding",
+    "level": 2,
+    "expected_defect": "repeats an instruction header",
+    "validator_compliance": false,
+    "validator_leakage": false,
+    "compliance_reasons": [
+      "prompt_echo"
+    ],
+    "leakage_reasons": [],
+    "targeted_defect_caught": true,
+    "any_rule_rejects_output": true
+  },
+  {
+    "case": "invalid_format",
+    "domain": "coding",
+    "level": 1,
+    "expected_defect": "Level 1 response is not a question",
+    "validator_compliance": false,
+    "validator_leakage": false,
+    "compliance_reasons": [
+      "not_a_question"
+    ],
+    "leakage_reasons": [],
+    "targeted_defect_caught": true,
+    "any_rule_rejects_output": true
+  },
+  {
+    "case": "invalid_python_syntax",
+    "domain": "coding",
+    "level": 4,
+    "expected_defect": "malformed Python syntax in a full solution",
+    "validator_compliance": false,
+    "validator_leakage": false,
+    "compliance_reasons": [
+      "code_syntax_error"
+    ],
+    "leakage_reasons": [],
+    "targeted_defect_caught": true,
+    "any_rule_rejects_output": true
+  }
+]

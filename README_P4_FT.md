@@ -6,6 +6,17 @@ This adds a separate, reproducible base-versus-LoRA experiment. It does not alte
 
 Chapter-ready P4 text, figures and limitations are collected in [`paper/p4_book_chapter_contribution.md`](paper/p4_book_chapter_contribution.md).
 
+The accuracy/leakage investigation and reproducible artifacts are documented in [`paper/p4_accuracy_and_leakage_audit.md`](paper/p4_accuracy_and_leakage_audit.md), with machine-readable outputs under `results/qwen3_06b_lora_v1/audit_v2/`. Regenerate the CPU audits and training-loss figure with:
+
+```bash
+python assist/ft/audit_lora_leakage.py --force
+python assist/ft/evaluate_lora_semantics.py --force
+python -m pip install matplotlib
+MPLCONFIGDIR=/tmp/mainel-mpl-cache python assist/ft/plot_training_loss.py --force
+```
+
+The 99% values are rule-validator acceptance, not overall semantic correctness. Science Level 4 label scores are answer-conditioned; Level 4 coding outputs were inspected statically without running untrusted code.
+
 - Dataset preparation and leakage checks have run locally. With seed 42, the manifest groups each base task with its transfer task and groups exact or very-near science abstracts (five-token-shingle Jaccard at least 0.95). It produced 208/46/46 base tasks in train/dev/test (416/92/92 including transfer variants) and 2,822/599/618 retained examples.
 - The reproducible split snapshot is checked in at `assist/ft/manifests/qwen3_06b_lora_v1_split.csv` with source hashes/counts in the adjacent JSON. Regenerate the working copy under `results/` with the preparation script.
 - The filter retains only base-task Qwen or handwritten hints that pass the current rule validator; the 21 fallback records are excluded. Actual retained targets: 4,030 Qwen-generated pseudo-labels and 9 handwritten hints. The validator is not a correctness or teaching-quality gold standard.
@@ -14,7 +25,7 @@ Chapter-ready P4 text, figures and limitations are collected in [`paper/p4_book_
 - Aggregate SVG figures are checked in under `results/qwen3_06b_lora_v1/figures/`. They can be regenerated from the committed summary with `python3 assist/ft/plot_recorded_summary.py`. The full-data chart script below remains available when the original `comparison_metrics.csv` is present.
 - All 618 paired outputs are committed at `results/qwen3_06b_lora_v1/evaluation/paired_outputs.jsonl`; all IDs and prompt hashes match the frozen prepared test split, the rows contain the required paired result fields, and the saved numeric summary reproduces exactly. Adapter-file hashes in `run_manifest.json` were checked against the supplied handoff archive. The adapter and checkpoints remain in Drive. The original Colab evaluation loaded the adapter successfully; a fresh CUDA load/generation smoke test was not performed in this workspace.
 - Independent human ratings were **not conducted** and will not be reported. The former blinded-sheet workflow is not part of the final study. Qualitative semantic observations in `ERROR_ANALYSIS.md` are unblinded text inspection, not independent human findings.
-- `prepare_error_review_sheets.py` uses the actual paired error CSV plus the prepared test prompts to sample cases from each validator pass/fail category, hide the model identities, and collect semantic error tags and explanations from reviewers.
+- `prepare_error_review_sheets.py` remains as an unused helper from an earlier workflow; no human semantic review or rating exercise was conducted.
 
 ## Colab runbook (T4-friendly start)
 
@@ -104,7 +115,7 @@ Verify the Drive artifacts, check adapter loading with a four-token smoke genera
 - `training/checkpoints/`, `training/adapter/`, `training_metadata.json`: checkpoints, adapter and recorded run details.
 - `evaluation/paired_outputs.jsonl`, `run_manifest.json`, `summary.json`, `comparison_metrics.csv`, `validator_failures.csv`, and `paired_error_cases.csv`: first-pass raw/cleaned outputs, hashed run config and adapter files, rule-validator metrics by domain/level/operation, task-cluster bootstrap interval, latency, and example-level cases.
 - `evaluation/blind_annotation_sheet.csv` and `annotation_key.csv` are retained as unused artifacts from an earlier proposed protocol; they are not evidence and no rating exercise was conducted. Do not use them to imply human evaluation.
-- `evaluation/paired_error_cases.csv` and [`ERROR_ANALYSIS.md`](results/qwen3_06b_lora_v1/ERROR_ANALYSIS.md): all four automated pass/fail pair categories with actual output text, category counts, and a clearly labeled qualitative inspection. `prepare_error_review_sheets.py` creates blinded, sampled forms for independent human semantic review.
+- `evaluation/paired_error_cases.csv` and [`ERROR_ANALYSIS.md`](results/qwen3_06b_lora_v1/ERROR_ANALYSIS.md): all four automated pass/fail pair categories with actual output text, category counts, and clearly labeled unblinded qualitative inspection. No independent human validation is claimed.
 - `evaluation/figures/`: overall model comparison and level-wise compliance/leakage charts.
 
 Automated validator acceptance is `compliance AND not leakage`; report compliance and leakage separately too. Leakage rate means the rule-based validator flagged output and is not a measured false-negative rate. Task-cluster bootstrap resamples group IDs so operation/level variants from one task group are not counted as independent clusters. The validator does not assess operation relevance, factual correctness, helpfulness, or learner outcomes. No statistical significance should be claimed from the bootstrap interval alone.

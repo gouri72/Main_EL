@@ -1,6 +1,6 @@
 # HumanFirst-Route: Operation-Aware Reinforcement Learning for Adaptive AI Assistance and Simulated Unaided Transfer
 
-**Integrated research manuscript draft — 23 November 2026.** Team approval, author metadata, and venue-specific formatting are still required. This project reports simulator and automated model-evaluation results; no learner-participant experiment or independent human annotation study has been completed.
+**Integrated research manuscript draft — 23 November 2026.** Team approval, author metadata, and venue-specific formatting are still required. This project reports simulator and automated model-evaluation results; no learner-participant experiment was run, and P4 outputs were not independently human-rated.
 
 ## Abstract
 
@@ -18,7 +18,7 @@ The 600 task records comprise **150 coding base tasks + 150 coding paired varian
 
 Operation labels cover understand/plan, execute, debug/verify and explain. Coding base membership counts are 150/150/80/74; science counts are 150/150/111/150 respectively, with overlapping memberships. Coding operations largely derive from reference-solution AST heuristics; scientific execute is evidence-grounded, while other operations and difficulty estimates are mainly heuristic. The frozen hint bank contains **4,060 guidance entries**, primarily Qwen-generated with a small handwritten and fallback component.
 
-The 40-item GPT-6 exploratory **model-only** audit contains 20 coding and 20 science tasks. Against frozen heuristic labels, coding debug/verify agreement was 45%, explain agreement 65%, and difficulty-bin exact agreement 45%. Science debug/verify agreement was 80% and difficulty-bin exact agreement 15%. These are **model–heuristic agreement rates**, not accuracy, two-human agreement, or gold semantic validity. The proposed two-independent-human validation is unperformed.
+The 40-item GPT-6 exploratory **model-only** audit contains 20 coding and 20 science tasks. Against frozen heuristic labels, coding debug/verify agreement was 45%, explain agreement 65%, and difficulty-bin exact agreement 45%. Science debug/verify agreement was 80% and difficulty-bin exact agreement 15%. These are **model–heuristic agreement rates**, not accuracy, two-human agreement, or gold semantic validity. No independent human validation is claimed.
 
 Within-session sampling prevents duplicate science abstracts, but abstract-disjoint train/test partitions are not demonstrated for the RL study. Data provenance and weaknesses: [dataset methods](datasets.md), [P3 audit](p3_results.md), and [model-only audit report](../data/audit/llm_assisted_report.md).
 
@@ -101,9 +101,11 @@ These are single-training-run fold results and should not be pooled with P1's ei
 | Level 3 | 155 | 100.00% | 100.00% |
 | Level 4 | 153 | 99.35% | 100.00% |
 
-The acceptance difference is **+0.32 percentage points** with a task-cluster bootstrap 95% interval of **−0.73 to +1.27 pp**, spanning zero. Thus no acceptance improvement is established. The adapter was approximately 72% slower on average. Near-ceiling rule acceptance is not a measure of factual correctness, pedagogical helpfulness or learner performance. Independent human judgments were **not conducted**; consequently there is no human quality result or inter-rater agreement to report. See [`paper/p4_book_chapter_contribution.md`](p4_book_chapter_contribution.md) for the chapter-ready P4 technical explanation, results, figures and limitations.
+The acceptance difference is **+0.32 percentage points** with a task-cluster bootstrap 95% interval of **−0.73 to +1.27 pp**, spanning zero. Thus no acceptance improvement is established. The adapter was approximately 72% slower on average. Near-ceiling rule acceptance is not a measure of factual correctness, pedagogical helpfulness or learner performance. Independent human judgments were **not conducted**; consequently there is no human quality result or inter-rater agreement to report. A subsequent audit found the Level 4 science prompts include gold labels/evidence, making label agreement answer-conditioned; coding outputs were statically parsed, not run against tests. See the [P4 accuracy and leakage audit](p4_accuracy_and_leakage_audit.md) and [chapter-ready P4 contribution](p4_book_chapter_contribution.md) for details.
 
 Across the 618 pairs, the rule validator classified 610 as both passing, five as base failing/LoRA passing, three as LoRA failing/base passing, and none as both failing. A level-2 coding example shows LoRA revealing the expected result `[1]`, flagged as `code_present`; a science level-4 example shows base returning SUPPORTS while LoRA returns CONTRADICT, with the base output flagged `no_answer`. Conversely, a level-3 coding output that recommends checking only for integers or floats passed the rules despite the task asking whether all tuple elements share a type. These are examples from direct, unblinded assistant inspection and illustrate validator behavior; they are not human-coded error labels. The detailed case notes are in [P4 error analysis](../results/qwen3_06b_lora_v1/ERROR_ANALYSIS.md).
+
+The accuracy/leakage audit found no train/test task-group overlap, exact prompt overlap, or declared-threshold cross-split near duplicates. Of 86 Level 4 science outputs per model, the base matched 85 gold labels and LoRA matched all 86; however, each prompt supplied the gold label and evidence, so this is not independent claim verification. For 67 Level 4 coding outputs per model, all candidates parsed as Python ASTs, but generated code was not executed and test pass rate is unmeasured. Accordingly, the audit provides no independent semantic-accuracy claim.
 
 ## 5. Discussion
 
@@ -118,13 +120,13 @@ P4 provides a separate automated hint-generation result. It is not connected to 
 - Coding variants are near-transfer, while SciFact variants match evidence/label structure without guaranteed conceptual equivalence.
 - Heuristic operation and difficulty labels lack independent human validation; the 40-task GPT-6 audit is model–heuristic comparison, not human agreement.
 - Multiple exploratory P1 contrasts are unadjusted and involve eight training seeds; P2 reports only one trained model per held-out fold.
-- P4 self-distills mostly model-generated hints, and automatic acceptance checks cannot establish factual correctness. No blinded human-quality study has been completed.
-- P1 raw evaluation CSVs and P4 adapter/checkpoint weights remain outside GitHub. P4 paired outputs and summary statistics are committed, but blinded human quality ratings remain uncompleted.
+- P4 self-distills mostly model-generated hints, and the validator acceptance metric does not establish general factual correctness. P4 Level 4 science prompts expose gold labels/evidence; coding test pass rate was not measured. No independent P4 human ratings were conducted.
+- P1 raw evaluation CSVs and P4 adapter/checkpoint weights remain outside GitHub. P4 paired outputs and summary statistics are committed; adapter hashes are recorded in the run manifest.
 - Any future real-learner study requires appropriate participant safeguards and institutional approvals as applicable; none is asserted here.
 
 ## 7. Conclusion
 
-HumanFirst-Route is a functioning research prototype for comparing human-first versus AI-first routing and assistance intensity under operation constraints. Across simulator-based novice benchmarks, policies trade immediate simulated task success against modeled unaided transfer; operation-specific assistance caps and operation identity in a tabular state exhibit different effects. P4's automated Qwen3-0.6B LoRA evaluation does not show a statistically established acceptance advantage. The most important next validation tasks are repeated independently trained cross-family experiments, independently rated hint/label quality, raw-artifact archiving and—if educational effectiveness is claimed—appropriately designed real-learner assessment.
+HumanFirst-Route is a functioning research prototype for comparing human-first versus AI-first routing and assistance intensity under operation constraints. Across simulator-based novice benchmarks, policies trade immediate simulated task success against modeled unaided transfer; operation-specific assistance caps and operation identity in a tabular state exhibit different effects. P4's automated Qwen3-0.6B LoRA evaluation does not show a statistically established acceptance advantage, and its near-ceiling validator scores should not be presented as general semantic correctness. The most important next validation tasks are repeated independently trained cross-family experiments and clear separation of rule compliance from semantic correctness in any future automated benchmark.
 
 ## Reproducibility and references
 
