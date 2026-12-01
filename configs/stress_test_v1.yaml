@@ -1,0 +1,105 @@
+﻿version: "1.0.0"
+experiment: "person2_independent_robustness_stress_test"
+seed_base: 100
+train_seeds: [0, 1, 2, 3, 4, 5, 6, 7]
+families: ["A", "B", "C"]
+profile: "novice"
+n_train_episodes_per_family: 120
+n_eval_episodes: 50
+session_tasks: 8
+transfer_repeats: 10
+
+reward:
+  w_progress: 1.0
+  w_transfer: 2.0
+  w_full_assist_penalty: 0.5
+  w_takeover_penalty: 1.0
+
+conditions:
+  baseline_control:
+    description: "Zero perturbation (must match unperturbed Learner exactly)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  init_knowledge_low:
+    description: "Initial learner knowledge shifted down (-0.15 mastery, clamped [0.01, 0.99])"
+    init_mastery_delta: -0.15
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  frustration_high:
+    description: "Elevated frustration sensitivity across all profiles and higher abandonment (0.30)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 2.0
+    abandon_prob: 0.30
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  help_seeking_high_dep:
+    description: "High help-seeking dependence (+0.45 dependence, clamped [0.0, 1.0])"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.45
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  assistance_response_weak:
+    description: "Reduced instructional benefit from assistance (0.5x assistance effect)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 0.5
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  practice_gains_low:
+    description: "Slower skill acquisition from successful practice (0.4x practice gain)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 0.4
+    forgetting_rate: 0.985
+    prob_noise_std: 0.0
+
+  forgetting_steep:
+    description: "Accelerated retention decay between attempts (0.955 retention factor)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.955
+    prob_noise_std: 0.0
+
+  stochastic_high_noise:
+    description: "Increased outcome stochasticity (Gaussian noise std=0.12 on success prob)"
+    init_mastery_delta: 0.0
+    frustration_prob_mult: 1.0
+    abandon_prob: 0.15
+    dependence_delta: 0.0
+    assistance_scale: 1.0
+    practice_gain_scale: 1.0
+    forgetting_rate: 0.985
+    prob_noise_std: 0.12
