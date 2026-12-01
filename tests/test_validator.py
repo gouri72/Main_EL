@@ -61,4 +61,6 @@ ok &= check("no feedback when nothing to fix", feedback_text([]), "")
 l2, l3 = build_user_prompt(s, "execute", 2), build_user_prompt(s, "execute", 3)
 ok &= check("science L2 prompt hides the abstract (claim only)", len(l3) - len(l2) > 800, True)
 ok &= check("science L4 format carries the gold label", "Correct label: SUPPORT. Evidence:" in build_user_prompt(s, "execute", 4), True)
-print("ALL PASS" if ok else "SOME FAILED"); sys.exit(0 if ok else 1)
+print("ALL PASS" if ok else "SOME FAILED")
+if __name__ == '__main__':
+    sys.exit(0 if ok else 1)

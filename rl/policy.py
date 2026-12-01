@@ -1,4 +1,3 @@
-
 import numpy as np
 from collections import defaultdict
 
@@ -15,6 +14,14 @@ def get_features(state):
     return np.asarray(list(state) + [1.0], dtype=np.float32)
 
 
+def _normalize_valid_actions(valid_actions, num_actions):
+    if valid_actions is None:
+        return list(range(num_actions))
+    if not valid_actions:
+        raise ValueError("No valid actions available.")
+    return list(valid_actions)
+
+
 class TabularQPolicy:
     def __init__(self, num_actions=10, alpha=0.1, gamma=0.9, epsilon=0.1, seed=42):
         self.num_actions = num_actions
@@ -23,34 +30,45 @@ class TabularQPolicy:
         self.epsilon = epsilon
         self.rng = np.random.default_rng(seed)
         self.q_table = defaultdict(lambda: np.zeros(num_actions))
+        self.frozen = False
+
+    def freeze(self):
+        self.frozen = True
+
+    def unfreeze(self):
+        self.frozen = False
 
     def get_action(self, state, valid_actions=None, is_training=True):
-        if valid_actions is None:
-            valid_actions = list(range(self.num_actions))
-        if not valid_actions:
-            raise ValueError("No valid actions available.")
-
+        valid_actions = _normalize_valid_actions(valid_actions, self.num_actions)
         state_key = tuple(state)
 
-        # Masked exploration
-        if is_training and self.rng.random() < self.epsilon:
+        # Masked exploration only when training and unfrozen
+        if is_training and not self.frozen and self.rng.random() < self.epsilon:
             return int(self.rng.choice(valid_actions))
 
-        # Masked greedy selection
+        # Avoid mutating q_table with unseen keys during frozen evaluation
+        if is_training and not self.frozen:
+            row = self.q_table[state_key]
+        else:
+            row = self.q_table.get(state_key, np.zeros(self.num_actions))
+
         q_values = np.full(self.num_actions, -np.inf)
         for a in valid_actions:
-            q_values[a] = self.q_table[state_key][a]
+            q_values[a] = row[a]
 
         return random_argmax(q_values, self.rng)
 
     def update(self, state, action, reward, next_state, done, next_valid_actions=None):
+        if self.frozen:
+            raise RuntimeError("Cannot call update() while policy is frozen for evaluation.")
+
         state_key = tuple(state)
         next_state_key = tuple(next_state)
 
-        # Masked next-state max Q
-        if not done and next_valid_actions:
-            valid_next_qs = [self.q_table[next_state_key][a] for a in next_valid_actions]
-            best_next_q = np.max(valid_next_qs)
+        if not done:
+            valid_next = _normalize_valid_actions(next_valid_actions, self.num_actions)
+            valid_next_qs = [self.q_table[next_state_key][a] for a in valid_next]
+            best_next_q = float(np.max(valid_next_qs))
         else:
             best_next_q = 0.0
 
@@ -68,22 +86,42 @@ class LinearQPolicy:
         self.epsilon = epsilon
         self.rng = np.random.default_rng(seed)
         self.weights = np.zeros((num_actions, feature_dim))
+        self.frozen = False
 
-    def get_action(self, state, is_training=True):
+    def freeze(self):
+        self.frozen = True
+
+    def unfreeze(self):
+        self.frozen = False
+
+    def get_action(self, state, valid_actions=None, is_training=True):
+        valid_actions = _normalize_valid_actions(valid_actions, self.num_actions)
         features = get_features(state)
 
-        if is_training and self.rng.random() < self.epsilon:
-            return int(self.rng.integers(0, self.num_actions))
+        if is_training and not self.frozen and self.rng.random() < self.epsilon:
+            return int(self.rng.choice(valid_actions))
 
-        return random_argmax(self.weights @ features, self.rng)
+        raw_q = self.weights @ features
+        masked_q = np.full(self.num_actions, -np.inf)
+        for a in valid_actions:
+            masked_q[a] = raw_q[a]
 
-    def update(self, state, action, reward, next_state, done):
+        return random_argmax(masked_q, self.rng)
+
+    def update(self, state, action, reward, next_state, done, next_valid_actions=None):
+        if self.frozen:
+            raise RuntimeError("Cannot call update() while policy is frozen for evaluation.")
+
         features = get_features(state)
         next_features = get_features(next_state)
 
-        best_next_q = (
-            np.max(self.weights @ next_features) if not done else 0.0
-        )
+        if not done:
+            valid_next = _normalize_valid_actions(next_valid_actions, self.num_actions)
+            raw_next_q = self.weights @ next_features
+            best_next_q = float(np.max([raw_next_q[a] for a in valid_next]))
+        else:
+            best_next_q = 0.0
+
         target = reward + self.gamma * best_next_q
         current = self.weights[action] @ features
         error = target - current
@@ -98,19 +136,27 @@ class LinUCBPolicy:
         self.rng = np.random.default_rng(seed)
         self.A = [np.eye(feature_dim) for _ in range(num_actions)]
         self.b = [np.zeros(feature_dim) for _ in range(num_actions)]
+        self.frozen = False
 
-    def get_action(self, state, is_training=True):
+    def freeze(self):
+        self.frozen = True
+
+    def unfreeze(self):
+        self.frozen = False
+
+    def get_action(self, state, valid_actions=None, is_training=True):
+        valid_actions = _normalize_valid_actions(valid_actions, self.num_actions)
         features = get_features(state)
-        scores = np.zeros(self.num_actions)
+        scores = np.full(self.num_actions, -np.inf)
 
-        for action in range(self.num_actions):
+        for action in valid_actions:
             inverse = np.linalg.solve(
                 self.A[action], np.eye(len(features))
             )
             theta = inverse @ self.b[action]
             score = theta @ features
 
-            if is_training:
+            if is_training and not self.frozen:
                 uncertainty = np.sqrt(
                     max(0.0, features @ inverse @ features)
                 )
@@ -120,7 +166,10 @@ class LinUCBPolicy:
 
         return random_argmax(scores, self.rng)
 
-    def update(self, state, action, reward, next_state, done):
+    def update(self, state, action, reward, next_state, done, next_valid_actions=None):
+        if self.frozen:
+            raise RuntimeError("Cannot call update() while policy is frozen for evaluation.")
+
         features = get_features(state)
         self.A[action] += np.outer(features, features)
         self.b[action] += reward * features

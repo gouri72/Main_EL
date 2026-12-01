@@ -14,9 +14,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
-from data.loader import load_tasks, session_pool
+from data.loader import load_tasks, session_pool, draw_session
 
-# Added "phase" to distinguish train vs eval
 STEPS_COLS = [
     "exp_id", "config_hash", "policy", "sim_family", "profile",
     "seed", "phase", "episode", "task_idx", "action", "route", "level",
@@ -32,6 +31,7 @@ EPS_COLS = [
     "assist_spent", "takeover_rate"
 ]
 
+
 def load_cfg(path):
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
@@ -39,32 +39,59 @@ def load_cfg(path):
     cfg["_hash"] = hashlib.sha256(body.encode()).hexdigest()[:8]
     return cfg
 
+
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
+
+
+def resolve_pools(cfg, all_tasks):
+    """Return (train_pool, eval_pool, train_allowed_ids, eval_allowed_ids)."""
+    split_rel = cfg.get("data", {}).get("task_split")
+    base_pool = session_pool(all_tasks)
+    if not split_rel:
+        return base_pool, base_pool, None, None
+
+    split_path = ROOT / split_rel
+    split = json.loads(split_path.read_text(encoding="utf-8"))
+    eval_split = cfg.get("data", {}).get("eval_split", "test")
+    if eval_split not in ("dev", "test"):
+        raise ValueError(f"eval_split must be 'dev' or 'test', got {eval_split!r}")
+
+    train_allowed = set(split["train_task_ids"])
+    eval_allowed = set(split[f"{eval_split}_task_ids"])
+    if not train_allowed.isdisjoint(eval_allowed):
+        raise ValueError("Train and evaluation task pools overlap!")
+
+    train_pool = [t for t in base_pool if t["task_id"] in train_allowed]
+    eval_pool = [t for t in base_pool if t["task_id"] in eval_allowed]
+    return train_pool, eval_pool, train_allowed, eval_allowed
+
 
 def build(cfg, seed, all_tasks):
     from rl.configured_env import ConfiguredEnv
     from rl.registry import make_policy, reward_for
 
-    pool = session_pool(all_tasks)
+    train_pool, eval_pool, train_allowed, eval_allowed = resolve_pools(cfg, all_tasks)
     n_tasks = cfg["data"].get("session_tasks", 8)
 
-    if len(pool) < n_tasks:
-        raise ValueError(f"Need {n_tasks} session tasks, but only {len(pool)} available")
+    if len(train_pool) < n_tasks or len(eval_pool) < n_tasks:
+        raise ValueError(f"Need {n_tasks} session tasks; train={len(train_pool)}, eval={len(eval_pool)}")
 
     env = ConfiguredEnv(
-        pool[:n_tasks],
+        train_pool[:n_tasks],
         reward=reward_for(cfg),
         discretize=cfg.get("state", {}).get("discretize", True),
         transfer_repeats=cfg.get("transfer_repeats", 20),
         drop=cfg.get("state", {}).get("drop", []),
+        allowed_task_ids=train_allowed,
         profile=cfg["simulator"]["profile"],
         family=cfg["simulator"]["family"],
         seed=seed,
         all_tasks=all_tasks,
     )
-    return env, make_policy(cfg["policy"], seed), pool
+    return env, make_policy(cfg["policy"], seed), train_pool, eval_pool, train_allowed, eval_allowed
+
 
 def write_csv(path, cfg, cols, rows):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -75,20 +102,17 @@ def write_csv(path, cfg, cols, rows):
                 ",".join("" if row.get(col) is None else str(row.get(col)) for col in cols) + "\n"
             )
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("config")
-    args = ap.parse_args()
 
-    cfg = load_cfg(args.config)
+def run_config(cfg, config_path=None):
     tasks = load_tasks(ROOT / cfg["data"]["tasks"])
+    use_draw_session = bool(cfg.get("data", {}).get("use_draw_session", bool(cfg.get("data", {}).get("task_split"))))
 
     meta = {
         "exp_id": cfg["exp_id"],
         "config_hash": cfg["_hash"],
         "policy": cfg["policy"]["name"],
         "sim_family": cfg["simulator"]["family"],
-        "profile": cfg["simulator"]["profile"]
+        "profile": cfg["simulator"]["profile"],
     }
 
     steps = []
@@ -96,20 +120,29 @@ def main():
 
     for seed in cfg["seeds"]:
         set_seed(seed)
-        env, pol, pool = build(cfg, seed, tasks)
+        env, pol, train_pool, eval_pool, train_allowed, eval_allowed = build(cfg, seed, tasks)
 
         n_tasks = cfg["data"].get("session_tasks", 8)
         n_train_eps = cfg["n_episodes"]
-        n_eval_eps = cfg.get("n_eval_episodes", 50) # Fallback to 50 if not in config
+        n_eval_eps = cfg.get("n_eval_episodes", 50)
 
-        def run_phase(phase_name, num_episodes, is_training):
+        def run_phase(phase_name, num_episodes, is_training, phase_pool, allowed_ids):
+            if hasattr(pol, "unfreeze") and is_training:
+                pol.unfreeze()
+            if hasattr(pol, "freeze") and not is_training:
+                pol.freeze()
+
             for ep in range(num_episodes):
                 episode_seed = int(np.random.SeedSequence([int(seed), int(ep), int(is_training)]).generate_state(1)[0])
                 rng = np.random.default_rng(episode_seed)
-                env_tasks = rng.choice(pool, size=n_tasks, replace=False).tolist()
+                if use_draw_session:
+                    env_tasks = draw_session(phase_pool, rng, n=n_tasks)
+                else:
+                    env_tasks = rng.choice(phase_pool, size=n_tasks, replace=False).tolist()
 
                 env.tasks = env_tasks
                 env.all_tasks = tasks
+                env.allowed_task_ids = allowed_ids
                 env.seed = episode_seed
                 state = env.reset()
 
@@ -121,22 +154,16 @@ def main():
                 info = {}
 
                 while not done:
-                    # Backward compatibility if you haven't updated env and policy yet
-                    valid_actions = getattr(env, "get_valid_actions", lambda: list(range(10)))()
-                    
-                    try:
-                        action = int(pol.get_action(state, valid_actions, is_training=is_training))
-                    except TypeError:
-                        action = int(pol.get_action(state, is_training=is_training))
+                    valid_actions = env.get_valid_actions()
+                    action = int(pol.get_action(state, valid_actions, is_training=is_training))
+                    if action not in valid_actions:
+                        raise RuntimeError(f"Policy {cfg['policy']['name']} chose illegal action {action} not in {valid_actions}")
 
                     next_state, reward, done, info = env.step(action)
-                    next_valid_actions = getattr(env, "get_valid_actions", lambda: list(range(10)))() if not done else []
+                    next_valid_actions = env.get_valid_actions() if not done else []
 
-                    if is_training:
-                        try:
-                            pol.update(state, action, reward, next_state, done, next_valid_actions)
-                        except TypeError:
-                            pol.update(state, action, reward, next_state, done)
+                    if is_training and hasattr(pol, "update"):
+                        pol.update(state, action, reward, next_state, done, next_valid_actions)
 
                     task = env_tasks[k]
                     route = info.get("route", action // 5)
@@ -144,12 +171,12 @@ def main():
 
                     steps.append({
                         **meta, "seed": seed, "phase": phase_name, "episode": ep,
-                        "task_idx": k, "action": action, "route": route, 
+                        "task_idx": k, "action": action, "route": route,
                         "level": actual_level, "reward": round(reward, 4),
                         "success": info.get("immediate_success"),
                         "domain": task.get("domain"), "op": info.get("operation"),
                         "time": info.get("time"), "frustrated": info.get("frustrated"),
-                        "abandoned": info.get("abandoned"), "copied": info.get("copied")
+                        "abandoned": info.get("abandoned"), "copied": info.get("copied"),
                     })
 
                     level_history.append(actual_level)
@@ -166,26 +193,34 @@ def main():
                     **meta, "seed": seed, "phase": phase_name, "episode": ep,
                     "total_reward": round(total_reward, 4), "pre_transfer": pre,
                     "post_transfer": post, "transfer_gain": gain, "n_steps": k,
-                    "full_assist_rate": round(full / k, 4) if k > 0 else 0, 
+                    "full_assist_rate": round(full / k, 4) if k > 0 else 0,
                     "mean_level": round(float(np.mean(level_history)), 4) if level_history else 0,
-                    "first_attempt_rate": round(first / k, 4) if k > 0 else 0, 
+                    "first_attempt_rate": round(first / k, 4) if k > 0 else 0,
                     "assist_spent": int(sum(level_history)),
-                    "takeover_rate": info.get("takeover_rate")
+                    "takeover_rate": info.get("takeover_rate"),
                 })
 
-        # Run training loop then frozen-policy evaluation loop
-        run_phase("train", n_train_eps, is_training=True)
-        run_phase("eval", n_eval_eps, is_training=False)
+        run_phase("train", n_train_eps, is_training=True, phase_pool=train_pool, allowed_ids=train_allowed)
+        run_phase("eval", n_eval_eps, is_training=False, phase_pool=eval_pool, allowed_ids=eval_allowed)
 
-    out = ROOT / "results" / cfg["exp_id"]
+    out = ROOT / cfg["output_dir"] if cfg.get("output_dir") else ROOT / "results" / cfg["exp_id"]
     out.mkdir(parents=True, exist_ok=True)
 
     write_csv(out / "steps.csv", cfg, STEPS_COLS, steps)
     write_csv(out / "episodes.csv", cfg, EPS_COLS, eps)
-
-    shutil.copy(args.config, out / "config.yaml")
+    if config_path is not None:
+        shutil.copy(config_path, out / "config.yaml")
 
     print(f"Wrote {len(steps)} step rows, {len(eps)} episode rows -> {out}")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("config")
+    args = ap.parse_args()
+    cfg = load_cfg(args.config)
+    run_config(cfg, config_path=args.config)
 
 
 if __name__ == "__main__":
