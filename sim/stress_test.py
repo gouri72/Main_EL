@@ -13,9 +13,6 @@ import math
 from dataclasses import dataclass, asdict
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 def _load_simple_yaml(text: str) -> dict:
     """Zero-dependency parser for flat/nested key-value YAML configs."""
@@ -409,6 +406,9 @@ def aggregate_results(raw_rows: list[dict]) -> tuple[list[dict], list[dict]]:
 
 
 def generate_figures(summary_rows: list[dict], fig_transfer: Path, fig_shift: Path) -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
     conditions = list(dict.fromkeys(r["condition"] for r in summary_rows))
     methods = ["Tabular_Q", "Linear_Q", "Rule_Adaptive", "Fixed_Human_First", "Always_None"]
     methods = [m for m in methods if any(r["method"] == m for r in summary_rows)]
@@ -609,4 +609,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
