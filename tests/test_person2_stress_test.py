@@ -15,6 +15,16 @@ from sim.stress_test import (
 )
 
 
+def _snapshot_policy_arrays(policy):
+    snap = {}
+    for attr, val in policy.__dict__.items():
+        if isinstance(val, dict):
+            snap[attr] = {k: np.array(v, copy=True) for k, v in val.items()}
+        elif isinstance(val, np.ndarray):
+            snap[attr] = np.array(val, copy=True)
+    return snap
+
+
 def test_zero_perturbation_matches_baseline_learner_exactly():
     """Baseline control stress condition must reproduce Learner trajectories bit-for-bit."""
     task = {"difficulty": 2}
@@ -69,13 +79,19 @@ def test_evaluation_does_not_mutate_frozen_policy():
     for ep in range(5):
         run_stress_episode(train_env, policy, pool, all_tasks, 1000 + ep, 8, training=True)
 
-    q_before = copy.deepcopy(dict(policy.q))
+    before = _snapshot_policy_arrays(policy)
+    assert before, "Expected learned policy arrays after training"
 
     eval_env = make_stress_env("C", 200, all_tasks, pool, cfg, conditions[1])
     for ep in range(5):
         run_stress_episode(eval_env, policy, pool, all_tasks, 5000 + ep, 8, training=False)
 
-    q_after = dict(policy.q)
-    assert set(q_before.keys()) == set(q_after.keys())
-    for k in q_before:
-        assert np.array_equal(q_before[k], q_after[k])
+    after = _snapshot_policy_arrays(policy)
+    assert set(before.keys()) == set(after.keys())
+    for attr in before:
+        if isinstance(before[attr], dict):
+            assert set(before[attr].keys()) == set(after[attr].keys())
+            for k in before[attr]:
+                assert np.array_equal(before[attr][k], after[attr][k])
+        else:
+            assert np.array_equal(before[attr], after[attr])
