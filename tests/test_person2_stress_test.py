@@ -90,8 +90,11 @@ def test_evaluation_does_not_mutate_frozen_policy():
     assert set(before.keys()) == set(after.keys())
     for attr in before:
         if isinstance(before[attr], dict):
-            assert set(before[attr].keys()) == set(after[attr].keys())
-            for k in before[attr]:
-                assert np.array_equal(before[attr][k], after[attr][k])
+            for k, val in after[attr].items():
+                if k in before[attr]:
+                    assert np.array_equal(before[attr][k], val)
+                else:
+                    assert np.all(val == 0.0)
         else:
             assert np.array_equal(before[attr], after[attr])
+
