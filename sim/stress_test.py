@@ -17,7 +17,33 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import yaml
+def _load_simple_yaml(text: str) -> dict:
+    """Zero-dependency parser for flat/nested key-value YAML configs."""
+    import ast
+    root = {}
+    stack = [(-1, root)]
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        stripped = line.strip()
+        while len(stack) > 1 and indent <= stack[-1][0]:
+            stack.pop()
+        parent = stack[-1][1]
+        key, _, val = stripped.partition(":")
+        key = key.strip()
+        val = val.strip()
+        if val == "":
+            new_dict = {}
+            parent[key] = new_dict
+            stack.append((indent, new_dict))
+        else:
+            try:
+                parent[key] = ast.literal_eval(val)
+            except Exception:
+                parent[key] = val.strip('"').strip("'")
+    return root
 
 from data.loader import draw_session, load_tasks, session_pool
 from rl.configured_env import ConfiguredEnv
@@ -304,7 +330,7 @@ def run_stress_episode(env, policy, pool, all_tasks, episode_seed, session_tasks
 
 
 def load_stress_config(path: Path = DEFAULT_CONFIG) -> tuple[dict, list[StressParams]]:
-    cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+    cfg = _load_simple_yaml(path.read_text(encoding="utf-8"))
     conditions = []
     for name, spec in cfg["conditions"].items():
         conditions.append(
@@ -583,3 +609,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
