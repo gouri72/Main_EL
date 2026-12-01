@@ -1,6 +1,8 @@
 ﻿import copy
 from pathlib import Path
 
+import numpy as np
+
 from data.loader import load_tasks, session_pool
 from rl.policy import TabularQPolicy
 from sim.base import Learner, PROFILES
@@ -67,11 +69,13 @@ def test_evaluation_does_not_mutate_frozen_policy():
     for ep in range(5):
         run_stress_episode(train_env, policy, pool, all_tasks, 1000 + ep, 8, training=True)
 
-    q_before = copy.deepcopy(getattr(policy, "q_table", getattr(policy, "q", None)))
+    q_before = copy.deepcopy(dict(policy.q))
 
     eval_env = make_stress_env("C", 200, all_tasks, pool, cfg, conditions[1])
     for ep in range(5):
         run_stress_episode(eval_env, policy, pool, all_tasks, 5000 + ep, 8, training=False)
 
-    q_after = getattr(policy, "q_table", getattr(policy, "q", None))
-    assert q_before == q_after
+    q_after = dict(policy.q)
+    assert set(q_before.keys()) == set(q_after.keys())
+    for k in q_before:
+        assert np.array_equal(q_before[k], q_after[k])
