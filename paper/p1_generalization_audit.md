@@ -59,3 +59,9 @@
 1. **Simulator-bounded validity:** Post-transfer scores reflect `sim.base.Learner` transition equations (`Family A`, `novice` profile) rather than human learners.
 2. **Within-distribution task generalization:** Disjoint task IDs and science abstracts prevent item memorization, but held-out tasks share the same 4 operation types and 2 domains.
 3. **Coarse state representation:** The 8-feature discretized state omits fine-grained prompt semantics, which limits how far linear/tabular policies can outperform domain-informed heuristics.
+
+## Integration provenance and feature-normalization caveat (2 December 2026)
+
+The numerical tables and figures above are **recorded evidence from Person 1's original feature implementation**, which encoded state features without the earlier repository's per-feature normalization. During integration we restored the repository's pre-existing normalized `get_features()` behavior to retain compatibility with the established benchmark and regression tests. Therefore **the old P1 branch's recorded metrics have not been re-executed under the reconciled current code and must not be advertised as freshly reproduced**. Their source CSVs remain preserved as historical experimental artifacts, with seed-level arithmetic verifiable from those files. A freshly run, separately versioned benchmark using the reconciled implementation is required before publishing new performance claims or comparing its values directly with the older benchmark.
+
+The disjoint train/dev/test task identities and recorded split remain available for that run. These results are simulated and do not measure student accuracy.
