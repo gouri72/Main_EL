@@ -37,10 +37,11 @@ def bin_frustration(n):
 
 
 class ConfiguredEnv(HumanFirstEnv):
-    def __init__(self, tasks, reward=None, discretize=True, transfer_repeats=20, drop=(), **kw):
+    def __init__(self, tasks, reward=None, discretize=True, transfer_repeats=20, drop=(), allowed_task_ids=None, **kw):
         if not isinstance(transfer_repeats, int) or isinstance(transfer_repeats, bool) or transfer_repeats <= 0:
             raise ValueError("transfer_repeats must be a positive integer")
 
+        self.allowed_task_ids = set(allowed_task_ids) if allowed_task_ids is not None else None
         self.transfer_repeats = transfer_repeats
         if not isinstance(drop, (list, tuple)):
             raise ValueError("drop must be a list or tuple of feature indices")
@@ -101,6 +102,20 @@ class ConfiguredEnv(HumanFirstEnv):
         self.blind_state = "operation_state" in ablate
         self.uniform_penalty = "operation_penalty" in ablate
         self.discretize = discretize
+
+    def reset(self):
+        # Enforce disjoint base/transfer pools before the simulator can draw
+        # an episode or inspect an out-of-partition transfer task.
+        if self.allowed_task_ids is not None:
+            for task in self.tasks:
+                tid = task.get("task_id")
+                xtid = task.get("transfer_task_id")
+                if tid not in self.allowed_task_ids or (
+                    xtid and xtid in (self.all_tasks or {})
+                    and xtid not in self.allowed_task_ids
+                ):
+                    raise ValueError(f"Task/transfer pair outside allowed_task_ids: {tid}")
+        return super().reset()
 
     def _evaluate_transfer(self):
         """Unaided transfer success averaged over `transfer_repeats` simulated attempts per transfer task.

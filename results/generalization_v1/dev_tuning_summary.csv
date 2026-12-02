@@ -1,0 +1,9 @@
+policy,alpha,gamma,epsilon,dev_mean_reward,dev_mean_transfer_gain
+tabular_q,0.05,0.95,0.1,1.8787,0.0065
+tabular_q,0.1,0.95,0.1,1.9476,0.007
+tabular_q,0.2,0.95,0.1,1.9158,0.0016
+tabular_q,0.1,0.95,0.05,1.9047,-0.0106
+linear_q,0.005,0.95,0.1,1.7339,0.0064
+linear_q,0.01,0.95,0.1,2.0633,-0.0157
+linear_q,0.02,0.95,0.1,2.0392,-0.0034
+linear_q,0.01,0.95,0.05,2.2488,0.0074

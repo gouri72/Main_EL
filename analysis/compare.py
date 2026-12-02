@@ -16,15 +16,17 @@ from scipy import stats
 METRICS = ["immediate_success", "post_transfer", "transfer_gain", "assist_spent", "full_assist_rate", "first_attempt_rate", "takeover_rate", "efficiency"]
 
 
-def per_seed(d, k):
+def per_seed(d, k, phase="eval"):
     S = pd.read_csv(Path(d) / "steps.csv", comment="#")
     E = pd.read_csv(Path(d) / "episodes.csv", comment="#")
     if k < 1:
         raise ValueError("k must be positive")
     if "phase" not in E.columns or "phase" not in S.columns:
         raise ValueError(f"{d}: missing phase column; cannot distinguish frozen evaluation from training")
-    e = E[E.phase == "eval"].copy()
-    s = S[S.phase == "eval"].copy()
+    if phase not in ("eval", "train"):
+        raise ValueError("phase must be eval or train")
+    e = E[E.phase == phase].copy()
+    s = S[S.phase == phase].copy()
     if e.empty or s.empty:
         raise ValueError(f"{d}: no evaluation episodes/steps; cannot compare frozen policies")
     # Fail closed on incomplete or duplicated evaluation runs. In particular,
