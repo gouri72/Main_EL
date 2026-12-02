@@ -3,3 +3,13 @@
 # rewriting the frozen task data, hint bank, or manifest.
 data/hints.jsonl text eol=crlf
 data/build_config.yaml text eol=crlf
+
+# P4 recorded run_manifest SHA-256 hashes this exact LF config on Colab.
+# Keep byte-level provenance stable on Windows/Linux checkouts.
+configs/qwen3_06b_lora_v1.yaml text eol=lf
+
+# These four frozen P3 files were hashed in LF form; prevent Windows conversion.
+data/tasks.jsonl text eol=lf
+data/tasks_coding.jsonl text eol=lf
+data/tasks_science.jsonl text eol=lf
+data/solutions.jsonl text eol=lf

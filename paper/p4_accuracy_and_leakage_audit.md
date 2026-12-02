@@ -114,3 +114,8 @@ MPLCONFIGDIR=/tmp/mainel-mpl-cache ./.venv/bin/python assist/ft/plot_training_lo
 - Test-group separation is verified from committed code/data, but informal prior inspection and base-model pretraining overlap cannot be established from artifacts.
 - The original validator acceptance rate remains near ceiling and should be reported as rule compliance/acceptance, not genuine overall correctness.
 - No end-to-end learner transfer or teaching benefit was measured for LoRA.
+
+
+## Integration verification note (2 December 2026)
+
+The earlier P4 audit report above recorded an environment-specific SHA mismatch in two frozen files during its original run. The P3 freeze manifest checker and the audit compare the same on-disk bytes; fresh CI must regenerate ignored P4 prepared splits before auditing and then verify the six committed frozen-file hashes. The original audit artifact remains preserved as historical evidence. Do not represent those old local mismatches as the current repository state without rerunning both validators. P1's new held-out task benchmark remains simulator-based; its scores do not measure real student performance.
