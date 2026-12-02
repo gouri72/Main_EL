@@ -45,7 +45,8 @@ def test_near_duplicate_audit_only_reports_cross_split_pairs():
 
 def test_committed_lora_split_has_no_detected_task_group_or_prompt_overlap():
     result = audit(ROOT)
-    assert result["verdict"] == "PASS_WITH_LIMITATIONS"
+    assert result["errors"] == [], result["errors"]
+    assert result["verdict"] == "PASS_WITH_LIMITATIONS", result["p3_frozen_artifact_manifest"]["mismatched_files"]
     assert result["errors"] == []
     overlap = result["overlap"]
     assert overlap["manifest_vs_regenerated_assignment_mismatch_count"] == 0
