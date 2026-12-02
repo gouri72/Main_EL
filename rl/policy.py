@@ -10,8 +10,10 @@ def random_argmax(values, rng):
 
 
 def get_features(state):
-    """Convert the 8-variable state into a 9-dimensional feature vector."""
-    return np.asarray(list(state) + [1.0], dtype=np.float32)
+    """Normalize the eight observable state fields and append an intercept."""
+    scales = np.array([1, 3, 2, 2, 3, 2, 3, 1], dtype=float)
+    x = np.asarray(state, dtype=float) / scales
+    return np.append(x, 1.0)
 
 
 def _normalize_valid_actions(valid_actions, num_actions):
