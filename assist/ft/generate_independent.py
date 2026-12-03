@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--max-examples", type=int, default=0,
                     help="Pilot only: 0 is all; truncated runs must not be reported as full accuracy")
     args = ap.parse_args()
-    challenge = load_jsonl(args.challenge_dir / "challenge.jsonl")
+    challenge = read_jsonl(args.challenge_dir / "challenge.jsonl")
     manifest = json.loads((args.challenge_dir / "challenge_manifest.json").read_text(encoding="utf-8"))
     validate_challenge(challenge, manifest)
     if args.max_examples:
@@ -78,7 +78,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     prior.write_text(json.dumps(run_manifest, indent=2) + "\n", encoding="utf-8")
     output_file = args.output_dir / "predictions.jsonl"
-    prior_rows = load_jsonl(output_file) if output_file.exists() else []
+    prior_rows = read_jsonl(output_file) if output_file.exists() else []
     allowed = {row["challenge_id"] for row in challenge}
     completed = {row["challenge_id"] for row in prior_rows}
     if len(completed) != len(prior_rows) or not completed.issubset(allowed):
