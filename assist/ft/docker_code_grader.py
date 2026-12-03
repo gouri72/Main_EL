@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from assist.ft.independent_benchmark import (
-    DEFAULT_DIR, get_inputs, load_jsonl, make_challenge, model_output,
+    DEFAULT_DIR, get_inputs, read_jsonl, make_challenge, model_output,
     parse_candidate, put
 )
 
