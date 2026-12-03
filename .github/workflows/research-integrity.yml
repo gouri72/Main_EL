@@ -25,6 +25,10 @@ jobs:
           python -m pip install -r requirements.txt pytest
       - name: Regenerate ignored P4 prepared splits from frozen inputs
         run: python assist/ft/prepare_dataset.py --output-dir results/qwen3_06b_lora_v1/prepared
+      - name: Prepare gold-hidden P4 benchmark and audit original assisted outputs (no model inference)
+        run: python assist/ft/independent_benchmark.py --original-diagnostics
+      - name: Verify gold-hidden challenge generation (no GPU)
+        run: python assist/ft/generate_independent.py --dry-run
       - name: Python regression suite
         run: python -m pytest -q tests/
       - name: Manuscript numerical provenance
