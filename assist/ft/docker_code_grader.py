@@ -139,10 +139,10 @@ def main():
         parser.error("Timeout must be 1..60 seconds")
     tasks, manifest = get_inputs()
     challenge = make_challenge(tasks, manifest)
-    existing = load_jsonl(args.challenge_dir / "challenge.jsonl")
+    existing = read_jsonl(args.challenge_dir / "challenge.jsonl")
     if existing != challenge:
         raise SystemExit("Challenge differs from frozen committed task split")
-    report = evaluate(challenge, load_jsonl(args.predictions), tasks, args.image, args.timeout)
+    report = evaluate(challenge, read_jsonl(args.predictions), tasks, args.image, args.timeout)
     put(args.output, json.dumps(report, indent=2) + "\n")
     print(json.dumps(report["summary"], indent=2))
 
