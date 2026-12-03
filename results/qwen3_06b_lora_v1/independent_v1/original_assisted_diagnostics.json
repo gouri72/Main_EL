@@ -1,0 +1,25 @@
+{
+  "data_source": "existing answer-conditioned assisted outputs",
+  "not_independent_accuracy": true,
+  "models": {
+    "base": {
+      "n": 618,
+      "rule_pass_count": 613,
+      "explicit_low_level_science_answer_headers": [],
+      "lexical_diagnostic": {
+        "n_levels_2_3": 310,
+        "no_keyword_overlap": 113
+      }
+    },
+    "lora": {
+      "n": 618,
+      "rule_pass_count": 615,
+      "explicit_low_level_science_answer_headers": [],
+      "lexical_diagnostic": {
+        "n_levels_2_3": 310,
+        "no_keyword_overlap": 121
+      }
+    }
+  },
+  "warning": "Keyword overlap is only a relevance screening proxy, not semantic correctness. Do not treat original validator acceptance as accuracy."
+}

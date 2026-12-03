@@ -1,0 +1,859 @@
+{
+  "protocol": "independent_p4_v1",
+  "warning": "Gold-hidden classification is a NEW task, not assistance quality. Existing test tasks may have been inspected previously; not a pristine prospective benchmark. Coding correctness is unmeasured without a secure isolated runner.",
+  "summary": {
+    "science": {
+      "base": {
+        "n": 23,
+        "n_generated": 23,
+        "n_judged": 23,
+        "coverage": 1.0,
+        "n_correct": 11,
+        "accuracy": 0.4782608695652174,
+        "not_measured": 0
+      },
+      "lora": {
+        "n": 23,
+        "n_generated": 23,
+        "n_judged": 23,
+        "coverage": 1.0,
+        "n_correct": 11,
+        "accuracy": 0.4782608695652174,
+        "not_measured": 0
+      }
+    },
+    "coding": {
+      "base": {
+        "n": 23,
+        "n_generated": 23,
+        "n_judged": 0,
+        "coverage": 1.0,
+        "n_correct": 0,
+        "accuracy": null,
+        "not_measured": 23
+      },
+      "lora": {
+        "n": 23,
+        "n_generated": 23,
+        "n_judged": 0,
+        "coverage": 1.0,
+        "n_correct": 0,
+        "accuracy": null,
+        "not_measured": 23
+      }
+    }
+  },
+  "paired_science_n": 23,
+  "paired_science_delta": 0,
+  "paired_science_cluster_ci95": [
+    0,
+    0
+  ],
+  "details": [
+    {
+      "challenge_id": "e53edc9a2a4069140748",
+      "task_id": "code_005",
+      "group_id": "9de36757e95b",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "a77ce8978538ca4653fe",
+      "task_id": "code_007",
+      "group_id": "4ecd014bd578",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "f241b2984ceead782c67",
+      "task_id": "code_014",
+      "group_id": "a85f4bb6285c",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "62c85278edd198f9cf7b",
+      "task_id": "code_033",
+      "group_id": "f717840b0e13",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "744f39d495dc37f2fc6c",
+      "task_id": "code_041",
+      "group_id": "74bfd3ff8776",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "baa0ccff3d339edb28a1",
+      "task_id": "code_044",
+      "group_id": "88f6f0c5918e",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "e32a704063ab0c040b9f",
+      "task_id": "code_053",
+      "group_id": "ccacaff00ba4",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "7d63abeb500f504328d2",
+      "task_id": "code_060",
+      "group_id": "19908a9afeea",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "3194d05da92fe7659804",
+      "task_id": "code_069",
+      "group_id": "ef25aa121a2a",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "b6d954ebf43e58dd5a01",
+      "task_id": "code_072",
+      "group_id": "630bcddc0e9b",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "b425d93cceca238890da",
+      "task_id": "code_073",
+      "group_id": "2f5d0a7d1ba8",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "f7975c2cc84da2bfc253",
+      "task_id": "code_078",
+      "group_id": "48be42ebf5aa",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "c8b03a642c4b15f0af43",
+      "task_id": "code_080",
+      "group_id": "cfb7f24a03d2",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "55c67493eab0d338f5f8",
+      "task_id": "code_085",
+      "group_id": "b59397300dda",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "a88a10d0d828bba423d4",
+      "task_id": "code_092",
+      "group_id": "55a18196b991",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "54237f20cf336427e2c7",
+      "task_id": "code_099",
+      "group_id": "7b3720e2a8ef",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "7870a5e132ede2e2fc31",
+      "task_id": "code_101",
+      "group_id": "b175fb7b4632",
+      "domain": "coding",
+      "base": {
+        "status": "not_valid_python_block",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "6565af7f7698d62aabbb",
+      "task_id": "code_110",
+      "group_id": "b2e348645338",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "36ad4bb44ce2417646f2",
+      "task_id": "code_111",
+      "group_id": "fa89a86863c3",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "ae9e5082f7b852b34bf5",
+      "task_id": "code_128",
+      "group_id": "005ee1e1d441",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "349df2342a8a79613277",
+      "task_id": "code_136",
+      "group_id": "144cc8a64a0e",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "89d0f8f24fe442d16461",
+      "task_id": "code_140",
+      "group_id": "332f3783063d",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "67b445fd547bf40309be",
+      "task_id": "code_144",
+      "group_id": "fb2c856734c6",
+      "domain": "coding",
+      "base": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      },
+      "lora": {
+        "status": "syntax_valid_only",
+        "correct": null,
+        "test_pass_rate": null,
+        "warning": "No untrusted model code executed; syntax is not correctness"
+      }
+    },
+    {
+      "challenge_id": "e5d12e4821a07d839563",
+      "task_id": "sci_004",
+      "group_id": "18305b313b0b",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "8b36a7391798ad1f9ebd",
+      "task_id": "sci_009",
+      "group_id": "053d27aa73cc",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "ef060f5590331645127c",
+      "task_id": "sci_021",
+      "group_id": "a117360f338c",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "ad722a8871955c06363f",
+      "task_id": "sci_022",
+      "group_id": "18305b313b0b",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "5057727f4f2fa793600d",
+      "task_id": "sci_028",
+      "group_id": "ba6389f992d4",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "933536ba1e562d802eb7",
+      "task_id": "sci_034",
+      "group_id": "034b1319c464",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "fbb85fe23a86042c9ddc",
+      "task_id": "sci_059",
+      "group_id": "9743abdfd6ac",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "1e03fb12015ea8d9256a",
+      "task_id": "sci_067",
+      "group_id": "a117360f338c",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "80980b9c00459047715f",
+      "task_id": "sci_068",
+      "group_id": "54611b9fe751",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "2ce49c130fb0dfb10974",
+      "task_id": "sci_070",
+      "group_id": "5926c4177ac3",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "b63a6cb9fca0a08b2b16",
+      "task_id": "sci_073",
+      "group_id": "6c3c829a3dcb",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "d0d8403399835e0053c7",
+      "task_id": "sci_077",
+      "group_id": "746f54703e4c",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "d13fc5814342169cff0b",
+      "task_id": "sci_085",
+      "group_id": "47d4617e5682",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "2225080ecdc3d80bbc19",
+      "task_id": "sci_087",
+      "group_id": "d096cdc553b6",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "52ce1f57a50869b7deff",
+      "task_id": "sci_089",
+      "group_id": "a117360f338c",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "ebdcb92b467616a0f09c",
+      "task_id": "sci_096",
+      "group_id": "544d07ecfab2",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": true
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "5313844bc9e43c036156",
+      "task_id": "sci_105",
+      "group_id": "ba6389f992d4",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "585faa6af607ab68b5e4",
+      "task_id": "sci_119",
+      "group_id": "396f7a4f43b8",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "382c3fac56ea6f58801f",
+      "task_id": "sci_131",
+      "group_id": "abcf74d4ee99",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "5438b940272806e91556",
+      "task_id": "sci_135",
+      "group_id": "9ac83c5a6efb",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "07fe781b415bd1f5d97f",
+      "task_id": "sci_136",
+      "group_id": "6c3c829a3dcb",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "d7b2695fa217ea66b868",
+      "task_id": "sci_138",
+      "group_id": "76fd311598eb",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    },
+    {
+      "challenge_id": "f0385b8ef02ccb18e414",
+      "task_id": "sci_146",
+      "group_id": "b8b896f25cea",
+      "domain": "science",
+      "base": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "lora": {
+        "status": "parsed",
+        "predicted_label": "SUPPORT",
+        "correct": false
+      },
+      "difference": 0
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="510" viewBox="0 0 900 510">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#202733}.title{font-size:25px;font-weight:700}.sub{font-size:15px;fill:#4b5563}.axis{font-size:14px;fill:#4b5563}.value{font-size:17px;font-weight:700}.label{font-size:16px;font-weight:600}.note{font-size:14px;fill:#374151}</style>
+<text x="450" y="42" text-anchor="middle" class="title">Gold-hidden science classification</text>
+<text x="450" y="69" text-anchor="middle" class="sub">23 prompts; identical predicted labels for Base and LoRA</text>
+<line x1="100" y1="390.0" x2="800" y2="390.0" stroke="#d9dee7" stroke-width="1"/>
+<text x="86" y="395.0" text-anchor="end" class="axis">0%</text>
+<line x1="100" y1="293.3" x2="800" y2="293.3" stroke="#d9dee7" stroke-width="1"/>
+<text x="86" y="298.3" text-anchor="end" class="axis">20%</text>
+<line x1="100" y1="196.7" x2="800" y2="196.7" stroke="#d9dee7" stroke-width="1"/>
+<text x="86" y="201.7" text-anchor="end" class="axis">40%</text>
+<line x1="100" y1="100.0" x2="800" y2="100.0" stroke="#d9dee7" stroke-width="1"/>
+<text x="86" y="105.0" text-anchor="end" class="axis">60%</text>
+<rect x="172" y="158.8" width="125" height="231.2" rx="5" fill="#3973ac"/>
+<text x="234.5" y="146.8" text-anchor="middle" class="value">47.8%</text>
+<text x="234.5" y="419" text-anchor="middle" class="label">Base</text>
+<rect x="389" y="158.8" width="125" height="231.2" rx="5" fill="#6a9f58"/>
+<text x="451.5" y="146.8" text-anchor="middle" class="value">47.8%</text>
+<text x="451.5" y="419" text-anchor="middle" class="label">LoRA</text>
+<rect x="606" y="137.8" width="125" height="252.2" rx="5" fill="#8b8b8b"/>
+<text x="668.5" y="125.8" text-anchor="middle" class="value">52.2%</text>
+<text x="668.5" y="414" text-anchor="middle" class="label">Majority label<tspan x="668.5" dy="19">(CONTRADICT)</tspan></text>
+<text x="450" y="460" text-anchor="middle" class="note">Both models predicted SUPPORT for all 23 prompts. Always-CONTRADICT baseline: 12/23.</text>
+<text x="450" y="484" text-anchor="middle" class="note">This selected small benchmark does not establish equivalence or a LoRA benefit.</text>
+</svg>

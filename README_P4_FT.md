@@ -15,7 +15,7 @@ python -m pip install matplotlib
 MPLCONFIGDIR=/tmp/mainel-mpl-cache python assist/ft/plot_training_loss.py --force
 ```
 
-The new gold-hidden benchmark protocol and the December 3 GPU-preflight status are documented in [`paper/p4_final_independent_evaluation.md`](paper/p4_final_independent_evaluation.md). The challenge was verified, but new predictions and independent scores remain pending an accessible CUDA runtime.
+The new gold-hidden benchmark has completed GPU generation and CPU rescoring. Its protocol, challenge and prediction hashes, results, and limitations are documented in [`paper/p4_final_independent_evaluation.md`](paper/p4_final_independent_evaluation.md); the 46 paired raw predictions and run manifest are archived under `results/qwen3_06b_lora_v1/independent_v1/`. Both models predicted SUPPORT for all 23 science prompts (11/23 correct each); a constant CONTRADICT baseline gets 12/23. Coding outputs are preserved, but functional correctness remains unmeasured because generated code was not executed.
 
 The 99% values are rule-validator acceptance, not overall semantic correctness. Science Level 4 label scores are answer-conditioned; Level 4 coding outputs were inspected statically without running untrusted code.
 
