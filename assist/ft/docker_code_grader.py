@@ -20,12 +20,14 @@ from assist.ft.independent_benchmark import (
 )
 
 WORKER = (
-    "import json,sys\n"
+    "import json,sys,os,contextlib\n"
     "p=json.load(sys.stdin)\n"
     "scope={}\n"
     "try:\n"
-    " exec(compile(p['code'],'candidate.py','exec'),scope,scope)\n"
-    " exec(compile(p['tests'],'gold_tests.py','exec'),scope,scope)\n"
+    " with open(os.devnull,'w') as sink:\n"
+    "  with contextlib.redirect_stdout(sink),contextlib.redirect_stderr(sink):\n"
+    "   exec(compile(p['code'],'candidate.py','exec'),scope,scope)\n"
+    "   exec(compile(p['tests'],'gold_tests.py','exec'),scope,scope)\n"
     " print(json.dumps({'status':'tests_passed'}))\n"
     "except BaseException as e:\n"
     " print(json.dumps({'status':'tests_failed','error_type':type(e).__name__}))\n"
