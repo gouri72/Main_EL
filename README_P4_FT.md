@@ -15,6 +15,8 @@ python -m pip install matplotlib
 MPLCONFIGDIR=/tmp/mainel-mpl-cache python assist/ft/plot_training_loss.py --force
 ```
 
+The new gold-hidden benchmark protocol and the December 3 GPU-preflight status are documented in [`paper/p4_final_independent_evaluation.md`](paper/p4_final_independent_evaluation.md). The challenge was verified, but new predictions and independent scores remain pending an accessible CUDA runtime.
+
 The 99% values are rule-validator acceptance, not overall semantic correctness. Science Level 4 label scores are answer-conditioned; Level 4 coding outputs were inspected statically without running untrusted code.
 
 - Dataset preparation and leakage checks have run locally. With seed 42, the manifest groups each base task with its transfer task and groups exact or very-near science abstracts (five-token-shingle Jaccard at least 0.95). It produced 208/46/46 base tasks in train/dev/test (416/92/92 including transfer variants) and 2,822/599/618 retained examples.
