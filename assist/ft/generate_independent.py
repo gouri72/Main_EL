@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from assist.ft.independent_benchmark import DEFAULT_DIR, load_jsonl, sha256
+from assist.ft.independent_benchmark import DEFAULT_DIR, read_jsonl, sha256
 from assist.ft.evaluate_lora import file_digest
 
 
