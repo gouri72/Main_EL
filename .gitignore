@@ -11,3 +11,6 @@ paper/figs/*.png
 results/smoke_*/
 results/qwen3_06b_lora_v1/prepared/
 artifacts/
+
+# Generated gold-hidden P4 challenges, outputs and model predictions
+results/qwen3_06b_lora_v1/independent_v1/
