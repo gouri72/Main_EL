@@ -24,10 +24,11 @@ def test_challenge_hides_gold_and_solution():
     tasks, manifest = fixture()
     challenge = make_challenge(tasks, manifest)
     assert len(challenge) == 2
-    assert "Correct label: SUPPORT\n" not in challenge[0]["prompt"]
-    assert "gold" not in challenge[0]
-    assert "assert f(3)==6" not in challenge[1]["prompt"]
-    assert "Reference solution:" not in challenge[1]["prompt"]
+    by_domain = {r["domain"]: r for r in challenge}
+    assert "Correct label: SUPPORT\n" not in by_domain["science"]["prompt"]
+    assert "gold" not in by_domain["science"]
+    assert "assert f(3)==6" not in by_domain["coding"]["prompt"]
+    assert "Reference solution:" not in by_domain["coding"]["prompt"]
 
 
 def test_shared_train_test_group_rejected():
@@ -49,7 +50,7 @@ def test_missing_predictions_give_null_accuracy():
 def test_science_scores_only_fresh_gold_hidden_predictions():
     tasks, manifest = fixture()
     challenge = make_challenge(tasks, manifest)
-    row = challenge[0]
+    row = next(r for r in challenge if r["domain"] == "science")
     report = grade(challenge, [{"challenge_id": row["challenge_id"],
                                 "prompt_sha256": row["prompt_sha256"],
                                 "base": "Correct label: SUPPORT",
