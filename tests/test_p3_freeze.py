@@ -41,6 +41,18 @@ def test_rejects_incomplete_manifest(tmp_path):
     assert any("hints.jsonl" in x for x in issues)
 
 
+def test_snapshot_normalizes_crlf_text_line_endings(tmp_path):
+    for rel in freeze.FILES:
+        content = '{"k":1}\n' if rel.endswith(".jsonl") else "seed: 42\n"
+        (tmp_path / rel).write_text(content, encoding="utf-8", newline="\n")
+    lf = freeze.snapshot(tmp_path)
+    for rel in freeze.FILES:
+        path = tmp_path / rel
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    crlf = freeze.snapshot(tmp_path)
+    assert lf == crlf
+
+
 def test_missing_artifact_fails(tmp_path):
     try:
         freeze.snapshot(tmp_path)
