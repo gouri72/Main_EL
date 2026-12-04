@@ -24,6 +24,27 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from assist.ft.evaluate_lora import read_jsonl
 from assist.ft.recompute_lora_summary import validate_paired_rows
+
+
+def training_loss_interpretation(eval_events):
+    """Describe the observed dev-loss trajectory without hard-coded checkpoint steps."""
+    if not eval_events:
+        return "No scheduled development-loss events were recorded."
+    best = min(eval_events, key=lambda row: float(row["eval_loss"]))
+    last = eval_events[-1]
+    best_loss, last_loss = float(best["eval_loss"]), float(last["eval_loss"])
+    delta = last_loss - best_loss
+    if delta > 1e-8:
+        trajectory = (f"Development loss reaches its minimum at step {best['step']} and rises by "
+                      f"{delta:.6g} by the last scheduled evaluation at step {last['step']}. "
+                      "This small post-minimum increase is consistent with a plateau or mild late-run overfit, "
+                      "but does not establish memorization.")
+    else:
+        trajectory = (f"Development loss reaches its minimum at step {best['step']} and does not rise "
+                      "by the last scheduled evaluation.")
+    return ("Training completed without a severe loss divergence. " + trajectory + " "
+            "The saved adapter should be checked against the recorded best checkpoint; this short loss curve "
+            "does not establish hint correctness or learner benefit.")
 from assist.validator import load_tasks, validate
 
 LABEL_LINE = re.compile(
@@ -326,11 +347,7 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000, config: Path | None =
         "saved_adapter_final_eval_loss": metadata["final_eval_metrics"]["eval_loss"],
         "training_global_loss": metadata["train_metrics"]["train_loss"],
         "checkpoint_selection": metadata.get("best_model_checkpoint", "Not recorded in training_metadata.json; inspect trainer_state.json."),
-        "interpretation": (
-            "Training loss trends downward; development loss bottoms at step 200 and rises modestly thereafter, "
-            "consistent with mild late-run overfit/plateau. The run is finite and completed; no divergence is visible. "
-            "This short log does not establish memorization. The saved adapter corresponds to the best dev checkpoint, not the final step."
-        ),
+        "interpretation": training_loss_interpretation(eval_events),
     }
     return metric_report
 

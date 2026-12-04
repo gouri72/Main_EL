@@ -4,6 +4,7 @@ from assist.ft.audit_lora_leakage import pair_near_duplicates
 from assist.ft.evaluate_lora_semantics import (
     extract_python_candidate,
     parse_science_label,
+    training_loss_interpretation,
     validator_stress_suite,
 )
 from assist.validator import load_tasks
@@ -36,6 +37,17 @@ def test_static_code_extractor_reports_invalid_syntax():
     result = extract_python_candidate("```python\ndef f(:\n    pass\n```", "f")
     assert result["extracted"] is True
     assert result["syntax_valid"] is False
+
+
+def test_training_loss_interpretation_uses_recorded_best_step():
+    report = training_loss_interpretation([
+        {"step": 200, "eval_loss": 0.20313},
+        {"step": 250, "eval_loss": 0.202322},
+        {"step": 256, "eval_loss": 0.202332},
+    ])
+    assert "minimum at step 250" in report
+    assert "last scheduled evaluation at step 256" in report
+    assert "step 200" not in report
 
 
 def test_near_duplicate_audit_only_reports_cross_split_pairs():
