@@ -1,0 +1,12 @@
+{
+  "version": "independent_p4_v2",
+  "n_challenges": 46,
+  "domains": {
+    "coding": 23,
+    "science": 23
+  },
+  "groups": 40,
+  "sha256": "12a786963ff087c53738ec764fee08b905605b10f88b3efe4a2196937b723f32",
+  "contains_gold_answers": false,
+  "accuracy_status": "not_measured_in_challenge_preparation"
+}

@@ -1,5 +1,13 @@
 # P4 v2 LoRA pipeline: generation, safeguards, and Colab runbook
 
+## Final v2 run status (archive received 4 Dec 2026)
+
+The v2 training, paired first-pass evaluation, and independent challenge outputs are now available under [`results/qwen3_06b_lora_v2/final_run_20261204/`](results/qwen3_06b_lora_v2/final_run_20261204/). The archive's prepared data was reconstructed from its included cached generations; reconstructed split counts and prompt/test identities match the training and evaluation manifests. See [RESULTS.md](results/qwen3_06b_lora_v2/RESULTS.md), [ERROR_ANALYSIS.md](results/qwen3_06b_lora_v2/ERROR_ANALYSIS.md), and [REPRODUCIBILITY.md](results/qwen3_06b_lora_v2/REPRODUCIBILITY.md).
+
+The validator accepted 93.13% of base outputs and 95.83% of LoRA outputs, a paired difference of +2.71 percentage points (task-cluster bootstrap 95% CI +0.53 to +4.99 pp); average generation latency was 1.69 s and 2.85 s. This is an improvement on the project's rule-based validator outcome only. It does not establish factual correctness, hint quality, or learning benefit. The training targets were largely filtered outputs from the base Qwen model (self-distillation). Independent human ratings were not conducted. The adapter remains in the team's Google Drive; model weights are not included in the repository.
+
+The status below describes the earlier pre-run diagnostic and the original Colab runbook. It is retained as historical procedure, not as the current v2 outcome. For final evidence and current reproducibility results, use the documents linked above.
+
 This pipeline is isolated from the v1 experiment. It does not edit `data/tasks.jsonl`, `data/solutions.jsonl`, `data/hints.jsonl`, the v1 config, or v1 results. The v2 configuration uses Qwen3-0.6B with a reduced LoRA rank, stronger regularization, deterministic evaluation, prompt version v8, boilerplate rejection, task-grounding checks, and target deduplication.
 
 ## CPU implementation and current diagnostic

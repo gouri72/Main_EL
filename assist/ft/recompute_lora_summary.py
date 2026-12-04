@@ -53,6 +53,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/qwen3_06b_lora_v1.yaml")
     parser.add_argument("--evaluation-dir", required=True, help="folder containing run_manifest.json and paired_outputs.jsonl")
+    parser.add_argument("--prepared-test", default=None,
+                        help="override prepared test JSONL path when replaying archived runs")
+    parser.add_argument("--prepared-dir", default=None,
+                        help="override prepared data directory (also supplies training targets for diversity metrics)")
     parser.add_argument("--output-dir", default=None, help="required: must be a separate directory to preserve original run artifacts")
     parser.add_argument("--compare-summary", default=None, help="optional recorded summary.json to compare with regenerated metrics")
     args = parser.parse_args()
@@ -80,7 +84,17 @@ def main():
     if manifest.get("config_sha256") != expected_config:
         raise SystemExit("Config hash differs from the evaluation manifest. Use the exact saved config used for generation.")
 
-    prepared_path = ROOT / cfg["evaluation"]["test_file"]
+    if args.prepared_dir:
+        prepared_dir = Path(args.prepared_dir)
+        if not prepared_dir.is_absolute():
+            prepared_dir = ROOT / prepared_dir
+        cfg["prepared_dir"] = str(prepared_dir)
+    prepared_path = Path(args.prepared_test) if args.prepared_test else (
+        Path(cfg["prepared_dir"]) / "test.jsonl" if args.prepared_dir
+        else ROOT / cfg["evaluation"]["test_file"]
+    )
+    if not prepared_path.is_absolute():
+        prepared_path = ROOT / prepared_path
     if not prepared_path.exists():
         raise SystemExit(f"Prepared test split not found: {prepared_path}")
     tests = read_jsonl(prepared_path)

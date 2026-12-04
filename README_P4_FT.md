@@ -1,6 +1,8 @@
 # P4: Qwen3-0.6B LoRA comparison
 
-The isolated v2 pipeline and Colab runbook are documented in [`README_P4_FT_V2.md`](README_P4_FT_V2.md). It leaves v1 and P3 frozen files unchanged; the v2 GPU run is still pending regenerated v8 hints and Colab access.
+The isolated v2 pipeline and Colab runbook are documented in [`README_P4_FT_V2.md`](README_P4_FT_V2.md). The v2 archive has now been reconstructed and audited; final metrics and evidence are in [`results/qwen3_06b_lora_v2/RESULTS.md`](results/qwen3_06b_lora_v2/RESULTS.md), [`ERROR_ANALYSIS.md`](results/qwen3_06b_lora_v2/ERROR_ANALYSIS.md), and [`REPRODUCIBILITY.md`](results/qwen3_06b_lora_v2/REPRODUCIBILITY.md). It leaves v1 and P3 frozen files unchanged.
+
+The v2 evaluation contains 480 paired prompts across 40 task clusters. Rule-validator acceptance was 93.13% for base Qwen and 95.83% for LoRA, a difference of +2.71 percentage points (95% cluster-bootstrap CI +0.53 to +4.99 pp); mean latency was 1.69 s and 2.85 s. These are automated validator outcomes, not evidence of better factual accuracy, hint quality, or learning. Training targets were largely base-Qwen-generated pseudo-labels. Independent human ratings were not conducted. Adapter weights remain in Google Drive; a fresh local CUDA smoke test was not performed.
 
 This adds a separate, reproducible base-versus-LoRA experiment. It does not alter the original validated hint bank, Qwen cache, prompts, or project architecture. All generated experiment files live under `results/qwen3_06b_lora_v1/` and should not be confused with the frozen bank.
 

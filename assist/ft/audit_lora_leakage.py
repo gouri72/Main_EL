@@ -42,12 +42,15 @@ def pair_near_duplicates(records, threshold):
 
 
 def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = None,
-          training_dir: Path | None = None) -> dict:
+          training_dir: Path | None = None, hints_path: Path | None = None,
+          prepared_dir: Path | None = None) -> dict:
     root = root.resolve()
     cfg_path = config or Path("configs/qwen3_06b_lora_v1.yaml")
     if not cfg_path.is_absolute(): cfg_path = root / cfg_path
     cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
-    summary_path = root / cfg["prepared_dir"] / "summary.json"
+    prepared_dir = prepared_dir or Path(cfg["prepared_dir"])
+    if not prepared_dir.is_absolute(): prepared_dir = root / prepared_dir
+    summary_path = prepared_dir / "summary.json"
     prep_summary = json.loads(summary_path.read_text(encoding="utf-8"))
     tasks = load_tasks(root / "data/tasks.jsonl")
     solutions = load_solutions(root / "data/solutions.jsonl")
@@ -90,7 +93,7 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
             pair_group_mismatch.append({"base": tid, "transfer": transfer})
 
     prepared_by_split = {
-        s: read_jsonl(root / cfg["prepared_dir"] / f"{s}.jsonl")
+        s: read_jsonl(prepared_dir / f"{s}.jsonl")
         for s in ("train", "dev", "test")
     }
     split_counts, split_examples = {}, {}
@@ -153,7 +156,10 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
     coding_review_90 = pair_near_duplicates(coding_prompts, .90)
 
     # Recount selection and rejection from the untouched source hint bank.
-    raw_hints = read_jsonl(root / "data/hints.jsonl")
+    raw_hint_path = hints_path or Path("data/hints.jsonl")
+    if not raw_hint_path.is_absolute():
+        raw_hint_path = root / raw_hint_path
+    raw_hints = read_jsonl(raw_hint_path)
     source_counts = Counter()
     included = Counter()
     rejected_source = Counter()
@@ -280,7 +286,8 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
         "source_files": {
             "tasks_sha256": sha256_file(root / "data/tasks.jsonl"),
             "solutions_sha256": sha256_file(root / "data/solutions.jsonl"),
-            "hints_sha256": sha256_file(root / "data/hints.jsonl"),
+            "hints_path": str(raw_hint_path),
+            "hints_sha256": sha256_file(raw_hint_path),
             "config_sha256": sha256_file(cfg_path),
             "prepared_summary_sha256": sha256_file(summary_path),
             "p3_freeze_manifest_sha256": sha256_file(freeze_manifest_path),
@@ -315,7 +322,12 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
         "hint_target_filtering": {
             "raw_hint_count": len(raw_hints),
             "raw_source_counts": dict(sorted(source_counts.items())),
-            "included_qwen": included["qwen"], "included_handwritten": included["handwritten"],
+            "passed_current_validator_before_duplicate_filters": {
+                "qwen": included["qwen"], "handwritten": included["handwritten"],
+                "total": included["qwen"] + included["handwritten"],
+            },
+            "prepared_source_filter_counts": prep_summary.get("source_filter_counts", {}),
+            "prepared_target_diversity": prep_summary.get("target_diversity", {}),
             "training_split_target_sources": split_examples["train"]["target_sources"],
             "development_split_target_sources": split_examples["dev"]["target_sources"],
             "test_split_target_sources_unused_in_sft": split_examples["test"]["target_sources"],
@@ -394,6 +406,10 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=Path("configs/qwen3_06b_lora_v1.yaml"))
     parser.add_argument("--evaluation-dir", type=Path, help="override evaluation artifacts directory")
     parser.add_argument("--training-dir", type=Path, help="override training artifacts directory, e.g. Drive")
+    parser.add_argument("--hints", type=Path, default=None,
+                        help="hint bank to audit; pass the versioned generated bank for v2")
+    parser.add_argument("--prepared-dir", type=Path, default=None,
+                        help="override prepared split artifacts directory")
     parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--force", action="store_true", help="replace only this derived audit JSON")
     args = parser.parse_args()
@@ -403,7 +419,8 @@ def main() -> None:
     destination = report if report.is_absolute() else args.root / report
     if destination.exists() and not args.force:
         parser.error(f"Refusing to overwrite existing audit: {destination}")
-    result = audit(args.root, cfg_path, args.evaluation_dir, args.training_dir)
+    result = audit(args.root, cfg_path, args.evaluation_dir, args.training_dir, args.hints,
+                   args.prepared_dir)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(destination), "verdict": result["verdict"],
@@ -412,7 +429,7 @@ def main() -> None:
                       "p3_manifest_mismatches": result["p3_frozen_artifact_manifest"]["mismatched_files"],
                       "overlap": result["overlap"], "hint_target_filtering": {
                           k: result["hint_target_filtering"][k] for k in
-                          ("raw_hint_count", "raw_source_counts", "included_qwen", "included_handwritten",
+                          ("raw_hint_count", "raw_source_counts", "passed_current_validator_before_duplicate_filters",
                            "excluded_by_source", "excluded_by_validator_reason")}}, indent=2))
     if result["errors"]:
         raise SystemExit(1)

@@ -1,0 +1,438 @@
+{
+  "audit_version": "p4_leakage_audit_v2",
+  "source_files": {
+    "tasks_sha256": "df967e1418631c4f5f8d2279a3b551fa23732058d37c3abd7b95d49bc04ff339",
+    "solutions_sha256": "a22c5daea95185f0fa360bd510e270014c32863dde5571bbb76e717fc13eecff",
+    "hints_path": "/home/user/Project Related/Main_EL/results/qwen3_06b_lora_v2/final_run_20261204/generation/hints_v2.jsonl",
+    "hints_sha256": "17b9943e58e6514e2f91141c91c0cd59d5517b95cc22fad4ffbe8825886b2d6c",
+    "config_sha256": "47083e2f5cbde4265c70748fa6c51f859263f96e4497832cd331d3af8994395c",
+    "prepared_summary_sha256": "610f00bdc2cde345d61216ecb9e79cd5498ea197ebc3c21b3e75e7c0d8409f64",
+    "p3_freeze_manifest_sha256": "eb2dcdd6732f77e26ad6801cba76f6c46fc786f9b9f528c99e849c1645dc43b1",
+    "split_code_sha256": "62c273c92fc979cd651f72f69c257eb4bcb9decdd7508972742dc9e4444cae72",
+    "validator_code_sha256": "3dce5508e5bf3070e15ea7df37f6bccaadd05aefe2b6c5fa298464ab278793e3",
+    "prompt_code_sha256": "d0c409cb033ac7ea527871b476c97007034b7eb967155de6ffe146fd8d2cbc12"
+  },
+  "split_counts": {
+    "train": {
+      "base_tasks": 208,
+      "task_groups": 188,
+      "base_and_transfer_task_ids": 416
+    },
+    "dev": {
+      "base_tasks": 46,
+      "task_groups": 40,
+      "base_and_transfer_task_ids": 92
+    },
+    "test": {
+      "base_tasks": 46,
+      "task_groups": 40,
+      "base_and_transfer_task_ids": 92
+    }
+  },
+  "prepared_examples": {
+    "train": {
+      "examples": 2043,
+      "distinct_task_ids": 208,
+      "distinct_group_ids": 188,
+      "domains": {
+        "coding": 911,
+        "science": 1132
+      },
+      "operations": {
+        "debug_verify": 507,
+        "execute": 669,
+        "explain": 398,
+        "understand_plan": 469
+      },
+      "levels": {
+        "1": 527,
+        "2": 600,
+        "3": 661,
+        "4": 255
+      },
+      "target_sources": {
+        "handwritten": 7,
+        "qwen": 2036
+      },
+      "duplicate_example_ids": 0
+    },
+    "dev": {
+      "examples": 427,
+      "distinct_task_ids": 46,
+      "distinct_group_ids": 40,
+      "domains": {
+        "coding": 186,
+        "science": 241
+      },
+      "operations": {
+        "debug_verify": 107,
+        "execute": 147,
+        "explain": 78,
+        "understand_plan": 95
+      },
+      "levels": {
+        "1": 106,
+        "2": 123,
+        "3": 146,
+        "4": 52
+      },
+      "target_sources": {
+        "qwen": 427
+      },
+      "duplicate_example_ids": 0
+    },
+    "test": {
+      "examples": 480,
+      "distinct_task_ids": 46,
+      "distinct_group_ids": 40,
+      "domains": {
+        "coding": 199,
+        "science": 281
+      },
+      "operations": {
+        "debug_verify": 122,
+        "execute": 146,
+        "explain": 93,
+        "understand_plan": 119
+      },
+      "levels": {
+        "1": 125,
+        "2": 150,
+        "3": 148,
+        "4": 57
+      },
+      "target_sources": {
+        "qwen": 480
+      },
+      "duplicate_example_ids": 0
+    }
+  },
+  "overlap": {
+    "base_transfer_pairs_total": 300,
+    "missing_pair_count": 0,
+    "missing_pair_ids": [],
+    "base_transfer_split_mismatch_count": 0,
+    "base_transfer_group_mismatch_count": 0,
+    "manifest_vs_regenerated_assignment_mismatch_count": 0,
+    "manifest_vs_regenerated_mismatch_task_ids": [],
+    "cross_split_task_id_counts": {
+      "train:dev": 0,
+      "train:test": 0,
+      "dev:test": 0
+    },
+    "cross_split_task_group_counts": {
+      "train:dev": 0,
+      "train:test": 0,
+      "dev:test": 0
+    },
+    "cross_split_exact_prompt_group_count": 0,
+    "cross_split_exact_science_abstract_group_count": 0,
+    "cross_split_science_near_duplicate_pairs_jaccard_ge_0_95": [],
+    "cross_split_science_review_pairs_jaccard_ge_0_85": [],
+    "cross_split_coding_prompt_review_pairs_jaccard_ge_0_90": [],
+    "duplicate_example_ids_across_prepared_splits": 0,
+    "duplicate_full_prompt_hashes_across_examples": 0,
+    "duplicate_16char_prompt_hashes_across_examples": 0,
+    "train_test_task_overlap_count": 0,
+    "dev_test_task_overlap_count": 0,
+    "train_test_group_overlap_count": 0,
+    "dev_test_group_overlap_count": 0
+  },
+  "hint_target_filtering": {
+    "raw_hint_count": 4060,
+    "raw_source_counts": {
+      "fallback": 73,
+      "handwritten": 9,
+      "qwen": 3978
+    },
+    "passed_current_validator_before_duplicate_filters": {
+      "qwen": 3978,
+      "handwritten": 7,
+      "total": 3985
+    },
+    "prepared_source_filter_counts": {
+      "included_qwen": 2943,
+      "excluded_same_task_level_duplicate": 977,
+      "included_handwritten": 7,
+      "excluded_duplicate_target_cap": 58,
+      "excluded_source_fallback": 73,
+      "excluded_invalid_by_current_validator": 2
+    },
+    "prepared_target_diversity": {
+      "unique_targets_by_domain_level": {
+        "coding_L1": 294,
+        "coding_L2": 395,
+        "coding_L3": 429,
+        "coding_L4": 166,
+        "science_L1": 434,
+        "science_L2": 476,
+        "science_L3": 524,
+        "science_L4": 192
+      },
+      "note": "Unique retained targets after validation, target-cap, and operation-duplicate filters."
+    },
+    "training_split_target_sources": {
+      "handwritten": 7,
+      "qwen": 2036
+    },
+    "development_split_target_sources": {
+      "qwen": 427
+    },
+    "test_split_target_sources_unused_in_sft": {
+      "qwen": 480
+    },
+    "excluded_by_source": {
+      "source_filter:fallback": 73
+    },
+    "excluded_by_validator_reason": {
+      "handwritten:compliance:boilerplate_example": 1,
+      "handwritten:compliance:generic_hint": 1
+    },
+    "invalid_examples": [
+      {
+        "task_id": "sci_003",
+        "op": "understand_plan",
+        "level": 2,
+        "source": "handwritten",
+        "causes": [
+          "compliance:boilerplate_example"
+        ]
+      },
+      {
+        "task_id": "sci_003",
+        "op": "understand_plan",
+        "level": 3,
+        "source": "handwritten",
+        "causes": [
+          "compliance:generic_hint"
+        ]
+      }
+    ],
+    "included_by_split_domain_operation_level_source": {
+      "dev|coding|debug_verify|1|qwen": 12,
+      "dev|coding|debug_verify|2|qwen": 12,
+      "dev|coding|debug_verify|3|qwen": 12,
+      "dev|coding|debug_verify|4|qwen": 12,
+      "dev|coding|execute|1|qwen": 23,
+      "dev|coding|execute|2|qwen": 22,
+      "dev|coding|execute|3|qwen": 23,
+      "dev|coding|execute|4|qwen": 23,
+      "dev|coding|explain|1|qwen": 7,
+      "dev|coding|explain|2|qwen": 7,
+      "dev|coding|explain|3|qwen": 7,
+      "dev|coding|explain|4|qwen": 7,
+      "dev|coding|understand_plan|1|qwen": 23,
+      "dev|coding|understand_plan|2|qwen": 22,
+      "dev|coding|understand_plan|3|qwen": 22,
+      "dev|coding|understand_plan|4|qwen": 23,
+      "dev|science|debug_verify|1|qwen": 17,
+      "dev|science|debug_verify|2|qwen": 17,
+      "dev|science|debug_verify|3|qwen": 17,
+      "dev|science|debug_verify|4|qwen": 15,
+      "dev|science|execute|1|qwen": 23,
+      "dev|science|execute|2|qwen": 22,
+      "dev|science|execute|3|qwen": 22,
+      "dev|science|execute|4|qwen": 21,
+      "dev|science|explain|1|qwen": 23,
+      "dev|science|explain|2|qwen": 23,
+      "dev|science|explain|3|qwen": 21,
+      "dev|science|explain|4|qwen": 21,
+      "dev|science|understand_plan|1|qwen": 23,
+      "dev|science|understand_plan|2|qwen": 22,
+      "dev|science|understand_plan|3|qwen": 22,
+      "dev|science|understand_plan|4|qwen": 20,
+      "test|coding|debug_verify|1|qwen": 12,
+      "test|coding|debug_verify|2|qwen": 12,
+      "test|coding|debug_verify|3|qwen": 12,
+      "test|coding|debug_verify|4|qwen": 12,
+      "test|coding|execute|1|qwen": 23,
+      "test|coding|execute|2|qwen": 23,
+      "test|coding|execute|3|qwen": 23,
+      "test|coding|execute|4|qwen": 23,
+      "test|coding|explain|1|qwen": 11,
+      "test|coding|explain|2|qwen": 11,
+      "test|coding|explain|3|qwen": 11,
+      "test|coding|explain|4|qwen": 11,
+      "test|coding|understand_plan|1|qwen": 23,
+      "test|coding|understand_plan|2|qwen": 23,
+      "test|coding|understand_plan|3|qwen": 23,
+      "test|coding|understand_plan|4|qwen": 23,
+      "test|science|debug_verify|1|qwen": 19,
+      "test|science|debug_verify|2|qwen": 19,
+      "test|science|debug_verify|3|qwen": 19,
+      "test|science|debug_verify|4|qwen": 18,
+      "test|science|execute|1|qwen": 23,
+      "test|science|execute|2|qwen": 23,
+      "test|science|execute|3|qwen": 22,
+      "test|science|execute|4|qwen": 22,
+      "test|science|explain|1|qwen": 23,
+      "test|science|explain|2|qwen": 23,
+      "test|science|explain|3|qwen": 22,
+      "test|science|explain|4|qwen": 22,
+      "test|science|understand_plan|1|qwen": 23,
+      "test|science|understand_plan|2|qwen": 23,
+      "test|science|understand_plan|3|qwen": 23,
+      "test|science|understand_plan|4|qwen": 22,
+      "train|coding|debug_verify|1|qwen": 56,
+      "train|coding|debug_verify|2|qwen": 56,
+      "train|coding|debug_verify|3|qwen": 56,
+      "train|coding|debug_verify|4|qwen": 56,
+      "train|coding|execute|1|qwen": 104,
+      "train|coding|execute|2|qwen": 103,
+      "train|coding|execute|3|qwen": 104,
+      "train|coding|execute|4|qwen": 104,
+      "train|coding|explain|1|qwen": 56,
+      "train|coding|explain|2|qwen": 56,
+      "train|coding|explain|3|qwen": 56,
+      "train|coding|explain|4|qwen": 56,
+      "train|coding|understand_plan|1|handwritten": 2,
+      "train|coding|understand_plan|1|qwen": 102,
+      "train|coding|understand_plan|2|handwritten": 2,
+      "train|coding|understand_plan|2|qwen": 102,
+      "train|coding|understand_plan|3|handwritten": 2,
+      "train|coding|understand_plan|3|qwen": 102,
+      "train|coding|understand_plan|4|qwen": 104,
+      "train|science|debug_verify|1|qwen": 72,
+      "train|science|debug_verify|2|qwen": 73,
+      "train|science|debug_verify|3|qwen": 72,
+      "train|science|debug_verify|4|qwen": 73,
+      "train|science|execute|1|qwen": 103,
+      "train|science|execute|2|qwen": 100,
+      "train|science|execute|3|qwen": 95,
+      "train|science|execute|4|qwen": 104,
+      "train|science|explain|1|qwen": 100,
+      "train|science|explain|2|qwen": 103,
+      "train|science|explain|3|qwen": 94,
+      "train|science|explain|4|qwen": 104,
+      "train|science|understand_plan|1|handwritten": 1,
+      "train|science|understand_plan|1|qwen": 102,
+      "train|science|understand_plan|2|qwen": 99,
+      "train|science|understand_plan|3|qwen": 99,
+      "train|science|understand_plan|4|qwen": 104
+    },
+    "validator_selection_bias": "SFT examples are filtered using the same rule validator later used for acceptance. This enriches training for the validator's own observable patterns and can raise validator acceptance without improving semantic correctness. The filtering metric is not an independent gold standard.",
+    "historical_code_provenance_limitation": "The prepared summary hashes data inputs but does not record the prepare_dataset/validator source hashes from the original run. This audit reruns the current checked-in filtering code and reproduces the source counts; it cannot prove the historical validator implementation was byte-identical."
+  },
+  "prompt_answer_conditioning": {
+    "lower_level_reference_exposures": [],
+    "intentional_level4_gold_conditioning_counts": {
+      "coding_reference_solution": 166,
+      "science_gold_label_and_evidence": 198
+    },
+    "interpretation": "Level 4 prompts intentionally contain the coding reference solution or science gold label/evidence. Level 1-3 prompts are checked for the explicit reference-solution/gold-label markers. Science evidence sentences in the abstract are visible task context, not hidden labels."
+  },
+  "evaluation_holdout": {
+    "paired_count": 480,
+    "test_count": 480,
+    "exact_test_order_and_prompt_match": true,
+    "rows_have_complete_model_result_fields": true,
+    "run_manifest_test_id_and_prompt_hashes_match": true,
+    "run_manifest_generation_settings_match_config": true,
+    "test_groups_disjoint_from_train_and_dev": true,
+    "model_revision_matches": {
+      "prepared_summary_vs_config": true,
+      "training_metadata_vs_config": true,
+      "run_manifest_vs_config": true
+    },
+    "evaluation_config_hash_matches_manifest": true,
+    "generation_settings_match_config": true,
+    "training_code_selection": "Trainer selects the best checkpoint by development eval_loss (load_best_model_at_end); training script reads train/dev only and paired evaluator reads test prompts. This establishes pipeline separation, but cannot establish whether people inspected the test set informally before this audit.",
+    "test_raw_output_integrity_checked": true
+  },
+  "p3_frozen_artifact_manifest": {
+    "status": "VERIFIED",
+    "checks": {
+      "tasks.jsonl": {
+        "expected": {
+          "sha256": "df967e1418631c4f5f8d2279a3b551fa23732058d37c3abd7b95d49bc04ff339",
+          "bytes": 1059706,
+          "records": 600
+        },
+        "actual": {
+          "sha256": "df967e1418631c4f5f8d2279a3b551fa23732058d37c3abd7b95d49bc04ff339",
+          "bytes": 1059706,
+          "records": 600
+        },
+        "matches": true
+      },
+      "tasks_coding.jsonl": {
+        "expected": {
+          "sha256": "72434e4793091ed0664406a363207f60fe2ed6f100d2d4d51c8b8d0266cb51e7",
+          "bytes": 207461,
+          "records": 300
+        },
+        "actual": {
+          "sha256": "72434e4793091ed0664406a363207f60fe2ed6f100d2d4d51c8b8d0266cb51e7",
+          "bytes": 207461,
+          "records": 300
+        },
+        "matches": true
+      },
+      "tasks_science.jsonl": {
+        "expected": {
+          "sha256": "a52b28779b354df69daa8044e1774962891966a2c0b4b9f4f119b06369ac41f8",
+          "bytes": 852245,
+          "records": 300
+        },
+        "actual": {
+          "sha256": "a52b28779b354df69daa8044e1774962891966a2c0b4b9f4f119b06369ac41f8",
+          "bytes": 852245,
+          "records": 300
+        },
+        "matches": true
+      },
+      "solutions.jsonl": {
+        "expected": {
+          "sha256": "a22c5daea95185f0fa360bd510e270014c32863dde5571bbb76e717fc13eecff",
+          "bytes": 60080,
+          "records": 300
+        },
+        "actual": {
+          "sha256": "a22c5daea95185f0fa360bd510e270014c32863dde5571bbb76e717fc13eecff",
+          "bytes": 60080,
+          "records": 300
+        },
+        "matches": true
+      },
+      "hints.jsonl": {
+        "expected": {
+          "sha256": "21977cdc59e48f5b8a37739d9f362d6b43fe0fea6da32ba001ba98405fdb4e28",
+          "bytes": 1107326,
+          "records": 4060
+        },
+        "actual": {
+          "sha256": "21977cdc59e48f5b8a37739d9f362d6b43fe0fea6da32ba001ba98405fdb4e28",
+          "bytes": 1107326,
+          "records": 4060
+        },
+        "matches": true
+      },
+      "build_config.yaml": {
+        "expected": {
+          "sha256": "f006ad43aa5babb7001cbf05ac91958b7eac32fe6db799ae920a5025104461ca",
+          "bytes": 407
+        },
+        "actual": {
+          "sha256": "f006ad43aa5babb7001cbf05ac91958b7eac32fe6db799ae920a5025104461ca",
+          "bytes": 407
+        },
+        "matches": true
+      }
+    },
+    "mismatched_files": [],
+    "note": "This audit reports the committed P3 manifest without rewriting frozen artifacts; text-file hashes and byte counts normalize CRLF to LF."
+  },
+  "suspicious_examples": {
+    "cross_split_science_near_duplicate_pairs_at_0_85": [],
+    "cross_split_coding_prompt_review_pairs_at_0_90": []
+  },
+  "errors": [],
+  "limitations": [
+    "Exact prompt/task checks do not detect all paraphrase or conceptual overlap.",
+    "Five-token shingle Jaccard is a lexical heuristic, not a semantic duplicate detector.",
+    "The pinned model revision does not reveal its pretraining exposure to public source tasks.",
+    "Code cannot prove that test examples were never informally inspected during prior development.",
+    "Validator-filtered pseudo-label targets are not independently verified gold labels."
+  ],
+  "verdict": "PASS_WITH_LIMITATIONS"
+}

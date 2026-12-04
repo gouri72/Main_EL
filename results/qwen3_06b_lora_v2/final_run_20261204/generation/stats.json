@@ -1,0 +1,17 @@
+{
+ "total": 4060,
+ "first_pass_violations": 325,
+ "regenerated_ok": 252,
+ "fallback": 73,
+ "handwritten": 9,
+ "missing_cache": 0,
+ "violations_by_level": {
+  "1": 37,
+  "2": 108,
+  "3": 165,
+  "4": 15
+ },
+ "model": "Qwen/Qwen3-0.6B@c1899de289a04d12100db370d81485cdf75e47ca",
+ "model_revision": null,
+ "prompt_version": "v8"
+}
