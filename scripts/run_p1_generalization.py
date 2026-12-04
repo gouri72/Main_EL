@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run dev hyperparameter lock + held-out unseen-task generalization benchmark + figures + report."""
 
+import argparse
 import copy
 import json
 from pathlib import Path
@@ -20,8 +21,8 @@ sys.path.insert(0, str(ROOT))
 from run_experiment import load_cfg, run_config
 from scripts.build_unseen_task_split import build_split
 
-OUT_DIR = ROOT / "results" / "generalization_v1"
-CFG_DIR = ROOT / "configs" / "generalization_v1"
+OUT_DIR = ROOT / "results" / "generalization_v2"
+CFG_DIR = ROOT / "configs" / "generalization_v2"
 
 BASE_TEMPLATE = {
     "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
@@ -32,7 +33,7 @@ BASE_TEMPLATE = {
         "tasks": "data/tasks.jsonl",
         "hints": "data/hints.jsonl",
         "session_tasks": 8,
-        "task_split": "configs/generalization_v1/task_split.json",
+        "task_split": "configs/generalization_v2/task_split.json",
         "eval_split": "test",
         "use_draw_session": True,
     },
@@ -94,7 +95,7 @@ def tune_on_dev():
         for idx, hp in enumerate(grid):
             cfg = copy.deepcopy(BASE_TEMPLATE)
             cfg["exp_id"] = f"dev_{pol_name}_{idx}"
-            cfg["output_dir"] = f"results/generalization_v1/_dev/{cfg['exp_id']}"
+            cfg["output_dir"] = f"{OUT_DIR.relative_to(ROOT).as_posix()}/_dev/{cfg['exp_id']}"
             cfg["seeds"] = [100, 101, 102]
             cfg["n_episodes"] = 400
             cfg["n_eval_episodes"] = 60
@@ -134,8 +135,8 @@ def write_versioned_configs(best_params):
     paths = {}
     for name, p_cfg in policies.items():
         cfg = copy.deepcopy(BASE_TEMPLATE)
-        cfg["exp_id"] = f"gen_v1__{name}"
-        cfg["output_dir"] = f"results/generalization_v1/{name}"
+        cfg["exp_id"] = f"{OUT_DIR.name}__{name}"
+        cfg["output_dir"] = f"{OUT_DIR.relative_to(ROOT).as_posix()}/{name}"
         cfg["policy"] = p_cfg
         p = CFG_DIR / f"{name}.yaml"
         p.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8", newline="\n")
@@ -327,9 +328,11 @@ def summarize_and_plot(policy_dirs):
     return seed_df, paired_df
 
 
-def write_audit_report(split_info, best_params, seed_df, paired_df):
+def write_audit_report(split_info, best_params, seed_df, paired_df, version="generalization_v2"):
+    rel_out = OUT_DIR.relative_to(ROOT).as_posix()
+    rel_cfg = CFG_DIR.relative_to(ROOT).as_posix()
     lines = [
-        "# Person 1 Audit: RL Evaluation Integrity & Unseen-Task Generalization (`p1_generalization_v1`)",
+        f"# Person 1 Audit: RL Evaluation Integrity & Unseen-Task Generalization (`{version}`)",
         "",
         "## 1. Independent Code & Evaluation Protocol Audit",
         "",
@@ -359,7 +362,7 @@ def write_audit_report(split_info, best_params, seed_df, paired_df):
         f"- **Dataset:** `data/tasks.jsonl` (600 total records: 300 base tasks + 300 paired `*_T` transfer tasks).",
         "- **Leakage-Free Grouping:** Connected components over `(task_id, transfer_task_id, abstract_key(base), abstract_key(transfer))` stratified by domain (`coding` / `science`), ensuring no task ID, transfer sibling, or shared science passage crosses split boundaries.",
         f"- **Partition Counts:** Train = {len(split_info['train_base_ids'])} base ({len(split_info['train_task_ids'])} total), Dev = {len(split_info['dev_base_ids'])} base ({len(split_info['dev_task_ids'])} total), Held-Out Test = {len(split_info['test_base_ids'])} base ({len(split_info['test_task_ids'])} total).",
-        f"- **Split Manifest SHA-256:** `{split_info['sha256']}` (`configs/generalization_v1/task_split.json`).",
+        f"- **Split Manifest SHA-256:** `{split_info['sha256']}` (`{rel_cfg}/task_split.json`).",
         f"- **Dev-Locked Hyperparameters:** `tabular_q` = `{best_params['tabular_q']}`, `linear_q` = `{best_params['linear_q']}` (selected on `dev` seeds `[100, 101, 102]`, frozen before `test`).",
         "",
         "## 3. Held-Out Unseen-Task Results (Mean ± 95% CI across 10 independent seeds `[0..9]`)",
@@ -402,9 +405,9 @@ def write_audit_report(split_info, best_params, seed_df, paired_df):
     lines += [
         "",
         "## 5. Diagnostic Figures & Reproducibility Artifacts",
-        "- `results/generalization_v1/fig1_train_vs_eval_learning_curves.png`",
-        "- `results/generalization_v1/fig2_policy_generalization_comparison.png`",
-        "- `results/generalization_v1/seed_summary.csv`, `results/generalization_v1/paired_comparisons.csv`, `results/generalization_v1/learning_curves.csv`",
+        f"- `{rel_out}/fig1_train_vs_eval_learning_curves.png`",
+        f"- `{rel_out}/fig2_policy_generalization_comparison.png`",
+        f"- `{rel_out}/seed_summary.csv`, `{rel_out}/paired_comparisons.csv`, `{rel_out}/learning_curves.csv`",
         "",
         "## 6. Limitations",
         "1. **Simulator-bounded validity:** Post-transfer scores reflect `sim.base.Learner` transition equations (`Family A`, `novice` profile) rather than human learners.",
@@ -412,14 +415,29 @@ def write_audit_report(split_info, best_params, seed_df, paired_df):
         "3. **Coarse state representation:** The 8-feature discretized state omits fine-grained prompt semantics, which limits how far linear/tabular policies can outperform domain-informed heuristics.",
     ]
 
-    report_path = ROOT / "paper" / "p1_generalization_audit.md"
+    report_name = "p1_generalization_audit.md" if version == "generalization_v1" else f"p1_{version}_audit.md"
+    report_path = ROOT / "paper" / report_name
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"Wrote {report_path}")
 
 
 def main():
+    global OUT_DIR, CFG_DIR
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--version", default="generalization_v2",
+                    help="versioned benchmark folder name (default: generalization_v2)")
+    ap.add_argument("--overwrite-historical", action="store_true",
+                    help="allow overwriting historical generalization_v1 artifacts")
+    args = ap.parse_args()
+    if args.version == "generalization_v1" and not args.overwrite_historical:
+        raise SystemExit("Refusing to overwrite historical generalization_v1; use a new --version or --overwrite-historical.")
+
+    OUT_DIR = ROOT / "results" / args.version
+    CFG_DIR = ROOT / "configs" / args.version
+    BASE_TEMPLATE["data"]["task_split"] = f"configs/{args.version}/task_split.json"
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    split_info = build_split(seed=2026)
+    split_info = build_split(seed=2026, cluster_coding=(args.version != "generalization_v1"))
     split_path = CFG_DIR / "task_split.json"
     split_path.parent.mkdir(parents=True, exist_ok=True)
     split_path.write_text(json.dumps(split_info, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -437,7 +455,7 @@ def main():
 
     print("Step 3/3: Computing confidence intervals, plots, and audit report...")
     seed_df, paired_df = summarize_and_plot(policy_dirs)
-    write_audit_report(split_info, best_params, seed_df, paired_df)
+    write_audit_report(split_info, best_params, seed_df, paired_df, version=args.version)
     print("DONE! All generalization results, plots, and report generated.")
 
 

@@ -10,6 +10,7 @@ from collections import defaultdict
 import hashlib
 import json
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -18,6 +19,23 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from data.loader import load_tasks, session_pool, transfer_of, abstract_key, draw_session
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_FNAME_RE = re.compile(r"assert\s+([A-Za-z_]\w*)\s*\(")
+
+
+def _shingles(text, n=5):
+    words = _TOKEN_RE.findall(text.lower())
+    return {tuple(words[i : i + n]) for i in range(max(0, len(words) - n + 1))}
+
+
+def _coding_fn(task):
+    tests = task.get("gold", {}).get("tests", "")
+    m = _FNAME_RE.search(tests)
+    if m:
+        return m.group(1)
+    m2 = _FNAME_RE.search(task.get("prompt", ""))
+    return m2.group(1) if m2 else None
 
 
 class UnionFind:
@@ -38,7 +56,7 @@ class UnionFind:
             self.parent[rb] = ra
 
 
-def build_split(tasks_path=ROOT / "data" / "tasks.jsonl", seed=2026):
+def build_split(tasks_path=ROOT / "data" / "tasks.jsonl", seed=2026, cluster_coding=False, coding_jaccard=0.50):
     all_tasks = load_tasks(tasks_path)
     base_tasks = sorted(session_pool(all_tasks), key=lambda t: t["task_id"])
 
@@ -50,6 +68,28 @@ def build_split(tasks_path=ROOT / "data" / "tasks.jsonl", seed=2026):
         uf.union(f"task:{tid}", f"task:{xtid}")
         uf.union(f"task:{tid}", f"abs:{abstract_key(t)}")
         uf.union(f"task:{tid}", f"abs:{abstract_key(xt)}")
+
+    if cluster_coding:
+        coding_base = [t for t in base_tasks if t["domain"] == "coding"]
+        by_fn = defaultdict(list)
+        coding_sh = {}
+        for t in coding_base:
+            fn = _coding_fn(t)
+            if fn:
+                by_fn[fn].append(t["task_id"])
+            coding_sh[t["task_id"]] = _shingles(t.get("prompt", ""), n=5)
+        for tids in by_fn.values():
+            for other in tids[1:]:
+                uf.union(f"task:{tids[0]}", f"task:{other}")
+        cids = sorted(coding_sh)
+        for i, a in enumerate(cids):
+            sa = coding_sh[a]
+            if not sa:
+                continue
+            for b in cids[i + 1 :]:
+                sb = coding_sh[b]
+                if sb and len(sa & sb) / len(sa | sb) >= coding_jaccard:
+                    uf.union(f"task:{a}", f"task:{b}")
 
     components = defaultdict(list)
     for t in base_tasks:
@@ -80,9 +120,10 @@ def build_split(tasks_path=ROOT / "data" / "tasks.jsonl", seed=2026):
             split_base["test"].extend(comp)
 
     out = {
-        "protocol_version": "p1_generalization_v1",
+        "protocol_version": "p1_generalization_v2" if cluster_coding else "p1_generalization_v1",
         "split_seed": seed,
         "ratios": {"train": 0.60, "dev": 0.20, "test": 0.20},
+        "cluster_coding": bool(cluster_coding),
     }
 
     for part in ("train", "dev", "test"):
@@ -111,9 +152,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="configs/generalization_v1/task_split.json")
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--cluster-coding", action="store_true",
+                    help="also group coding tasks sharing function names or >=0.50 prompt 5-gram Jaccard")
+    ap.add_argument("--coding-jaccard", type=float, default=0.50)
     args = ap.parse_args()
 
-    split = build_split(seed=args.seed)
+    split = build_split(seed=args.seed, cluster_coding=args.cluster_coding, coding_jaccard=args.coding_jaccard)
     out_path = ROOT / args.out
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(split, indent=2) + "\n", encoding="utf-8", newline="\n")

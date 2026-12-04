@@ -1,4 +1,4 @@
-﻿"""Independent robustness and distribution-shift stress-test suite for Person 2.
+"""Independent robustness and distribution-shift stress-test suite for Person 2.
 
 Evaluates trained RL policies (Tabular Q and Linear Q) and heuristic baselines
 (Rule Adaptive, Always None, Fixed Human First) across held-out simulator
@@ -42,22 +42,21 @@ def _load_simple_yaml(text: str) -> dict:
                 parent[key] = val.strip('"').strip("'")
     return root
 
+from scipy import stats
+
 from data.loader import draw_session, load_tasks, session_pool
+from rl.baselines import AlwaysNonePolicy, FixedHumanFirstPolicy, RuleBasedPolicy
 from rl.configured_env import ConfiguredEnv
-from rl.policy import TabularQPolicy
+from rl.policy import LinearQPolicy, TabularQPolicy
 from sim.base import Learner, OPERATION_LEVEL_CAPS, PROFILES, VALID_OPERATIONS
-from sim.cross_family import BASELINES, BaselinePolicy
 
 
 DEFAULT_CONFIG = Path("configs/stress_test_v1.yaml")
-RAW_OUTPUT = Path("results/person2_stress_test/raw_stress_episodes.csv")
-SEED_OUTPUT = Path("results/person2_stress_test/seed_level_stress_results.csv")
-SUMMARY_OUTPUT = Path("results/person2_stress_test/stress_summary.csv")
-FIG_TRANSFER = Path("results/person2_stress_test/stress_transfer_robustness.png")
-FIG_SHIFT = Path("results/person2_stress_test/stress_metrics_shift.png")
-
-# Two-sided 95% t critical value for df = 7 (8 independent training seeds)
-T_CRIT_DF7 = 2.364624
+RAW_OUTPUT = Path("results/person2_stress_test_v2/raw_stress_episodes.csv")
+SEED_OUTPUT = Path("results/person2_stress_test_v2/seed_level_stress_results.csv")
+SUMMARY_OUTPUT = Path("results/person2_stress_test_v2/stress_summary.csv")
+FIG_TRANSFER = Path("results/person2_stress_test_v2/stress_transfer_robustness.png")
+FIG_SHIFT = Path("results/person2_stress_test_v2/stress_metrics_shift.png")
 
 
 @dataclass(frozen=True)
@@ -200,49 +199,6 @@ class StressLearner(Learner):
         }
 
 
-class LinearQComparator:
-    """Lightweight linear Q-learning comparator over observable state features."""
-
-    def __init__(self, n_actions=10, alpha=0.02, gamma=0.95, epsilon=0.1, seed=0):
-        self.n_actions = n_actions
-        self.alpha = alpha
-        self.gamma = gamma
-        self.epsilon = epsilon
-        self.rng = np.random.default_rng(seed)
-        self.weights = None
-
-    def _featurize(self, state):
-        arr = np.asarray(state, dtype=float).ravel()
-        norm = np.tanh(arr / 5.0)
-        return np.concatenate(([1.0], norm))
-
-    def _q_values(self, feat):
-        if self.weights is None:
-            self.weights = np.zeros((self.n_actions, feat.shape[0]), dtype=float)
-        return self.weights @ feat
-
-    def get_action(self, state, valid_actions=None, is_training=False):
-        valid = valid_actions or list(range(self.n_actions))
-        feat = self._featurize(state)
-        q = self._q_values(feat)
-        if is_training and self.rng.random() < self.epsilon:
-            return int(self.rng.choice(valid))
-        best_q = max(q[a] for a in valid)
-        best_actions = [a for a in valid if abs(q[a] - best_q) < 1e-12]
-        return int(self.rng.choice(best_actions))
-
-    def update(self, state, action, reward, next_state, done, next_valid_actions=None):
-        feat = self._featurize(state)
-        q = self._q_values(feat)
-        if done or not next_valid_actions:
-            target = float(reward)
-        else:
-            next_q = self._q_values(self._featurize(next_state))
-            target = float(reward) + self.gamma * max(next_q[a] for a in next_valid_actions)
-        td_error = target - q[action]
-        self.weights[action] += self.alpha * np.clip(td_error, -5.0, 5.0) * feat
-
-
 def attach_stress_learner(env: ConfiguredEnv, family: str, stress: StressParams) -> ConfiguredEnv:
     """Replace env.learner with a StressLearner matching env's operation caps."""
     caps = getattr(env.learner, "operation_caps", OPERATION_LEVEL_CAPS)
@@ -379,7 +335,8 @@ def aggregate_results(raw_rows: list[dict]) -> tuple[list[dict], list[dict]]:
             row[m] = float(np.mean([g[m] for g in group]))
         seed_rows.append(row)
 
-    # 2. Condition x Method summary across all 24 seed-folds (and per heldout family)
+    # 2. Condition x Method summary: both across seed-folds (with proper df = n-1)
+    # and averaged first per independent training_seed (unit of independence).
     cond_groups = {}
     for r in seed_rows:
         cond_groups.setdefault((r["condition"], r["method"]), []).append(r)
@@ -387,19 +344,33 @@ def aggregate_results(raw_rows: list[dict]) -> tuple[list[dict], list[dict]]:
     summary_rows = []
     for (cond, method), group in sorted(cond_groups.items()):
         n = len(group)
+        by_seed = {}
+        for g in group:
+            by_seed.setdefault(g["training_seed"], []).append(g)
+        n_ind = len(by_seed)
         row = {
             "condition": cond,
             "method": method,
             "n_seed_folds": n,
+            "n_independent_seeds": n_ind,
         }
+        t_crit_folds = float(stats.t.ppf(0.975, n - 1)) if n > 1 else 0.0
+        t_crit_seeds = float(stats.t.ppf(0.975, n_ind - 1)) if n_ind > 1 else 0.0
         for m in metrics:
             vals = np.array([g[m] for g in group], dtype=float)
             mean = float(np.mean(vals))
             sd = float(np.std(vals, ddof=1)) if n > 1 else 0.0
             se = sd / math.sqrt(n) if n > 0 else 0.0
-            ci = T_CRIT_DF7 * se
+            ci = t_crit_folds * se
+
+            seed_means = np.array([np.mean([x[m] for x in sgroup]) for sgroup in by_seed.values()], dtype=float)
+            seed_sd = float(np.std(seed_means, ddof=1)) if n_ind > 1 else 0.0
+            seed_se = seed_sd / math.sqrt(n_ind) if n_ind > 0 else 0.0
+            seed_ci = t_crit_seeds * seed_se
+
             row[f"{m}_mean"] = round(mean, 6)
             row[f"{m}_ci95"] = round(ci, 6)
+            row[f"{m}_seed_ci95"] = round(seed_ci, 6)
         summary_rows.append(row)
 
     return seed_rows, summary_rows
@@ -499,9 +470,11 @@ def run_stress_suite(
             tab_q = TabularQPolicy(
                 alpha=0.1, gamma=0.95, epsilon=0.1, seed=100 + train_seed
             )
-            lin_q = LinearQComparator(
-                alpha=0.02, gamma=0.95, epsilon=0.1, seed=100 + train_seed
+            lin_q = LinearQPolicy(
+                alpha=0.01, gamma=0.95, epsilon=0.1, seed=100 + train_seed
             )
+            tab_q.unfreeze()
+            lin_q.unfreeze()
             for fam in training_families:
                 assert fam != heldout, "Held-out family must never appear in training"
                 env = make_stress_env(
@@ -521,6 +494,8 @@ def run_stress_suite(
                     run_stress_episode(
                         env, lin_q, pool, all_tasks, ep_seed, session_tasks, training=True
                     )
+            tab_q.freeze()
+            lin_q.freeze()
             trained_policies[(heldout, train_seed)] = (tab_q, lin_q)
 
     # Step B: Evaluate frozen policies + baselines across all stress conditions on held-out families
@@ -537,10 +512,9 @@ def run_stress_suite(
                 methods = {
                     "Tabular_Q": tab_q,
                     "Linear_Q": lin_q,
-                    **{
-                        name: BaselinePolicy(strategy)
-                        for name, strategy in BASELINES.items()
-                    },
+                    "Rule_Adaptive": RuleBasedPolicy(),
+                    "Always_None": AlwaysNonePolicy(),
+                    "Fixed_Human_First": FixedHumanFirstPolicy(),
                 }
                 for method_name, method_policy in methods.items():
                     for ep in range(n_eval):

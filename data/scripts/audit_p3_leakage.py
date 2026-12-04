@@ -12,7 +12,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from assist.ft.prepare_dataset import abstract_text, norm_text, shingles
+from assist.ft.prepare_dataset import (
+    abstract_text,
+    abstract_text_strict,
+    coding_function_name,
+    norm_text,
+    shingles,
+)
 from assist.prompts import build_user_prompt
 
 SPLITS = ("train", "dev", "test")
@@ -34,12 +40,13 @@ def read_tasks(path):
     return records
 
 
-def audit(tasks, manifest_rows, hints=None, summary=None):
+def audit(tasks, manifest_rows, hints=None, summary=None, strict_abstracts=False):
     """No changes to frozen files. Return a deterministic structured report."""
     errors, warnings = [], []
     base = {k: t for k, t in tasks.items() if not k.endswith("_T")}
     manifest = {}
     groups = defaultdict(set)
+    abs_fn = abstract_text_strict if strict_abstracts else abstract_text
 
     def issue(collection, code, **details):
         collection.append({"check": code, **details})
@@ -64,7 +71,9 @@ def audit(tasks, manifest_rows, hints=None, summary=None):
         if row["domain"] != task["domain"]:
             issue(errors, "domain_mismatch", task_id=tid)
         if task["domain"] == "science":
-            abstract = abstract_text(task)
+            abstract = abs_fn(task)
+            if not abstract:
+                issue(warnings, "empty_science_abstract_parse", task_id=tid)
             digest = hashlib.sha256(abstract.encode()).hexdigest() if abstract else ""
             if row["science_abstract_sha256"] != digest:
                 issue(errors, "science_abstract_fingerprint_mismatch", task_id=tid)
@@ -87,7 +96,7 @@ def audit(tasks, manifest_rows, hints=None, summary=None):
                 if norm:
                     prompts[norm][split].add(ident)
         if task["domain"] == "science":
-            norm = abstract_text(task)
+            norm = abs_fn(task)
             if norm:
                 abstracts[norm][split].add(tid)
                 sci.append((tid, split, norm))
@@ -115,6 +124,18 @@ def audit(tasks, manifest_rows, hints=None, summary=None):
     similar(sci, 0.95, "cross_split_science_near_identical", errors)
     similar(sci, 0.85, "science_similarity_review", warnings)
     similar(coding, 0.90, "coding_similarity_review", warnings)
+    similar(coding, 0.50, "coding_moderate_similarity_review", warnings)
+
+    fn_splits = defaultdict(lambda: defaultdict(list))
+    for tid, row in sorted(manifest.items()):
+        if tid in base and base[tid]["domain"] == "coding" and row["split"] in SPLITS:
+            fn = coding_function_name(base[tid])
+            if fn:
+                fn_splits[fn][row["split"]].append(tid)
+    for fn, bysplit in sorted(fn_splits.items()):
+        if len(bysplit) > 1:
+            issue(warnings, "cross_split_coding_function_name", function_name=fn,
+                  splits=sorted(bysplit), ids=sorted(i for ids in bysplit.values() for i in ids))
 
     source_counts = Counter()
     per_split = Counter()
@@ -132,7 +153,7 @@ def audit(tasks, manifest_rows, hints=None, summary=None):
                 per_split[(manifest[tid]["split"], source)] += 1
             if tid.endswith("_T"):
                 issue(errors, "hint_on_transfer_variant", task_id=tid)
-        if summary:
+        if summary and "source_filter_counts" in summary:
             for source, field in (("qwen", "included_qwen"),
                                   ("handwritten", "included_handwritten"),
                                   ("fallback", "excluded_source_fallback")):
@@ -193,16 +214,20 @@ def audit(tasks, manifest_rows, hints=None, summary=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=ROOT)
+    ap.add_argument("--manifest", default=MANIFEST)
+    ap.add_argument("--summary", default=SUMMARY)
+    ap.add_argument("--strict-abstracts", action="store_true")
     ap.add_argument("--report", type=Path, help="New JSON output path, never overwritten")
     args = ap.parse_args()
     root = args.root.resolve()
     tasks = read_tasks(root / "data/tasks.jsonl")
-    with (root / MANIFEST).open(encoding="utf-8-sig", newline="") as f:
+    with (root / args.manifest).open(encoding="utf-8-sig", newline="") as f:
         manifest = list(csv.DictReader(f))
     with (root / "data/hints.jsonl").open(encoding="utf-8") as f:
         hints = [json.loads(line) for line in f if line.strip()]
-    summary = json.loads((root / SUMMARY).read_text(encoding="utf-8"))
-    result = audit(tasks, manifest, hints, summary)
+    summary_path = root / args.summary
+    summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else None
+    result = audit(tasks, manifest, hints, summary, strict_abstracts=args.strict_abstracts)
     if args.report:
         destination = args.report.resolve()
         if destination.exists():

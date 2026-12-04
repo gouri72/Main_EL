@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "cluster_coding": true,
+  "coding_jaccard": 0.5,
+  "split_ratios_requested": {
+    "train": 0.7,
+    "dev": 0.15,
+    "test": 0.15
+  },
+  "split_base_task_counts": {
+    "train": 208,
+    "dev": 46,
+    "test": 46
+  },
+  "split_group_counts": {
+    "train": 188,
+    "dev": 40,
+    "test": 40
+  },
+  "science_exact_abstract_count": 150
+}

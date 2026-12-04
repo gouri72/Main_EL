@@ -27,8 +27,11 @@ from assist.validator import load_solutions, load_tasks, validate
 MODEL_ID = "Qwen/Qwen3-0.6B"
 MODEL_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"
 ABSTRACT_HEAD = re.compile(r"\bAbstract\s*(?:\([^)]*\))?\s*:\s*", re.I)
+ABSTRACT_HEAD_STRICT = re.compile(r"\bAbstract\s*(?:\(.*?\))?\s*:\s*\n", re.I | re.S)
+ABSTRACT_FALLBACK = re.compile(r"\bAbstract\s*:\s*", re.I)
 SENTENCE_MARKER = re.compile(r"\[\d+\]")
 TOKEN = re.compile(r"[a-z0-9]+")
+FNAME_RE = re.compile(r"assert\s+([A-Za-z_]\w*)\s*\(")
 
 
 class UnionFind:
@@ -71,13 +74,34 @@ def abstract_text(task: dict) -> str:
     return norm_text(prompt[match.end():])
 
 
+def abstract_text_strict(task: dict) -> str:
+    """Extract abstract body even when the paper title contains nested parentheses."""
+    prompt = task.get("prompt", "")
+    match = ABSTRACT_HEAD_STRICT.search(prompt) or ABSTRACT_FALLBACK.search(prompt)
+    if not match:
+        return ""
+    return norm_text(prompt[match.end():])
+
+
+def coding_function_name(task: dict) -> str | None:
+    tests = task.get("gold", {}).get("tests", "")
+    match = FNAME_RE.search(tests) or FNAME_RE.search(task.get("prompt", ""))
+    return match.group(1) if match else None
+
+
 def shingles(text: str, n: int = 5) -> set[tuple[str, ...]]:
     words = text.split()
     return {tuple(words[i:i + n]) for i in range(max(0, len(words) - n + 1))}
 
 
-def make_splits(tasks: dict[str, dict], seed: int, ratios: dict[str, float]):
-    """Split base tasks by task-transfer pair and exact/near-duplicate science abstract."""
+def make_splits(
+    tasks: dict[str, dict],
+    seed: int,
+    ratios: dict[str, float],
+    cluster_coding: bool = False,
+    coding_jaccard: float = 0.50,
+):
+    """Split base tasks by task-transfer pair, science abstract, and (optionally) coding similarity."""
     base = {tid: t for tid, t in tasks.items() if not tid.endswith("_T")}
     uf = UnionFind()
     for tid, task in base.items():
@@ -86,12 +110,13 @@ def make_splits(tasks: dict[str, dict], seed: int, ratios: dict[str, float]):
         if transfer_id in tasks:
             uf.union(tid, transfer_id)
 
+    abs_fn = abstract_text_strict if cluster_coding else abstract_text
     signatures: dict[str, str] = {}
     shingles_by_task: dict[str, set[tuple[str, ...]]] = {}
     for tid, task in base.items():
         if task["domain"] != "science":
             continue
-        text = abstract_text(task)
+        text = abs_fn(task)
         if not text:
             continue
         signatures[tid] = hashlib.sha256(text.encode()).hexdigest()
@@ -109,6 +134,29 @@ def make_splits(tasks: dict[str, dict], seed: int, ratios: dict[str, float]):
             if a and b and len(a & b) / len(a | b) >= 0.95:
                 uf.union(tid, other)
         prior.append(tid)
+
+    if cluster_coding:
+        by_fn: dict[str, list[str]] = defaultdict(list)
+        coding_sh: dict[str, set[tuple[str, ...]]] = {}
+        for tid, task in sorted(base.items()):
+            if task["domain"] != "coding":
+                continue
+            fn = coding_function_name(task)
+            if fn:
+                by_fn[fn].append(tid)
+            coding_sh[tid] = shingles(norm_text(task.get("prompt", "")))
+        for tids in by_fn.values():
+            for other in tids[1:]:
+                uf.union(tids[0], other)
+        cids = sorted(coding_sh)
+        for i, a in enumerate(cids):
+            sa = coding_sh[a]
+            if not sa:
+                continue
+            for b in cids[i + 1:]:
+                sb = coding_sh[b]
+                if sb and len(sa & sb) / len(sa | sb) >= coding_jaccard:
+                    uf.union(a, b)
 
     groups: dict[str, list[str]] = defaultdict(list)
     for tid in base:
@@ -196,6 +244,11 @@ def main() -> None:
     ap.add_argument("--tasks", default="data/tasks.jsonl")
     ap.add_argument("--solutions", default="data/solutions.jsonl")
     ap.add_argument("--hints", default="data/hints.jsonl")
+    ap.add_argument("--cluster-coding", action="store_true",
+                    help="use nested-paren-safe abstract parsing and group near-duplicate coding tasks")
+    ap.add_argument("--coding-jaccard", type=float, default=0.50)
+    ap.add_argument("--manifest-only", default=None,
+                    help="optional path to write only the split manifest CSV and summary JSON")
     a = ap.parse_args()
     ratios = {"train": a.train_ratio, "dev": a.dev_ratio, "test": a.test_ratio}
     if any(v <= 0 for v in ratios.values()) or abs(sum(ratios.values()) - 1.0) > 1e-6:
@@ -204,7 +257,29 @@ def main() -> None:
     task_path, solution_path, hint_path = (ROOT / getattr(a, name) for name in ("tasks", "solutions", "hints"))
     tasks = load_tasks(task_path)
     solutions = load_solutions(solution_path)
-    base, task_split, task_group, abstract_hashes, manifest = make_splits(tasks, a.seed, ratios)
+    base, task_split, task_group, abstract_hashes, manifest = make_splits(
+        tasks, a.seed, ratios, cluster_coding=a.cluster_coding, coding_jaccard=a.coding_jaccard)
+    if a.manifest_only:
+        mp = Path(a.manifest_only)
+        if not mp.is_absolute():
+            mp = ROOT / mp
+        mp.parent.mkdir(parents=True, exist_ok=True)
+        with mp.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(manifest[0]), lineterminator="\n")
+            writer.writeheader(); writer.writerows(manifest)
+        meta = {
+            "seed": a.seed,
+            "cluster_coding": bool(a.cluster_coding),
+            "coding_jaccard": a.coding_jaccard if a.cluster_coding else None,
+            "split_ratios_requested": ratios,
+            "split_base_task_counts": {s: sum(task_split[t] == s for t in base) for s in ratios},
+            "split_group_counts": {s: len({task_group[t] for t in base if task_split[t] == s}) for s in ratios},
+            "science_exact_abstract_count": len(abstract_hashes),
+        }
+        sp = mp.with_name(mp.stem + "_summary.json")
+        sp.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps({"manifest": str(mp), "summary": str(sp), **meta}, indent=2))
+        return
     out = ROOT / a.output_dir
     out.mkdir(parents=True, exist_ok=True)
 

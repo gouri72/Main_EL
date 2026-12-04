@@ -22,6 +22,14 @@ class DomainSpecificQ:
     def __init__(self, **kw):
         self.pols = {0: TabularQPolicy(**kw), 1: TabularQPolicy(**kw)}
 
+    def freeze(self):
+        for pol in self.pols.values():
+            pol.freeze()
+
+    def unfreeze(self):
+        for pol in self.pols.values():
+            pol.unfreeze()
+
     def get_action(self, state, valid_actions=None, is_training=True):
         return self.pols[state[0]].get_action(state, valid_actions, is_training)
 
