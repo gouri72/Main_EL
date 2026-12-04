@@ -46,7 +46,7 @@ def test_near_duplicate_audit_only_reports_cross_split_pairs():
 def test_committed_lora_split_has_no_detected_task_group_or_prompt_overlap():
     result = audit(ROOT)
     assert result["errors"] == [], result["errors"]
-    assert result["verdict"] == "PASS_WITH_P3_FREEZE_MANIFEST_MISMATCH"
+    assert result["verdict"] == "PASS_WITH_LIMITATIONS", result["p3_frozen_artifact_manifest"]["mismatched_files"]
     assert result["errors"] == []
     overlap = result["overlap"]
     assert overlap["manifest_vs_regenerated_assignment_mismatch_count"] == 0
@@ -54,10 +54,8 @@ def test_committed_lora_split_has_no_detected_task_group_or_prompt_overlap():
     assert overlap["train_test_group_overlap_count"] == 0
     assert overlap["cross_split_exact_prompt_group_count"] == 0
     assert overlap["cross_split_science_near_duplicate_pairs_jaccard_ge_0_95"] == []
-    assert result["p3_frozen_artifact_manifest"]["status"] == "MISMATCH"
-    assert set(result["p3_frozen_artifact_manifest"]["mismatched_files"]) == {
-        "hints.jsonl", "build_config.yaml"
-    }
+    assert result["p3_frozen_artifact_manifest"]["status"] == "VERIFIED"
+    assert result["p3_frozen_artifact_manifest"]["mismatched_files"] == []
 
 
 def test_validator_stress_suite_exposes_both_catches_and_misses():
