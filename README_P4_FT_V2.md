@@ -6,9 +6,9 @@ This pipeline is isolated from the v1 experiment. It does not edit `data/tasks.j
 
 The repository now contains `configs/qwen3_06b_lora_v2.yaml`, nested-parenthesis science abstract parsing, coding-prompt clustering, duplicate caps, split and audit support, training preflight gates, early stopping, checkpoint/code provenance, normalized text hashes, and output-diversity metrics.
 
-The current checkout did **not** contain the teammate-described v2 manifest. I generated `assist/ft/manifests/qwen3_06b_lora_v2_split.csv` from the present frozen task files with the P4 implementation below; its source and split counts are in the adjacent `_summary.json`. It contains 208/46/46 base tasks and 190/41/41 task groups for train/dev/test, with 104/23/23 tasks per domain per split. Confirm this generated manifest against the P3-owned v2 manifest if a different one is shared before training. The frozen task and solution files were not changed.
+The pulled repository now contains the P3-owned v2 manifest at `assist/ft/manifests/qwen3_06b_lora_v2_split.csv` and its summary beside it. It assigns 208/46/46 base tasks and 188/40/40 task groups to train/dev/test. Coding prompts are grouped by shared tested function name and 5-gram Jaccard similarity at `0.50`; nested-parenthesis science abstract parsing is used. The current P4 preparation code reproduces this manifest exactly. The frozen task and solution files were not changed.
 
-A diagnostic preparation using the old frozen v1 hint bank is present under the ignored `results/qwen3_06b_lora_v2/prepared/` directory. Do **not** train from it: the stricter validator leaves only three Level 1 targets, all in train, and none in dev. The v2 trainer’s data gate blocks this dataset. Regenerate a versioned v2 hint bank with the new prompts first.
+A diagnostic preparation using the old frozen v1 hint bank is stored locally under the ignored `results/qwen3_06b_lora_v2/prepared/` directory. Do **not** train from it: v2 applies an identical-target cap of two per domain/level and removes duplicate targets across operations within a task/level, while the old bank also lacks sufficient coverage in some level cells. The v2 trainer’s data gate blocks this dataset. Regenerate a versioned v2 hint bank with the new prompts first.
 
 Option B is used because no stronger teacher was available in this run: Qwen3-0.6B generates new v8 targets, then the preparation script caps normalized duplicates at two per domain/level and removes identical outputs across operations for a task/level. This reduces repeated targets but remains self-distillation; it is not independent teacher supervision.
 
@@ -46,7 +46,7 @@ Inspect the final generation stats: if `missing_cache` is nonzero, finish the mi
 Prepare and audit the grouped v2 split. The prepared split CSV must match the committed v2 manifest exactly. The audit accepts explicit manifest, summary, hint-bank, and prepared-directory paths; it uses strict nested-parenthesis abstract parsing and checks cross-split coding similarity.
 
 ```bash
-!python assist/ft/prepare_dataset.py --cluster-coding --hints assist/cache/hints_v2.jsonl --output-dir results/qwen3_06b_lora_v2/prepared
+!python assist/ft/prepare_dataset.py --cluster-coding --coding-jaccard 0.50 --hints assist/cache/hints_v2.jsonl --output-dir results/qwen3_06b_lora_v2/prepared
 !cmp results/qwen3_06b_lora_v2/prepared/split_manifest.csv assist/ft/manifests/qwen3_06b_lora_v2_split.csv
 !python data/scripts/audit_p3_leakage.py --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --summary results/qwen3_06b_lora_v2/prepared/summary.json --hints assist/cache/hints_v2.jsonl --prepared-dir results/qwen3_06b_lora_v2/prepared --strict-abstracts
 !python assist/ft/train_lora.py --config configs/qwen3_06b_lora_v2.yaml --dry-run

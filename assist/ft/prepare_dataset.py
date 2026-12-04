@@ -27,8 +27,6 @@ from assist.validator import load_solutions, load_tasks, validate
 MODEL_ID = "Qwen/Qwen3-0.6B"
 MODEL_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"
 ABSTRACT_HEAD = re.compile(r"\bAbstract\s*(?:\([^)]*\))?\s*:\s*", re.I)
-ABSTRACT_HEAD_STRICT = re.compile(r"\bAbstract\s*(?:\(.*?\))?\s*:\s*\n", re.I | re.S)
-ABSTRACT_FALLBACK = re.compile(r"\bAbstract\s*:\s*", re.I)
 SENTENCE_MARKER = re.compile(r"\[\d+\]")
 TOKEN = re.compile(r"[a-z0-9]+")
 FNAME_RE = re.compile(r"assert\s+([A-Za-z_]\w*)\s*\(")
@@ -75,12 +73,32 @@ def abstract_text(task: dict) -> str:
 
 
 def abstract_text_strict(task: dict) -> str:
-    """Extract abstract body even when the paper title contains nested parentheses."""
+    """Extract an abstract body, balancing nested parentheses in an optional title."""
     prompt = task.get("prompt", "")
-    match = ABSTRACT_HEAD_STRICT.search(prompt) or ABSTRACT_FALLBACK.search(prompt)
+    match = re.search(r"\bAbstract\b", prompt, re.I)
     if not match:
         return ""
-    return norm_text(prompt[match.end():])
+    i = match.end()
+    while i < len(prompt) and prompt[i].isspace():
+        i += 1
+    if i < len(prompt) and prompt[i] == "(":
+        depth = 0
+        while i < len(prompt):
+            if prompt[i] == "(":
+                depth += 1
+            elif prompt[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            i += 1
+        if depth != 0:
+            return ""
+        while i < len(prompt) and prompt[i].isspace():
+            i += 1
+    if i >= len(prompt) or prompt[i] != ":":
+        return ""
+    return norm_text(prompt[i + 1:])
 
 
 def coding_function_name(task: dict) -> str | None:
@@ -247,6 +265,8 @@ def main() -> None:
     ap.add_argument("--cluster-coding", action="store_true",
                     help="use nested-paren-safe abstract parsing and group near-duplicate coding tasks")
     ap.add_argument("--coding-jaccard", type=float, default=0.50)
+    ap.add_argument("--max-duplicate-targets", type=int, default=None,
+                    help="cap identical normalized targets per domain/level; v2 defaults to 2")
     ap.add_argument("--manifest-only", default=None,
                     help="optional path to write only the split manifest CSV and summary JSON")
     a = ap.parse_args()
@@ -259,6 +279,11 @@ def main() -> None:
     solutions = load_solutions(solution_path)
     base, task_split, task_group, abstract_hashes, manifest = make_splits(
         tasks, a.seed, ratios, cluster_coding=a.cluster_coding, coding_jaccard=a.coding_jaccard)
+    duplicate_cap = a.max_duplicate_targets
+    if duplicate_cap is None and a.cluster_coding:
+        duplicate_cap = 2
+    if duplicate_cap is not None and duplicate_cap < 1:
+        ap.error("--max-duplicate-targets must be positive")
     if a.manifest_only:
         mp = Path(a.manifest_only)
         if not mp.is_absolute():
@@ -288,9 +313,12 @@ def main() -> None:
         writer.writeheader(); writer.writerows(manifest)
 
     hints = [json.loads(line) for line in hint_path.open(encoding="utf-8") if line.strip()]
+    hints.sort(key=lambda hint: (hint["task_id"], hint["op"], int(hint["level"])))
     examples = {split: [] for split in ratios}
     counts = Counter()
     seen = set()
+    seen_task_level_targets = set()
+    target_counts = Counter()
     for hint in hints:
         tid, op, level = hint["task_id"], hint["op"], int(hint["level"])
         if tid not in base:
@@ -306,6 +334,17 @@ def main() -> None:
         verdict = validate(task, op, level, hint["text"], solutions.get(tid))
         if verdict["leakage_flag"] or not verdict["compliance_flag"]:
             counts["excluded_invalid_by_current_validator"] += 1; continue
+        normalized_target = norm_text(hint["text"])
+        task_level_target = (tid, level, normalized_target)
+        if a.cluster_coding and task_level_target in seen_task_level_targets:
+            counts["excluded_same_task_level_duplicate"] += 1
+            continue
+        target_key = (task["domain"], level, normalized_target)
+        if duplicate_cap is not None and target_counts[target_key] >= duplicate_cap:
+            counts["excluded_duplicate_target_cap"] += 1
+            continue
+        seen_task_level_targets.add(task_level_target)
+        target_counts[target_key] += 1
         split = task_split[tid]
         user = build_user_prompt(task, op, level, solutions.get(tid))
         example_id = hashlib.sha256(f"{tid}|{op}|{level}|{hint['text']}".encode()).hexdigest()[:20]
@@ -331,7 +370,7 @@ def main() -> None:
             raise RuntimeError(f"empty {split} split after quality filtering")
 
     summary = {
-        "dataset_version": "qwen3_06b_lora_v1",
+        "dataset_version": "qwen3_06b_lora_v2" if a.cluster_coding else "qwen3_06b_lora_v1",
         "base_model": MODEL_ID,
         "base_model_revision": MODEL_REVISION,
         "prompt_version": PROMPT_VERSION,
@@ -352,6 +391,18 @@ def main() -> None:
         "source_filter_counts": dict(counts),
         "science_exact_abstract_count": len(abstract_hashes),
         "science_abstract_near_duplicate_threshold": 0.95,
+        "coding_similarity_clustering": a.cluster_coding,
+        "coding_similarity_jaccard_threshold": a.coding_jaccard if a.cluster_coding else None,
+        "duplicate_target_cap_per_domain_level": duplicate_cap,
+        "duplicate_target_normalization": "lowercase alphanumeric token sequence",
+        "same_task_level_cross_operation_duplicates_removed": bool(a.cluster_coding),
+        "target_diversity": {
+            "unique_targets_by_domain_level": {
+                f"{domain}_L{level}": len({norm_text(r["response"]) for split_rows in examples.values()
+                                             for r in split_rows if r["domain"] == domain and r["level"] == level})
+                for domain in ("coding", "science") for level in (1, 2, 3, 4)},
+            "note": "Unique retained targets after validation, target-cap, and operation-duplicate filters.",
+        },
         "source_file_sha256": {
             "tasks": sha256_file(task_path), "solutions": sha256_file(solution_path), "hints": sha256_file(hint_path),
         },

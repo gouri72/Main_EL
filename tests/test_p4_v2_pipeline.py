@@ -34,6 +34,9 @@ def test_v2_saved_split_manifest_matches_reconstruction():
     with (root / "assist/ft/manifests/qwen3_06b_lora_v2_split.csv").open(encoding="utf-8-sig", newline="") as stream:
         saved = list(csv.DictReader(stream))
     assert saved == generated
+    summary = json.loads((root / "assist/ft/manifests/qwen3_06b_lora_v2_split_summary.json").read_text(encoding="utf-8"))
+    assert summary["coding_jaccard"] == 0.50
+    assert summary["split_group_counts"] == {"train": 188, "dev": 40, "test": 40}
 
 
 def test_v2_validator_rejects_boilerplate_and_unGrounded_hint():
