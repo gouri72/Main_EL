@@ -20,6 +20,7 @@ from assist.ft.prepare_dataset import abstract_text, abstract_text_strict, make_
 from assist.prompts import build_user_prompt
 from assist.validator import load_solutions, load_tasks, validate
 from assist.ft.recompute_lora_summary import validate_paired_rows
+from data.scripts.freeze_manifest import snapshot as p3_freeze_snapshot
 
 
 def sha256_file(path: Path) -> str:
@@ -250,11 +251,9 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
     freeze_manifest_path = root / "data/stats/p3_freeze_manifest.json"
     freeze_manifest = json.loads(freeze_manifest_path.read_text(encoding="utf-8"))
     freeze_checks = {}
+    normalized_freeze_files = p3_freeze_snapshot(root / "data")["files"]
     for rel, recorded in freeze_manifest.get("files", {}).items():
-        path = root / "data" / rel
-        actual = {"sha256": sha256_file(path), "bytes": path.stat().st_size}
-        if path.suffix == ".jsonl":
-            actual["records"] = sum(bool(line.strip()) for line in path.read_text(encoding="utf-8").splitlines())
+        actual = normalized_freeze_files.get(rel, {})
         freeze_checks[rel] = {"expected": recorded, "actual": actual,
                               "matches": recorded == actual}
     freeze_mismatches = [name for name, item in freeze_checks.items() if not item["matches"]]
@@ -364,7 +363,7 @@ def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = 
             "status": "VERIFIED" if not freeze_mismatches else "MISMATCH",
             "checks": freeze_checks,
             "mismatched_files": freeze_mismatches,
-            "note": "This audit reports the committed P3 manifest as found and does not rewrite frozen dataset artifacts or its manifest.",
+            "note": "This audit reports the committed P3 manifest without rewriting frozen artifacts; text-file hashes and byte counts normalize CRLF to LF.",
         },
         "suspicious_examples": {
             "cross_split_science_near_duplicate_pairs_at_0_85": science_review_85,
