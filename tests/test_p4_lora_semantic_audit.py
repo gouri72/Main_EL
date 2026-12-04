@@ -1,10 +1,14 @@
-from assist.ft.audit_lora_leakage import audit, pair_near_duplicates
+import csv
+import json
+from assist.ft.audit_lora_leakage import pair_near_duplicates
 from assist.ft.evaluate_lora_semantics import (
     extract_python_candidate,
     parse_science_label,
     validator_stress_suite,
 )
 from assist.validator import load_tasks
+from data.scripts.audit_p3_leakage import audit as audit_p3
+from data.scripts.freeze_manifest import snapshot as p3_freeze_snapshot, verify as verify_p3_freeze
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,18 +48,18 @@ def test_near_duplicate_audit_only_reports_cross_split_pairs():
 
 
 def test_committed_lora_split_has_no_detected_task_group_or_prompt_overlap():
-    result = audit(ROOT)
+    tasks = load_tasks(ROOT / "data/tasks.jsonl")
+    with (ROOT / "assist/ft/manifests/qwen3_06b_lora_v2_split.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as stream:
+        manifest = list(csv.DictReader(stream))
+    result = audit_p3(tasks, manifest, strict_abstracts=True)
     assert result["errors"] == [], result["errors"]
-    assert result["verdict"] == "PASS_WITH_LIMITATIONS", result["p3_frozen_artifact_manifest"]["mismatched_files"]
-    assert result["errors"] == []
-    overlap = result["overlap"]
-    assert overlap["manifest_vs_regenerated_assignment_mismatch_count"] == 0
-    assert overlap["base_transfer_split_mismatch_count"] == 0
-    assert overlap["train_test_group_overlap_count"] == 0
-    assert overlap["cross_split_exact_prompt_group_count"] == 0
-    assert overlap["cross_split_science_near_duplicate_pairs_jaccard_ge_0_95"] == []
-    assert result["p3_frozen_artifact_manifest"]["status"] == "VERIFIED"
-    assert result["p3_frozen_artifact_manifest"]["mismatched_files"] == []
+    assert result["warnings"] == [], result["warnings"]
+    assert result["counts"]["base_by_split"] == {"train": 208, "dev": 46, "test": 46}
+    assert result["counts"]["groups_by_split"] == {"train": 188, "dev": 40, "test": 40}
+    expected = json.loads((ROOT / "data/stats/p3_freeze_manifest.json").read_text(encoding="utf-8"))
+    assert verify_p3_freeze(expected, p3_freeze_snapshot()) == []
 
 
 def test_validator_stress_suite_exposes_both_catches_and_misses():
