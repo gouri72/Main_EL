@@ -10,6 +10,8 @@ The pulled repository now contains the P3-owned v2 manifest at `assist/ft/manife
 
 A diagnostic preparation using the old frozen v1 hint bank is stored locally under the ignored `results/qwen3_06b_lora_v2/prepared/` directory. Do **not** train from it: v2 applies an identical-target cap of two per domain/level and removes duplicate targets across operations within a task/level, while the old bank also lacks sufficient coverage in some level cells. The v2 trainer’s data gate blocks this dataset. Regenerate a versioned v2 hint bank with the new prompts first.
 
+The current diagnostic retained 880/175/190 examples for train/dev/test after filtering. Its preflight fails because Level 1 has only 2 coding and 1 science training targets with no dev examples, and science Level 3 has no train or dev examples. Those are properties of the old bank, not v2 model results. Do not lower the configured coverage gates to force training. If fresh v8 generation still fails a cell, add independently authored/teacher targets or document that this experiment cannot proceed with adequate coverage.
+
 Option B is used because no stronger teacher was available in this run: Qwen3-0.6B generates new v8 targets, then the preparation script caps normalized duplicates at two per domain/level and removes identical outputs across operations for a task/level. This reduces repeated targets but remains self-distillation; it is not independent teacher supervision.
 
 ## Colab v2 runbook
@@ -26,6 +28,7 @@ drive.mount('/content/drive')
 !git switch main
 !git pull --ff-only origin main
 !git rev-parse HEAD
+!python data/scripts/freeze_manifest.py --verify
 !nvidia-smi
 !python -m pip install -r assist/ft/requirements-ft.txt
 !python -m pip uninstall -y torchao
@@ -69,15 +72,15 @@ After training, run paired greedy evaluation to Drive. `summary.json` records un
 For the independent benchmark, the checked-in script uses positional subcommands rather than separate Python functions. These commands create the gold-hidden v2 challenge, generate Base/LoRA outputs, and score science labels:
 
 ```bash
-!python assist/ft/independent_benchmark.py prepare --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2
-!python assist/ft/generate_independent.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2 --adapter-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/adapter --output-dir results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2
-!python assist/ft/independent_benchmark.py grade --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2 --predictions results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2/predictions.jsonl
+!python assist/ft/independent_benchmark.py prepare --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2_official_split
+!python assist/ft/generate_independent.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2_official_split --adapter-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/adapter --output-dir results/qwen3_06b_lora_v2/independent_v2_official_split/gpu_run_v2
+!python assist/ft/independent_benchmark.py grade --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2_official_split --predictions results/qwen3_06b_lora_v2/independent_v2_official_split/gpu_run_v2/predictions.jsonl
 ```
 
 Coding functional evaluation is a separate opt-in Docker run. Only run it on a dedicated, unprivileged host with a verified isolated Docker daemon and the trusted image already pulled. Never run model-generated code directly in the notebook or project checkout. If no suitable runner is available, report coding correctness as not measured.
 
 ```bash
-!python assist/ft/docker_code_grader.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2 --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --predictions results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2/predictions.jsonl --output results/qwen3_06b_lora_v2/independent_v2/coding_docker_scores.json --allow-untrusted-code-in-docker
+!python assist/ft/docker_code_grader.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2_official_split --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --predictions results/qwen3_06b_lora_v2/independent_v2_official_split/gpu_run_v2/predictions.jsonl --output results/qwen3_06b_lora_v2/independent_v2_official_split/coding_docker_scores.json --allow-untrusted-code-in-docker
 ```
 
 ## Post-run verification and figures
