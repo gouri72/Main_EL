@@ -163,12 +163,18 @@ def validator_stress_suite(tasks: dict) -> list[dict]:
     return output
 
 
-def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
+def evaluate(root: Path, bootstrap_replicates: int = 5000, config: Path | None = None,
+             evaluation_dir: Path | None = None, training_dir: Path | None = None) -> dict:
     root = root.resolve()
-    config_path = root / "configs/qwen3_06b_lora_v1.yaml"
+    config_path = config or Path("configs/qwen3_06b_lora_v1.yaml")
+    if not config_path.is_absolute(): config_path = root / config_path
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     test_rows = read_jsonl(root / cfg["evaluation"]["test_file"])
-    paired = read_jsonl(root / "results/qwen3_06b_lora_v1/evaluation/paired_outputs.jsonl")
+    evaluation_dir = evaluation_dir or Path(cfg["evaluation"]["output_dir"])
+    if not evaluation_dir.is_absolute(): evaluation_dir = root / evaluation_dir
+    training_dir = training_dir or Path(cfg["output_dir"])
+    if not training_dir.is_absolute(): training_dir = root / training_dir
+    paired = read_jsonl(evaluation_dir / "paired_outputs.jsonl")
     validate_paired_rows(paired, test_rows)
     tasks = load_tasks(root / "data/tasks.jsonl")
     solutions = {row["task_id"]: row["solution"]
@@ -257,7 +263,7 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
             "interpretation": "AST-only static report. Candidate code and gold tests were not executed; correctness/pass rate is unmeasured.",
         }
 
-    original = json.loads((root / "results/qwen3_06b_lora_v1/evaluation/summary.json").read_text(encoding="utf-8"))
+    original = json.loads((evaluation_dir / "summary.json").read_text(encoding="utf-8"))
     metric_report = {
         "original_rule_validator": original,
         "science_level4_answer_conditioned_label_agreement": {
@@ -295,8 +301,10 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
     metric_report["validator_failure_counts_by_domain_and_level"] = {
         key: dict(sorted(value.items())) for key, value in sorted(failure_counts.items())
     }
-    raw_training_log = json.loads((root / "results/qwen3_06b_lora_v1/training/training_log.json").read_text(encoding="utf-8"))
-    metadata = json.loads((root / "results/qwen3_06b_lora_v1/training/training_metadata.json").read_text(encoding="utf-8"))
+    training_log_path = training_dir / "training_log.json"
+    metadata_path = training_dir / "training_metadata.json"
+    raw_training_log = json.loads(training_log_path.read_text(encoding="utf-8"))
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     final_train_record = next((i for i, row in enumerate(raw_training_log) if "train_runtime" in row), len(raw_training_log))
     train_events = [r for r in raw_training_log[:final_train_record] if "loss" in r and "step" in r]
     eval_events = [r for r in raw_training_log[:final_train_record] if "eval_loss" in r and "step" in r]
@@ -306,7 +314,7 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
         "training_loss_points": [{"step": r["step"], "epoch": r["epoch"], "loss": r["loss"]} for r in train_events],
         "scheduled_development_evaluations": [{"step": r["step"], "epoch": r["epoch"], "eval_loss": r["eval_loss"]} for r in eval_events],
         "post_training_evaluation_events": post_training_eval_events,
-        "training_log_sha256": __import__("hashlib").sha256((root / "results/qwen3_06b_lora_v1/training/training_log.json").read_bytes()).hexdigest(),
+        "training_log_sha256": __import__("hashlib").sha256(training_log_path.read_bytes()).hexdigest(),
     }
     metric_report["overfit_diagnostics"] = {
         "logged_training_loss_points": len(train_events),
@@ -317,7 +325,7 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
         "last_scheduled_development_step": eval_events[-1]["step"],
         "saved_adapter_final_eval_loss": metadata["final_eval_metrics"]["eval_loss"],
         "training_global_loss": metadata["train_metrics"]["train_loss"],
-        "checkpoint_selection": "trainer_state.json in supplied archive identifies checkpoint-200 as best_model_checkpoint; best_metric=0.06920789927244186.",
+        "checkpoint_selection": metadata.get("best_model_checkpoint", "Not recorded in training_metadata.json; inspect trainer_state.json."),
         "interpretation": (
             "Training loss trends downward; development loss bottoms at step 200 and rises modestly thereafter, "
             "consistent with mild late-run overfit/plateau. The run is finite and completed; no divergence is visible. "
@@ -330,18 +338,24 @@ def evaluate(root: Path, bootstrap_replicates: int = 5000) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--output-dir", type=Path,
-                        default=Path("results/qwen3_06b_lora_v1/audit_v2"))
+    parser.add_argument("--config", type=Path, default=Path("configs/qwen3_06b_lora_v1.yaml"))
+    parser.add_argument("--evaluation-dir", type=Path)
+    parser.add_argument("--training-dir", type=Path)
+    parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--bootstrap-replicates", type=int, default=5000)
     parser.add_argument("--force", action="store_true",
                         help="replace only this script's derived files inside the versioned audit directory")
     args = parser.parse_args()
-    destination = args.output_dir if args.output_dir.is_absolute() else args.root / args.output_dir
+    config_path = args.config if args.config.is_absolute() else args.root / args.config
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    output_dir = args.output_dir or Path(f"results/{cfg['experiment_id']}/audit")
+    destination = output_dir if output_dir.is_absolute() else args.root / output_dir
     result_path = destination / "semantic_evaluation.json"
     stress_path = destination / "validator_stress_test.json"
     if not args.force and any(p.exists() for p in (result_path, stress_path)):
         parser.error(f"Refusing to overwrite existing audit output in {destination}")
-    result = evaluate(args.root, args.bootstrap_replicates)
+    result = evaluate(args.root, args.bootstrap_replicates, config_path,
+                      args.evaluation_dir, args.training_dir)
     destination.mkdir(parents=True, exist_ok=True)
     result_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     stress_path.write_text(json.dumps(result["validator_stress_suite"], indent=2) + "\n", encoding="utf-8")

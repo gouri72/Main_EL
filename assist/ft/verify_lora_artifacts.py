@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import yaml
@@ -13,12 +14,20 @@ sys.path.insert(0, str(ROOT))
 from assist.ft.evaluate_lora import read_jsonl
 
 
-def sha256_file(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def normalized_file_sha256(path):
+    """Normalize CRLF in textual configs/JSONL; hash adapter and other binary files byte-exactly."""
+    path = Path(path)
+    payload = path.read_bytes()
+    if path.suffix.lower() in {".yaml", ".yml", ".json", ".jsonl", ".csv", ".txt"}:
+        payload = payload.replace(b"\r\n", b"\n")
+    return hashlib.sha256(payload).hexdigest()
+
+
+sha256_file = normalized_file_sha256
+
+
+def normalized_text_sha256(text):
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
 
 
 def main():
@@ -40,7 +49,7 @@ def main():
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("base_model") != cfg["base_model"] or manifest.get("base_model_revision") != cfg["base_model_revision"]:
         raise SystemExit("Evaluation manifest base model/revision differs from the selected config.")
-    config_hash = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    config_hash = normalized_file_sha256(config_path)
     if manifest.get("config_sha256") != config_hash:
         raise SystemExit("Evaluation manifest config hash differs from this config file.")
     recorded_hashes = manifest.get("adapter_files_sha256", {})
@@ -48,6 +57,40 @@ def main():
     if not current_hashes: raise SystemExit("Adapter directory contains no files.")
     if recorded_hashes and current_hashes != recorded_hashes:
         raise SystemExit("Adapter file hashes do not match the hashes recorded with evaluation.")
+    training_metadata_path = training / "training_metadata.json"
+    training_code_check = "not available"
+    checkpoint_check = "not available"
+    if training_metadata_path.is_file():
+        metadata = json.loads(training_metadata_path.read_text(encoding="utf-8"))
+        if cfg.get("experiment_id", "").endswith("_v2"):
+            current_code_hash = hashlib.sha256((ROOT / "assist/ft/train_lora.py").read_bytes()).hexdigest()
+            committed_code = subprocess.check_output(
+                ["git", "show", "HEAD:assist/ft/train_lora.py"], cwd=ROOT)
+            committed_code_hash = hashlib.sha256(committed_code).hexdigest()
+            if metadata.get("training_code_sha256") != current_code_hash:
+                raise SystemExit("Training metadata code hash does not match the current trainer file.")
+            if current_code_hash != committed_code_hash or not metadata.get("training_code_matches_committed", False):
+                raise SystemExit("The recorded training code was not the committed trainer version.")
+            training_code_check = "matches current and committed trainer"
+            best = metadata.get("best_model_checkpoint")
+            if not best:
+                raise SystemExit("v2 training metadata lacks best_model_checkpoint provenance.")
+            best_name = Path(best).name
+            best_dir = training / "checkpoints" / best_name
+            state_path = best_dir / "trainer_state.json"
+            if not state_path.is_file():
+                raise SystemExit(f"Best checkpoint trainer_state.json is missing: {state_path}")
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            if Path(state.get("best_model_checkpoint", "")).name != best_name:
+                raise SystemExit("Checkpoint state best_model_checkpoint does not match restored metadata checkpoint.")
+            final_adapter = adapter / "adapter_model.safetensors"
+            checkpoint_adapter = best_dir / "adapter_model.safetensors"
+            if not final_adapter.is_file() or not checkpoint_adapter.is_file() or sha256_file(final_adapter) != sha256_file(checkpoint_adapter):
+                raise SystemExit("Saved adapter does not match the recorded best-model checkpoint weights.")
+            checkpoint_check = {"best_checkpoint": best_name, "step": state.get("global_step"),
+                                "best_metric": state.get("best_metric"), "adapter_weights_match": True}
+    elif cfg.get("experiment_id", "").endswith("_v2"):
+        raise SystemExit("v2 training_metadata.json is missing; code provenance cannot be verified.")
     test_path = ROOT / cfg["evaluation"]["test_file"]
     test_rows = read_jsonl(test_path)
     rows = read_jsonl(outputs_path)
@@ -55,12 +98,14 @@ def main():
     expected_ids = [row["example_id"] for row in test_rows]
     if len(ids) != len(set(ids)) or ids != expected_ids:
         raise SystemExit(f"Raw paired output set is incomplete or mismatched: found {len(ids)}, expected {len(expected_ids)}.")
-    expected_prompts_hash = hashlib.sha256("\n".join(row["example_id"] + row["system"] + row["user"] for row in test_rows).encode("utf-8")).hexdigest()
+    expected_prompts_hash = normalized_text_sha256("\n".join(row["example_id"] + row["system"] + row["user"] for row in test_rows))
     if manifest.get("test_prompts_sha256") != expected_prompts_hash:
         raise SystemExit("Prepared test prompts do not match the evaluation manifest.")
     result = {"adapter_dir": str(adapter), "adapter_files": current_hashes,
               "base_model": cfg["base_model"], "base_model_revision": cfg["base_model_revision"],
               "evaluation_examples": len(rows), "config_sha256": config_hash,
+              "training_code_hash_check": training_code_check,
+              "best_checkpoint_check": checkpoint_check,
               "adapter_load_smoke_test": "not run"}
     if args.load_adapter:
         import torch

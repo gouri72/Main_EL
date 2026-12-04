@@ -16,7 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from assist.ft.evaluate_lora import read_jsonl, digest
-from assist.ft.prepare_dataset import abstract_text, make_splits, norm_text, shingles
+from assist.ft.prepare_dataset import abstract_text, abstract_text_strict, make_splits, norm_text, shingles
 from assist.prompts import build_user_prompt
 from assist.validator import load_solutions, load_tasks, validate
 from assist.ft.recompute_lora_summary import validate_paired_rows
@@ -40,15 +40,19 @@ def pair_near_duplicates(records, threshold):
     return found
 
 
-def audit(root: Path) -> dict:
+def audit(root: Path, config: Path | None = None, evaluation_dir: Path | None = None,
+          training_dir: Path | None = None) -> dict:
     root = root.resolve()
-    cfg_path = root / "configs/qwen3_06b_lora_v1.yaml"
+    cfg_path = config or Path("configs/qwen3_06b_lora_v1.yaml")
+    if not cfg_path.is_absolute(): cfg_path = root / cfg_path
     cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
     summary_path = root / cfg["prepared_dir"] / "summary.json"
     prep_summary = json.loads(summary_path.read_text(encoding="utf-8"))
     tasks = load_tasks(root / "data/tasks.jsonl")
     solutions = load_solutions(root / "data/solutions.jsonl")
-    with (root / "assist/ft/manifests/qwen3_06b_lora_v1_split.csv").open(encoding="utf-8-sig", newline="") as f:
+    get_abstract = abstract_text_strict if prep_summary.get("coding_similarity_clustering") else abstract_text
+    manifest_path = root / cfg.get("split_manifest", "assist/ft/manifests/qwen3_06b_lora_v1_split.csv")
+    with manifest_path.open(encoding="utf-8-sig", newline="") as f:
         manifest_rows = list(csv.DictReader(f))
     manifest = {r["base_task_id"]: r for r in manifest_rows}
     base = {tid: t for tid, t in tasks.items() if not tid.endswith("_T")}
@@ -59,7 +63,8 @@ def audit(root: Path) -> dict:
     # transfer IDs that are represented by the base-task row in the saved manifest.
     split_ratios = {k: float(v) for k, v in prep_summary["split_ratios_requested"].items()}
     _, regenerated_task_split, regenerated_task_group, _, _ = make_splits(
-        tasks, int(prep_summary["seed"]), split_ratios)
+        tasks, int(prep_summary["seed"]), split_ratios,
+        cluster_coding=bool(prep_summary.get("coding_similarity_clustering", False)))
     split_manifest_mismatches = []
     for tid, task in base.items():
         transfer = task.get("transfer_task_id")
@@ -132,7 +137,7 @@ def audit(root: Path) -> dict:
         exact_prompt_groups[normalized_prompt].append({"task_id": tid, "split": sp})
         prompt_records.append((tid, sp, normalized_prompt))
         if task["domain"] == "science":
-            abstract = abstract_text(task)
+            abstract = get_abstract(task)
             if abstract:
                 exact_abstract_groups[abstract].append({"task_id": tid, "split": sp})
                 abstract_records.append((tid, sp, abstract))
@@ -201,7 +206,8 @@ def audit(root: Path) -> dict:
 
     # Verify raw evaluation rows against test prompts, metadata and task identities.
     test_rows = prepared_by_split["test"]
-    evaluation_dir = root / "results/qwen3_06b_lora_v1/evaluation"
+    evaluation_dir = evaluation_dir or Path(cfg["evaluation"]["output_dir"])
+    if not evaluation_dir.is_absolute(): evaluation_dir = root / evaluation_dir
     paired = read_jsonl(evaluation_dir / "paired_outputs.jsonl")
     validate_paired_rows(paired, test_rows)
     run_manifest = json.loads((evaluation_dir / "run_manifest.json").read_text(encoding="utf-8"))
@@ -229,7 +235,9 @@ def audit(root: Path) -> dict:
     train_test_group_overlap = sorted(split_group_sets["train"] & split_group_sets["test"])
     dev_test_group_overlap = sorted(split_group_sets["dev"] & split_group_sets["test"])
 
-    metadata = json.loads((root / "results/qwen3_06b_lora_v1/training/training_metadata.json").read_text(encoding="utf-8"))
+    training_dir = training_dir or Path(cfg["output_dir"])
+    if not training_dir.is_absolute(): training_dir = root / training_dir
+    metadata = json.loads((training_dir / "training_metadata.json").read_text(encoding="utf-8"))
     run_manifest = json.loads((evaluation_dir / "run_manifest.json").read_text(encoding="utf-8"))
     revision_matches = {
         "prepared_summary_vs_config": prep_summary.get("base_model_revision") == cfg["base_model_revision"],
@@ -269,7 +277,7 @@ def audit(root: Path) -> dict:
     if not generation_settings_match: errors.append("run manifest generation settings mismatch")
 
     return {
-        "audit_version": "p4_leakage_audit_v1",
+        "audit_version": "p4_leakage_audit_v2" if cfg.get("experiment_id", "").endswith("_v2") else "p4_leakage_audit_v1",
         "source_files": {
             "tasks_sha256": sha256_file(root / "data/tasks.jsonl"),
             "solutions_sha256": sha256_file(root / "data/solutions.jsonl"),
@@ -384,14 +392,19 @@ def re_search_gold_label(text: str, label: str) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--report", type=Path,
-                        default=Path("results/qwen3_06b_lora_v1/audit_v2/leakage_audit.json"))
+    parser.add_argument("--config", type=Path, default=Path("configs/qwen3_06b_lora_v1.yaml"))
+    parser.add_argument("--evaluation-dir", type=Path, help="override evaluation artifacts directory")
+    parser.add_argument("--training-dir", type=Path, help="override training artifacts directory, e.g. Drive")
+    parser.add_argument("--report", type=Path, default=None)
     parser.add_argument("--force", action="store_true", help="replace only this derived audit JSON")
     args = parser.parse_args()
-    destination = args.report if args.report.is_absolute() else args.root / args.report
+    cfg_path = args.config if args.config.is_absolute() else args.root / args.config
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    report = args.report or Path(f"results/{cfg['experiment_id']}/audit/leakage_audit.json")
+    destination = report if report.is_absolute() else args.root / report
     if destination.exists() and not args.force:
         parser.error(f"Refusing to overwrite existing audit: {destination}")
-    result = audit(args.root)
+    result = audit(args.root, cfg_path, args.evaluation_dir, args.training_dir)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"report": str(destination), "verdict": result["verdict"],

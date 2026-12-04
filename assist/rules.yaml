@@ -11,3 +11,11 @@ levels:
 # SciFact: evidence sentence copying (n-gram overlap) allowed only from this level up
 evidence_ngram: 6
 evidence_max_novel: {1: 0, 2: 0, 3: 4, 4: 999}
+# Known generic prompt examples and default-answer patterns that must not become SFT targets.
+boilerplate_examples:
+  - "which part of this are you least sure about"
+  - "how could you check your answer"
+  - "look at how the two groups differ on the main outcome"
+  - "split the claim into its parts"
+grounding_levels: [2, 3]
+grounding_min_content_tokens: 1

@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.metadata
 import json
 import inspect
+import math
 import random
+import re
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -42,6 +46,37 @@ def normalize_token_ids(encoded, field: str) -> list[int]:
         raise TypeError(f"{field} contains nonnumeric token IDs: {encoded[:3]!r}") from exc
 
 
+def training_data_preflight(train_rows, dev_rows, training_config):
+    """Return per-cell support and fail closed for configured v2 anti-collapse minima."""
+    def counts(rows):
+        return Counter((row["domain"], int(row["level"])) for row in rows)
+    train_counts = counts(train_rows)
+    dev_counts = counts(dev_rows)
+    unique_train_targets = {}
+    for domain in ("coding", "science"):
+        for level in (1, 2, 3, 4):
+            cell = f"{domain}_L{level}"
+            unique_train_targets[cell] = len({
+                " ".join(re.findall(r"[a-z0-9]+", row["response"].casefold()))
+                for row in train_rows if row["domain"] == domain and int(row["level"]) == level
+            })
+    cells = [f"{domain}_L{level}" for domain in ("coding", "science") for level in (1, 2, 3, 4)]
+    report = {"train_by_domain_level": {cell: train_counts[(cell.split("_L")[0], int(cell.split("_L")[1]))] for cell in cells},
+              "dev_by_domain_level": {cell: dev_counts[(cell.split("_L")[0], int(cell.split("_L")[1]))] for cell in cells},
+              "unique_train_targets_by_domain_level": unique_train_targets}
+    failures = []
+    for cell in cells:
+        domain, level_text = cell.split("_L")
+        key = (domain, int(level_text))
+        if train_counts[key] < int(training_config.get("minimum_train_examples_per_domain_level", 0)):
+            failures.append(f"train {cell}={train_counts[key]}")
+        if dev_counts[key] < int(training_config.get("minimum_dev_examples_per_domain_level", 0)):
+            failures.append(f"dev {cell}={dev_counts[key]}")
+        if unique_train_targets[cell] < int(training_config.get("minimum_unique_train_targets_per_domain_level", 0)):
+            failures.append(f"unique train targets {cell}={unique_train_targets[cell]}")
+    return report, failures
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/qwen3_06b_lora_v1.yaml")
@@ -53,9 +88,15 @@ def main() -> None:
     output_dir = args.output_dir or cfg["output_dir"]
     data_dir = ROOT / cfg["prepared_dir"]
     train_rows, dev_rows = read_jsonl(data_dir / "train.jsonl"), read_jsonl(data_dir / "dev.jsonl")
+    support, support_failures = training_data_preflight(train_rows, dev_rows, cfg["training"])
     print(json.dumps({"experiment_id": cfg["experiment_id"], "train_examples": len(train_rows),
                       "dev_examples": len(dev_rows), "train_tasks": len({r['task_id'] for r in train_rows}),
-                      "dev_tasks": len({r['task_id'] for r in dev_rows}), "config": cfg}, indent=2))
+                      "dev_tasks": len({r['task_id'] for r in dev_rows}),
+                      "examples_by_domain_and_level": support,
+                      "training_data_preflight": "PASS" if not support_failures else "FAIL: " + "; ".join(support_failures),
+                      "config": cfg}, indent=2))
+    if support_failures:
+        raise SystemExit("Training blocked: insufficient per-domain/per-level examples: " + "; ".join(support_failures))
     if args.dry_run:
         return
 
@@ -104,6 +145,9 @@ def main() -> None:
     class Hints(torch.utils.data.Dataset):
         def __init__(self, rows):
             self.items = []
+            self.counters = {"examples_seen": len(rows), "examples_kept": 0,
+                             "skipped_empty_response": 0, "skipped_prefix_at_or_over_max_length": 0,
+                             "truncated_response_examples": 0}
             for row in rows:
                 messages = [{"role": "system", "content": row["system"]},
                             {"role": "user", "content": row["user"]}]
@@ -121,14 +165,21 @@ def main() -> None:
                     raise ValueError("Tokenizer has neither <|im_end|> nor eos_token_id")
                 end_token = int(end_token)
                 max_length = int(cfg["training"]["max_length"])
-                if not response or len(prefix) >= max_length:
+                if not response:
+                    self.counters["skipped_empty_response"] += 1
+                    continue
+                if len(prefix) >= max_length:
+                    self.counters["skipped_prefix_at_or_over_max_length"] += 1
                     continue
                 full = prefix + list(response) + [end_token]
+                if len(full) > max_length:
+                    self.counters["truncated_response_examples"] += 1
                 ids = full[:max_length]
                 labels = [-100] * len(prefix) + ids[len(prefix):]
                 labels = labels[:len(ids)]
                 if any(label != -100 for label in labels):
                     self.items.append((ids, labels))
+                    self.counters["examples_kept"] += 1
         def __len__(self): return len(self.items)
         def __getitem__(self, idx): return self.items[idx]
 
@@ -154,6 +205,7 @@ def main() -> None:
     training_kwargs = dict(
         output_dir=str(out / "checkpoints"), num_train_epochs=tc["epochs"],
         learning_rate=tc["learning_rate"], weight_decay=tc["weight_decay"],
+        lr_scheduler_type=tc.get("lr_scheduler_type", "linear"),
         per_device_train_batch_size=tc["per_device_train_batch_size"],
         per_device_eval_batch_size=tc["per_device_eval_batch_size"],
         gradient_accumulation_steps=tc["gradient_accumulation_steps"],
@@ -172,10 +224,22 @@ def main() -> None:
     if "warmup_ratio" in argument_names:
         training_kwargs["warmup_ratio"] = tc["warmup_ratio"]
     else:
-        training_kwargs["warmup_steps"] = tc["warmup_ratio"]
+        # Newer Transformers versions removed warmup_ratio. warmup_steps is an
+        # integer count, so convert the configured ratio using the prepared set
+        # and effective per-device batch size instead of passing a fraction that
+        # would be truncated to zero.
+        optimizer_steps_per_epoch = math.ceil(
+            len(train_ds) / (tc["per_device_train_batch_size"] * tc["gradient_accumulation_steps"])
+        )
+        total_steps = max(1, math.ceil(optimizer_steps_per_epoch * tc["epochs"]))
+        training_kwargs["warmup_steps"] = math.ceil(total_steps * tc["warmup_ratio"])
     train_args = TrainingArguments(**training_kwargs)
+    callbacks = []
+    if tc.get("early_stopping_patience") is not None:
+        from transformers import EarlyStoppingCallback
+        callbacks.append(EarlyStoppingCallback(early_stopping_patience=int(tc["early_stopping_patience"])))
     trainer = Trainer(model=model, args=train_args, train_dataset=train_ds, eval_dataset=dev_ds,
-                      data_collator=Collator())
+                      data_collator=Collator(), callbacks=callbacks)
     started = time.time()
     result = trainer.train(resume_from_checkpoint=args.resume_from_checkpoint)
     trainer.save_model(str(out / "adapter"))
@@ -184,13 +248,29 @@ def main() -> None:
         git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     except Exception:
         git_sha = None
+    script_path = Path(__file__).resolve()
+    script_bytes = script_path.read_bytes()
+    training_code_sha256 = hashlib.sha256(script_bytes).hexdigest()
+    try:
+        committed_script = subprocess.check_output(
+            ["git", "show", "HEAD:assist/ft/train_lora.py"], cwd=ROOT)
+        committed_script_sha256 = hashlib.sha256(committed_script).hexdigest()
+    except Exception:
+        committed_script_sha256 = None
     metadata = {"experiment_id": cfg["experiment_id"], "base_model": model_id,
                 "base_model_revision": revision, "seed": seed,
                 "train_rows": len(train_ds), "dev_rows": len(dev_ds), "train_metrics": result.metrics,
+                "tokenization_counts": {"train": train_ds.counters, "dev": dev_ds.counters},
                 "final_eval_metrics": trainer.evaluate(), "wall_seconds": time.time() - started,
+                "best_model_checkpoint": trainer.state.best_model_checkpoint,
+                "best_eval_loss": trainer.state.best_metric,
+                "trainer_global_step": trainer.state.global_step,
                 "cuda_device": torch.cuda.get_device_name(0), "checkpoint": str(out / "adapter"),
                 "training_config": cfg["training"], "lora_config": cfg["lora"],
-                "git_sha": git_sha, "torch_version": torch.__version__,
+                "git_sha": git_sha, "training_code_sha256": training_code_sha256,
+                "committed_training_code_sha256": committed_script_sha256,
+                "training_code_matches_committed": training_code_sha256 == committed_script_sha256,
+                "torch_version": torch.__version__,
                 "transformers_version": transformers.__version__, "peft_version": peft.__version__,
                 "target_note": "Targets are filtered base-model pseudo-labels plus a small handwritten subset."}
     (out / "training_metadata.json").write_text(json.dumps(metadata, indent=2, default=str) + "\n")

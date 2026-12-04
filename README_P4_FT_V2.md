@@ -1,0 +1,97 @@
+# P4 v2 LoRA pipeline: generation, safeguards, and Colab runbook
+
+This pipeline is isolated from the v1 experiment. It does not edit `data/tasks.jsonl`, `data/solutions.jsonl`, `data/hints.jsonl`, the v1 config, or v1 results. The v2 configuration uses Qwen3-0.6B with a reduced LoRA rank, stronger regularization, deterministic evaluation, prompt version v8, boilerplate rejection, task-grounding checks, and target deduplication.
+
+## CPU implementation and current diagnostic
+
+The repository now contains `configs/qwen3_06b_lora_v2.yaml`, nested-parenthesis science abstract parsing, coding-prompt clustering, duplicate caps, split and audit support, training preflight gates, early stopping, checkpoint/code provenance, normalized text hashes, and output-diversity metrics.
+
+The current checkout did **not** contain the teammate-described v2 manifest. I generated `assist/ft/manifests/qwen3_06b_lora_v2_split.csv` from the present frozen task files with the P4 implementation below; its source and split counts are in the adjacent `_summary.json`. It contains 208/46/46 base tasks and 190/41/41 task groups for train/dev/test, with 104/23/23 tasks per domain per split. Confirm this generated manifest against the P3-owned v2 manifest if a different one is shared before training. The frozen task and solution files were not changed.
+
+A diagnostic preparation using the old frozen v1 hint bank is present under the ignored `results/qwen3_06b_lora_v2/prepared/` directory. Do **not** train from it: the stricter validator leaves only three Level 1 targets, all in train, and none in dev. The v2 trainer’s data gate blocks this dataset. Regenerate a versioned v2 hint bank with the new prompts first.
+
+Option B is used because no stronger teacher was available in this run: Qwen3-0.6B generates new v8 targets, then the preparation script caps normalized duplicates at two per domain/level and removes identical outputs across operations for a task/level. This reduces repeated targets but remains self-distillation; it is not independent teacher supervision.
+
+## Colab v2 runbook
+
+Use the existing Colab notebook if convenient; no new training project is needed. Select a T4 GPU, mount Drive, and clone or pull the committed v2 code. Restart the Colab runtime after uninstalling incompatible `torchao` so PEFT does not load stale modules.
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+```
+
+```bash
+%cd /content/Main_EL
+!git switch main
+!git pull --ff-only origin main
+!git rev-parse HEAD
+!nvidia-smi
+!python -m pip install -r assist/ft/requirements-ft.txt
+!python -m pip uninstall -y torchao
+```
+
+Restart the runtime, remount Drive, and return to the repository. Generate with the v8 prompt into a separate cache and hint bank. Keep the cache in Drive so a disconnected Colab can resume. Run the four shards one at a time; rerunning a shard resumes from cached prompt keys.
+
+```bash
+!python assist/generate_hints.py --backend qwen --retries 3 --batch-size 8 --shard 0/4 --cache /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/hints_cache_v2.jsonl --output assist/cache/hints_v2.jsonl
+!python assist/generate_hints.py --backend qwen --retries 3 --batch-size 8 --shard 1/4 --cache /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/hints_cache_v2.jsonl --output assist/cache/hints_v2.jsonl
+!python assist/generate_hints.py --backend qwen --retries 3 --batch-size 8 --shard 2/4 --cache /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/hints_cache_v2.jsonl --output assist/cache/hints_v2.jsonl
+!python assist/generate_hints.py --backend qwen --retries 3 --batch-size 8 --shard 3/4 --cache /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/hints_cache_v2.jsonl --output assist/cache/hints_v2.jsonl
+!python assist/generate_hints.py --backend cacheonly --retries 3 --cache /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/hints_cache_v2.jsonl --output assist/cache/hints_v2.jsonl
+```
+
+Inspect the final generation stats: if `missing_cache` is nonzero, finish the missing shards and rebuild the v2 hint bank before continuing. The final bank is `assist/cache/hints_v2.jsonl`; `data/hints.jsonl` remains frozen.
+
+Prepare and audit the grouped v2 split. The prepared split CSV must match the committed v2 manifest exactly. The audit accepts explicit manifest, summary, hint-bank, and prepared-directory paths; it uses strict nested-parenthesis abstract parsing and checks cross-split coding similarity.
+
+```bash
+!python assist/ft/prepare_dataset.py --cluster-coding --hints assist/cache/hints_v2.jsonl --output-dir results/qwen3_06b_lora_v2/prepared
+!cmp results/qwen3_06b_lora_v2/prepared/split_manifest.csv assist/ft/manifests/qwen3_06b_lora_v2_split.csv
+!python data/scripts/audit_p3_leakage.py --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --summary results/qwen3_06b_lora_v2/prepared/summary.json --hints assist/cache/hints_v2.jsonl --prepared-dir results/qwen3_06b_lora_v2/prepared --strict-abstracts
+!python assist/ft/train_lora.py --config configs/qwen3_06b_lora_v2.yaml --dry-run
+```
+
+Do not train if the split comparison or audit fails, or if the v2 preflight reports insufficient per-domain/level examples or distinct targets. The preflight is specifically intended to block the old low-diversity bank.
+
+Train to Drive so checkpoints survive a Colab disconnect. The configured settings are 2 epochs, learning rate `5e-5`, weight decay `0.05`, cosine scheduling, warmup `0.05`, early-stopping patience 2, LoRA rank 4/alpha 8/dropout 0.10, and checkpoint/evaluation intervals of 50 steps.
+
+```bash
+!python assist/ft/train_lora.py --config configs/qwen3_06b_lora_v2.yaml --output-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training
+```
+
+After training, run paired greedy evaluation to Drive. `summary.json` records unique-output rates by domain/level, operation differentiation, exact base/LoRA agreement, and training-target matches in addition to validator and latency metrics.
+
+```bash
+!python assist/ft/evaluate_lora.py --config configs/qwen3_06b_lora_v2.yaml --training-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training --output-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/evaluation
+```
+
+For the independent benchmark, the checked-in script uses positional subcommands rather than separate Python functions. These commands create the gold-hidden v2 challenge, generate Base/LoRA outputs, and score science labels:
+
+```bash
+!python assist/ft/independent_benchmark.py prepare --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2
+!python assist/ft/generate_independent.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2 --adapter-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/adapter --output-dir results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2
+!python assist/ft/independent_benchmark.py grade --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --protocol independent_p4_v2 --output-dir results/qwen3_06b_lora_v2/independent_v2 --predictions results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2/predictions.jsonl
+```
+
+Coding functional evaluation is a separate opt-in Docker run. Only run it on a dedicated, unprivileged host with a verified isolated Docker daemon and the trusted image already pulled. Never run model-generated code directly in the notebook or project checkout. If no suitable runner is available, report coding correctness as not measured.
+
+```bash
+!python assist/ft/docker_code_grader.py --challenge-dir results/qwen3_06b_lora_v2/independent_v2 --manifest assist/ft/manifests/qwen3_06b_lora_v2_split.csv --predictions results/qwen3_06b_lora_v2/independent_v2/gpu_run_v2/predictions.jsonl --output results/qwen3_06b_lora_v2/independent_v2/coding_docker_scores.json --allow-untrusted-code-in-docker
+```
+
+## Post-run verification and figures
+
+Copy the Drive evaluation files into the matching v2 result directory before CPU recomputation, plots, and audits. The training verifier checks adapter hashes, `training_code_sha256`, the committed trainer source, `best_model_checkpoint`, and whether the saved adapter weights match that checkpoint.
+
+```bash
+!python assist/ft/recompute_lora_summary.py --config configs/qwen3_06b_lora_v2.yaml --evaluation-dir results/qwen3_06b_lora_v2/evaluation --output-dir /tmp/qwen3_06b_lora_v2_recomputed --compare-summary results/qwen3_06b_lora_v2/evaluation/summary.json
+!python assist/ft/verify_lora_artifacts.py --config configs/qwen3_06b_lora_v2.yaml --training-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training --evaluation-dir results/qwen3_06b_lora_v2/evaluation --load-adapter
+!python assist/ft/audit_lora_leakage.py --config configs/qwen3_06b_lora_v2.yaml --training-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training --evaluation-dir results/qwen3_06b_lora_v2/evaluation --force
+!python assist/ft/evaluate_lora_semantics.py --config configs/qwen3_06b_lora_v2.yaml --training-dir /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training --evaluation-dir results/qwen3_06b_lora_v2/evaluation --output-dir results/qwen3_06b_lora_v2/audit --force
+!python assist/ft/plot_lora_eval.py --config configs/qwen3_06b_lora_v2.yaml --evaluation-dir results/qwen3_06b_lora_v2/evaluation
+!python assist/ft/plot_training_loss.py --log /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/training_log.json --metadata /content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/training_metadata.json --output-dir results/qwen3_06b_lora_v2/figures --force
+!python -m pytest -q tests/
+```
+
+Report validator acceptance separately from semantic accuracy. Include diversity metrics and the gold-hidden science/coding results, explicitly mark Docker coding results as not measured if no secure runner was used, and do not claim human learning gains. All v2 Qwen targets remain self-generated; duplicate filtering reduces repetition but does not turn them into independent labels.

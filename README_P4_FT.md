@@ -1,5 +1,7 @@
 # P4: Qwen3-0.6B LoRA comparison
 
+The isolated v2 pipeline and Colab runbook are documented in [`README_P4_FT_V2.md`](README_P4_FT_V2.md). It leaves v1 and P3 frozen files unchanged; the v2 GPU run is still pending regenerated v8 hints and Colab access.
+
 This adds a separate, reproducible base-versus-LoRA experiment. It does not alter the original validated hint bank, Qwen cache, prompts, or project architecture. All generated experiment files live under `results/qwen3_06b_lora_v1/` and should not be confused with the frozen bank.
 
 ## Current status

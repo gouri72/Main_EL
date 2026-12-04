@@ -40,7 +40,7 @@ def put(path, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def make_challenge(tasks, manifest):
+def make_challenge(tasks, manifest, protocol="independent_p4_v1"):
     train_groups = {r["group_id"] for r in manifest if r["split"] in ("train", "dev")}
     seen = set()
     rows = []
@@ -67,16 +67,18 @@ def make_challenge(tasks, manifest):
         else:
             raise ValueError(f"Unsupported domain {task['domain']}")
         prompt = statement + "\n\n" + suffix
-        rows.append({"challenge_id": sha256("independent_p4_v1|" + tid)[:20],
+        rows.append({"challenge_id": sha256(protocol + "|" + tid)[:20],
                      "task_id": tid, "group_id": item["group_id"],
                      "domain": item["domain"], "prompt": prompt,
                      "prompt_sha256": sha256(prompt)})
     return rows
 
 
-def get_inputs(root=ROOT):
+def get_inputs(root=ROOT, manifest_path=None):
     tasks = {x["task_id"]: x for x in read_jsonl(root / "data/tasks.jsonl")}
-    with (root / "assist/ft/manifests/qwen3_06b_lora_v1_split.csv").open(
+    manifest_path = Path(manifest_path or "assist/ft/manifests/qwen3_06b_lora_v1_split.csv")
+    if not manifest_path.is_absolute(): manifest_path = root / manifest_path
+    with manifest_path.open(
             encoding="utf-8-sig", newline="") as stream:
         manifest = list(csv.DictReader(stream))
     splits = {key: {r["base_task_id"] for r in manifest if r["split"] == key}
@@ -129,7 +131,7 @@ def cluster_ci(records, seed=42, n=2000):
     return [results[int(.025*(n-1))], results[int(.975*(n-1))]]
 
 
-def grade(challenge, predictions, tasks):
+def grade(challenge, predictions, tasks, protocol="independent_p4_v1"):
     """Unprovided predictions have NULL accuracy, never a fabricated zero or 100%."""
     known = {r["challenge_id"]: r for r in challenge}
     received = {}
@@ -179,7 +181,7 @@ def grade(challenge, predictions, tasks):
               and all(r[m]["correct"] is not None for m in ("base", "lora"))]
     for r in paired:
         r["difference"] = int(r["lora"]["correct"]) - int(r["base"]["correct"])
-    return {"protocol": "independent_p4_v1",
+    return {"protocol": protocol,
             "warning": "Gold-hidden classification is a NEW task, not assistance quality. "
                        "Existing test tasks may have been inspected previously; not a pristine prospective benchmark. "
                        "Coding correctness is unmeasured without a secure isolated runner.",
@@ -220,15 +222,21 @@ def original_diagnostics(paired):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", nargs="?", choices=("prepare", "grade"),
+                        help="prepare the locked challenge, or grade saved predictions")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--predictions", type=Path, help="Separate gold-hidden model generations, if available")
     parser.add_argument("--original-diagnostics", action="store_true")
+    parser.add_argument("--manifest", type=Path, default=Path("assist/ft/manifests/qwen3_06b_lora_v1_split.csv"))
+    parser.add_argument("--protocol", default="independent_p4_v1")
     args = parser.parse_args()
-    tasks, manifest = get_inputs()
-    challenge = make_challenge(tasks, manifest)
+    if args.command == "grade" and args.predictions is None:
+        parser.error("grade requires --predictions")
+    tasks, manifest = get_inputs(ROOT, args.manifest)
+    challenge = make_challenge(tasks, manifest, args.protocol)
     content = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in challenge)
     put(args.output_dir / "challenge.jsonl", content)
-    manifest_out = {"version": "independent_p4_v1", "n_challenges": len(challenge),
+    manifest_out = {"version": args.protocol, "n_challenges": len(challenge),
                     "domains": dict(Counter(r["domain"] for r in challenge)),
                     "groups": len(set(r["group_id"] for r in challenge)),
                     "sha256": sha256(content),
@@ -236,7 +244,7 @@ def main():
                     "accuracy_status": "not_measured_in_challenge_preparation"}
     put(args.output_dir / "challenge_manifest.json", json.dumps(manifest_out, indent=2) + "\n")
     if args.predictions:
-        result = grade(challenge, read_jsonl(args.predictions), tasks)
+        result = grade(challenge, read_jsonl(args.predictions), tasks, args.protocol)
         put(args.output_dir / "independent_scores.json", json.dumps(result, indent=2) + "\n")
     if args.original_diagnostics:
         paired = read_jsonl(ROOT / "results/qwen3_06b_lora_v1/evaluation/paired_outputs.jsonl")

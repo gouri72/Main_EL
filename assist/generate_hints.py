@@ -19,7 +19,8 @@ from assist.prompts import PROMPT_VERSION, SYSTEM, build_user_prompt, feedback_t
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "assist" / "cache" / "hints_cache.jsonl"
-MODEL_ID = "Qwen/Qwen3-0.6B"   # verify on the Hugging Face page before the full run
+MODEL_ID = "Qwen/Qwen3-0.6B"
+MODEL_REVISION = "c1899de289a04d12100db370d81485cdf75e47ca"
 
 PREFIX = re.compile(r"^\s*(?:\*\*)?(?:hint|answer|level\s*[1-4][^:\n]*)\s*:\s*(?:\*\*)?\s*", re.I)
 
@@ -42,14 +43,16 @@ class MockBackend:
         return [self.generate(system, u, seed, max_new_tokens, temperature) for u in users]
 
 class QwenBackend:
-    def __init__(self, model_id=MODEL_ID):
+    def __init__(self, model_id=MODEL_ID, revision=MODEL_REVISION):
         import torch
         from transformers import AutoTokenizer, AutoModelForCausalLM
         self.torch = torch
-        self.tok = AutoTokenizer.from_pretrained(model_id)
+        self.model_id, self.revision = model_id, revision
+        self.tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
         self.tok.padding_side = "left"                       # required for batched generation
         if self.tok.pad_token is None: self.tok.pad_token = self.tok.eos_token
-        self.model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype="auto", device_map="auto")
+        self.model = AutoModelForCausalLM.from_pretrained(model_id, revision=revision,
+                                                         torch_dtype="auto", device_map="auto")
 
     def generate_batch(self, system, users, seed, max_new_tokens, temperature):
         self.torch.manual_seed(seed)
@@ -78,17 +81,24 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--batch-size", type=int, default=16, help="lower to 8 if the GPU runs out of memory")
     ap.add_argument("--shard", default=None, help="K/N: only base tasks with index %% N == K; writes only the cache")
+    ap.add_argument("--cache", default=str(CACHE), help="cache JSONL path; use a versioned path for new prompt versions")
+    ap.add_argument("--output", default="data/hints.jsonl",
+                    help="hint-bank output path; use a versioned path to preserve frozen data/hints.jsonl")
     ap.add_argument("--dry-run", action="store_true", help="print how many items this run covers, then exit (no model)")
     a = ap.parse_args()
+    cache_path = Path(a.cache)
+    if not cache_path.is_absolute(): cache_path = ROOT / cache_path
+    output_path = Path(a.output)
+    if not output_path.is_absolute(): output_path = ROOT / output_path
     T, S = load_tasks(), load_solutions()
-    model = "mock" if a.backend == "mock" else MODEL_ID
-    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    model = "mock" if a.backend == "mock" else f"{MODEL_ID}@{MODEL_REVISION}"
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache = {}
-    if CACHE.exists():
-        for l in open(CACHE, encoding="utf-8"):
+    if cache_path.exists():
+        for l in open(cache_path, encoding="utf-8"):
             if l.strip():
                 d = json.loads(l); cache[d["key"]] = d["text"]
-    print(f"cache entries loaded: {len(cache)}  ({CACHE})", flush=True)
+    print(f"cache entries loaded: {len(cache)}  ({cache_path})", flush=True)
     hand = {}
     hp = ROOT / "data" / "hints_handwritten.jsonl"
     if hp.exists():
@@ -106,6 +116,7 @@ def main():
     items = [(t, o["op"], lv) for t in base for o in t["operations"] for lv in (1, 2, 3, 4)]   # fixed order
     st = {"total": len(items), "first_pass_violations": 0, "regenerated_ok": 0, "fallback": 0, "handwritten": 0,
           "missing_cache": 0, "violations_by_level": {1: 0, 2: 0, 3: 0, 4: 0}, "model": model,
+          "model_revision": MODEL_REVISION if a.backend == "qwen" else None,
           "prompt_version": PROMPT_VERSION}
     if a.dry_run:
         nh = sum((t["task_id"], op, lv) in hand for t, op, lv in items)
@@ -132,7 +143,7 @@ def main():
                 t, op, lv = items[i]
                 groups.setdefault((tok_limit(lv, t["domain"]), round(0.3 + 0.3 * attempt, 2)), []).append(i)
             done = 0
-            with open(CACHE, "a", encoding="utf-8") as cf:
+            with open(cache_path, "a", encoding="utf-8") as cf:
                 for (tl, temp), idx in groups.items():
                     prompts = {i: build_user_prompt(items[i][0], items[i][1], items[i][2], S.get(items[i][0]["task_id"]), feedback_text(last_why.get(i, []))) for i in idx}
                     idx.sort(key=lambda i: len(prompts[i]))                 # similar lengths together = less padding
@@ -173,13 +184,14 @@ def main():
         text, src, v = resolved[i]
         rows.append({"task_id": t["task_id"], "op": op, "level": lv, "text": text,
                      "leakage_flag": v["leakage_flag"], "compliance_flag": v["compliance_flag"], "source": src})
-    with open(ROOT / "data" / "hints.jsonl", "w", encoding="utf-8", newline="\n") as f:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8", newline="\n") as f:
         for r in rows: f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    with open(CACHE.parent / "raw_first_pass.jsonl", "w", encoding="utf-8", newline="\n") as f:
+    with open(cache_path.parent / "raw_first_pass.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for i in sorted(raw_first):
             t, op, lv = items[i]
             f.write(json.dumps({"task_id": t["task_id"], "op": op, "level": lv, "text": raw_first[i]}, ensure_ascii=False) + "\n")
-    (CACHE.parent / "stats.json").write_text(json.dumps(st, indent=1))
+    (cache_path.parent / "stats.json").write_text(json.dumps(st, indent=1))
     print(json.dumps(st, indent=1))
 
 if __name__ == "__main__":

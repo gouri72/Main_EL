@@ -69,7 +69,7 @@ def evaluate_source(source, tests, image, timeout=15):
     return result
 
 
-def evaluate(challenge, predictions, tasks, image, timeout=15):
+def evaluate(challenge, predictions, tasks, image, timeout=15, protocol="independent_p4_v1"):
     by_id = {}
     allowed = {row["challenge_id"]: row for row in challenge}
     for row in predictions:
@@ -115,7 +115,7 @@ def evaluate(challenge, predictions, tasks, image, timeout=15):
             "test_pass_rate": statuses.count("tests_passed")/len(attempted) if attempted else None,
             "coverage": len(attempted)/len(details) if details else None,
         }
-    return {"protocol": "independent_p4_v1_coding", "isolation": docker_args(image)[:-4],
+    return {"protocol": protocol + "_coding", "isolation": docker_args(image)[:-4],
             "warning": "Three provided tests per task are limited functional checks, not general correctness. "
                        "Some public examples appear in task prompts. Docker is not a perfect sandbox. "
                        "Do not run on an untrusted or privileged Docker host.",
@@ -126,6 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--challenge-dir", type=Path, default=DEFAULT_DIR)
+    parser.add_argument("--manifest", type=Path, default=Path("assist/ft/manifests/qwen3_06b_lora_v1_split.csv"))
     parser.add_argument("--output", type=Path, default=DEFAULT_DIR / "coding_docker_scores.json")
     parser.add_argument("--image", default="python:3.11-alpine",
                         help="pre-pulled trusted local image; Docker is never allowed to pull")
@@ -137,12 +138,14 @@ def main():
         parser.error("No code run. Explicit --allow-untrusted-code-in-docker is required")
     if args.timeout < 1 or args.timeout > 60:
         parser.error("Timeout must be 1..60 seconds")
-    tasks, manifest = get_inputs()
-    challenge = make_challenge(tasks, manifest)
+    protocol_manifest = json.loads((args.challenge_dir / "challenge_manifest.json").read_text(encoding="utf-8"))
+    tasks, split_manifest = get_inputs(ROOT, args.manifest)
+    challenge = make_challenge(tasks, split_manifest, protocol_manifest["version"])
     existing = read_jsonl(args.challenge_dir / "challenge.jsonl")
     if existing != challenge:
         raise SystemExit("Challenge differs from frozen committed task split")
-    report = evaluate(challenge, read_jsonl(args.predictions), tasks, args.image, args.timeout)
+    report = evaluate(challenge, read_jsonl(args.predictions), tasks, args.image, args.timeout,
+                      protocol=protocol_manifest["version"])
     put(args.output, json.dumps(report, indent=2) + "\n")
     print(json.dumps(report["summary"], indent=2))
 
