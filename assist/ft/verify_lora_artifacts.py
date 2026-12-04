@@ -35,6 +35,8 @@ def main():
     parser.add_argument("--config", default="configs/qwen3_06b_lora_v1.yaml")
     parser.add_argument("--training-dir", required=True)
     parser.add_argument("--evaluation-dir", required=True)
+    parser.add_argument("--prepared-test", default=None,
+                        help="override config test JSONL path for an archived run layout")
     parser.add_argument("--load-adapter", action="store_true", help="load base+adapter and run a four-token GPU smoke generation")
     args = parser.parse_args()
     config_path = Path(args.config)
@@ -91,7 +93,9 @@ def main():
                                 "best_metric": state.get("best_metric"), "adapter_weights_match": True}
     elif cfg.get("experiment_id", "").endswith("_v2"):
         raise SystemExit("v2 training_metadata.json is missing; code provenance cannot be verified.")
-    test_path = ROOT / cfg["evaluation"]["test_file"]
+    test_path = Path(args.prepared_test) if args.prepared_test else ROOT / cfg["evaluation"]["test_file"]
+    if not test_path.is_absolute():
+        test_path = ROOT / test_path
     test_rows = read_jsonl(test_path)
     rows = read_jsonl(outputs_path)
     ids = [row.get("example_id") for row in rows]
