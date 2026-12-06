@@ -136,3 +136,5 @@ Repository: https://github.com/gouri72/Main_EL. P1: [README_P1](../README_P1.md)
 2. Wadden, D., et al. (2020). *Fact or Fiction: Verifying Scientific Claims*. EMNLP. https://aclanthology.org/2020.emnlp-main.609/
 
 *Authors must review, format, and approve this draft before external submission.*
+
+Figure 1 illustrates the trade-off between immediate task completion and simulated unaided post-transfer across all seven policies. While Linear Q achieves the highest mean post-transfer (28.0%) and normalized transfer gain (+3.9%), a seed-paired t-test against Always None (27.4% post-transfer, +3.1% transfer gain) shows that this advantage is not statistically significant across the eight seeds ($\Delta = +0.006 \pm 0.017$, $t = 0.805$, $p = 0.447$ for post-transfer; $\Delta = +0.008 \pm 0.023$, $t = 0.813$, $p = 0.443$ for transfer gain), while requiring significantly more assistance ($\Delta = +10.364 \pm 3.545$, $p < 0.001$).
