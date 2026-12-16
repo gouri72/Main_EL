@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #09090b;
+    color: #f4f4f5;
+    min-height: 100vh;
+  }
+}
+
+.bg-dashed-grid {
+  background-color: #09090b;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.08), transparent 55%),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.05) 0,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 48px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 48px
+    );
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0.35));
+}
+
+.neon-card-cyan {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(34, 211, 238, 0.14), rgba(9, 9, 11, 0.92) 65%);
+  box-shadow: 0 0 36px -12px rgba(34, 211, 238, 0.35), inset 0 1px 0 rgba(34, 211, 238, 0.25);
+}
+
+.neon-card-purple {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(168, 85, 247, 0.15), rgba(9, 9, 11, 0.92) 65%);
+  box-shadow: 0 0 36px -12px rgba(168, 85, 247, 0.35), inset 0 1px 0 rgba(168, 85, 247, 0.25);
+}
+
+.neon-card-amber {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(245, 158, 11, 0.14), rgba(9, 9, 11, 0.92) 65%);
+  box-shadow: 0 0 36px -12px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(245, 158, 11, 0.25);
+}
+
+.neon-card-emerald {
+  background: radial-gradient(120% 90% at 50% 0%, rgba(16, 185, 129, 0.14), rgba(9, 9, 11, 0.92) 65%);
+  box-shadow: 0 0 36px -12px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(16, 185, 129, 0.25);
+}
+
+/* Subtle custom scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.45);
+}

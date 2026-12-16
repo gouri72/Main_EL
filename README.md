@@ -58,8 +58,11 @@ pip install -r assist/ft/requirements-ft.txt
 Run these read-only checks from the repository root (`Main_EL/`):
 
 ```bash
-# 1. Core integrity, RL, P2 stress-test, P3 leakage/freeze, and P4 audit tests
-python -m pytest -q tests/test_p1_p2_p3_remediation.py tests/test_person2_stress_test.py tests/test_p3_leakage.py tests/test_p3_freeze.py tests/test_p1_generalization_integrity.py tests/test_p1_policy_fixes.py tests/test_p1_recorded_evidence.py tests/test_paper_provenance.py tests/test_rl_compare_integrity.py tests/test_p4_recompute_integrity.py tests/test_p4_independent_benchmark.py tests/test_p4_docker_code_grader.py
+# 0. On a fresh clone, first regenerate the gitignored P4 prepared split (required by test_p4_lora_semantic_audit.py)
+python assist/ft/prepare_dataset.py --output-dir results/qwen3_06b_lora_v1/prepared
+
+# 1. Full test suite (matches GitHub Actions CI)
+python -m pytest -q tests/
 
 # 2. Verify manuscript numbers match committed summaries
 python paper/check_reported_results.py

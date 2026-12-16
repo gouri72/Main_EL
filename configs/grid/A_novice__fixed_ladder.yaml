@@ -1,0 +1,26 @@
+exp_id: A_novice__fixed_ladder
+seeds:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+n_episodes: 120
+data:
+  tasks: data/tasks.jsonl
+  hints: data/hints.jsonl
+  session_tasks: 8
+simulator:
+  family: A
+  profile: novice
+reward:
+  w_progress: 1.0
+  w_transfer: 2.0
+  w_full_assist_penalty: 0.5
+  w_takeover_penalty: 1.0
+  ablate: []
+policy:
+  name: fixed_ladder
