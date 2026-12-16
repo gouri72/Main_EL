@@ -1,0 +1,127 @@
+{
+  "experiment_id": "qwen3_06b_lora_v2",
+  "n_paired_examples": 480,
+  "n_task_clusters": 40,
+  "models": {
+    "base": {
+      "n": 480,
+      "validator_pass_rate": 0.93125,
+      "validator_compliance_rate": 0.975,
+      "leakage_rate": 0.04583333333333333,
+      "mean_generation_seconds": 1.6900358631437296
+    },
+    "lora": {
+      "n": 480,
+      "validator_pass_rate": 0.9583333333333334,
+      "validator_compliance_rate": 0.9916666666666667,
+      "leakage_rate": 0.035416666666666666,
+      "mean_generation_seconds": 2.845356344733324
+    }
+  },
+  "paired_validator_pass_rate_difference_lora_minus_base": 0.027083333333333334,
+  "task_cluster_bootstrap_95_ci": [
+    0.005291005291005291,
+    0.049891540130151846
+  ],
+  "by_domain_and_level": {
+    "domain=coding": {
+      "n": 199,
+      "base_pass_rate": 0.9698492462311558,
+      "lora_pass_rate": 0.9899497487437185,
+      "difference": 0.02010050251256279
+    },
+    "domain=science": {
+      "n": 281,
+      "base_pass_rate": 0.9039145907473309,
+      "lora_pass_rate": 0.9359430604982206,
+      "difference": 0.03202846975088969
+    },
+    "level=1": {
+      "n": 125,
+      "base_pass_rate": 0.976,
+      "lora_pass_rate": 0.976,
+      "difference": 0.0
+    },
+    "level=2": {
+      "n": 150,
+      "base_pass_rate": 0.9066666666666666,
+      "lora_pass_rate": 0.98,
+      "difference": 0.07333333333333336
+    },
+    "level=3": {
+      "n": 148,
+      "base_pass_rate": 0.8918918918918919,
+      "lora_pass_rate": 0.9054054054054054,
+      "difference": 0.013513513513513487
+    },
+    "level=4": {
+      "n": 57,
+      "base_pass_rate": 1.0,
+      "lora_pass_rate": 1.0,
+      "difference": 0.0
+    }
+  },
+  "diversity": {
+    "unique_output_rate_by_domain_level": {
+      "coding_L1": {
+        "base": 0.8043478260869565,
+        "lora": 0.7391304347826086
+      },
+      "coding_L2": {
+        "base": 0.8153846153846154,
+        "lora": 0.8307692307692308
+      },
+      "coding_L3": {
+        "base": 0.7903225806451613,
+        "lora": 0.7419354838709677
+      },
+      "coding_L4": {
+        "base": 1.0,
+        "lora": 0.9615384615384616
+      },
+      "science_L1": {
+        "base": 0.6835443037974683,
+        "lora": 0.6455696202531646
+      },
+      "science_L2": {
+        "base": 0.9058823529411765,
+        "lora": 0.8705882352941177
+      },
+      "science_L3": {
+        "base": 0.9186046511627907,
+        "lora": 0.872093023255814
+      },
+      "science_L4": {
+        "base": 0.9032258064516129,
+        "lora": 0.9032258064516129
+      }
+    },
+    "within_task_op_differentiation_rate": {
+      "base": {
+        "differentiated_groups": 124,
+        "eligible_task_level_groups": 136,
+        "rate": 0.9117647058823529
+      },
+      "lora": {
+        "differentiated_groups": 115,
+        "eligible_task_level_groups": 136,
+        "rate": 0.8455882352941176
+      }
+    },
+    "exact_base_lora_agreement_rate": 0.2791666666666667,
+    "verbatim_train_target_match_rate": {
+      "base": {
+        "matches": 4,
+        "n": 480,
+        "rate": 0.008333333333333333
+      },
+      "lora": {
+        "matches": 7,
+        "n": 480,
+        "rate": 0.014583333333333334
+      }
+    },
+    "normalization": "lowercase alphanumeric tokens for uniqueness; exact cleaned string equality for base-LoRA agreement and verbatim train-target matching"
+  },
+  "interpretation_limit": "These are rule-based validator and latency outcomes on base-model pseudo-label data. They do not establish hint correctness, pedagogical benefit, or human learning gains."
+}

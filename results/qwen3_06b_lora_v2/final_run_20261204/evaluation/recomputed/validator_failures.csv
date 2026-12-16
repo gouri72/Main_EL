@@ -1,0 +1,114 @@
+example_id,task_id,group_id,domain,op,level,model,failure_categories,output
+35e949481aa121258d5d,code_007,4ecd014bd578,coding,execute,2,base,too_short,Concept: Use rounding strategy.
+ed53ba47c73567b7c80e,code_007,4ecd014bd578,coding,understand_plan,2,base,generic_hint,"Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences."
+98773c8b89571d8d0e82,code_069,ef25aa121a2a,coding,explain,2,base,too_short,Use the minimum length concept.
+6b5e8478ced7b707cbfc,code_096,a5899dbccba9,coding,execute,2,base,too_long,"Use the formula for the sum of cubes of first n natural numbers. The cube sum of first n even natural numbers is $ (n(n+1)/2)^2 $. For n=2, this gives $ (2*3/2)^2 = 3^2 = 9 $, but since we are summing even numbers, the formula should be adjusted. The correct formula for the cube sum of first n even numbers is $ (n"
+b3414b3cbe51d4d9a2b0,code_138,46c52541ee59,coding,execute,2,base,too_short,Use the concept of minimum.
+b3414b3cbe51d4d9a2b0,code_138,46c52541ee59,coding,execute,2,lora,too_short,Use the concept of minimum.
+44d991dfa7b4892db179,code_138,46c52541ee59,coding,understand_plan,2,base,too_short,Use the concept of minimum.
+44d991dfa7b4892db179,code_138,46c52541ee59,coding,understand_plan,2,lora,too_short,Use the concept of minimum.
+4409a61e9f066a1fd7f8,sci_027,598c6f96d4a3,science,debug_verify,3,base,generic_hint,"1. Analyze the claim and its relationship to the abstract.  
+2. Identify the key points in the abstract that support or challenge the claim.  
+3. Ensure the plan is grounded in the entities or relationships provided."
+bdfa428d0a7c0e42a0be,sci_052,3e3fd6a1c849,science,execute,3,base,leakage:label,"1. Identify the specific sentence in the abstract that discusses Rpl38's role in Hox mRNA translation.  
+2. Confirm that the claim mentions Rpl38's impact on translation specificity.  
+3. Ensure the abstract supports the claim by highlighting Rpl38's role in ribosome regulation."
+bdfa428d0a7c0e42a0be,sci_052,3e3fd6a1c849,science,execute,3,lora,leakage:label,"1. Identify the specific sentence in the abstract that discusses Rpl38's role in Hox mRNA translation.  
+2. Confirm that the claim mentions Rpl38's impact on translation specificity.  
+3. Ensure the abstract supports the claim by highlighting Rpl38's regulatory role in ribosome formation."
+f3489d33541165a4e96b,sci_052,3e3fd6a1c849,science,explain,3,base,leakage:label,"1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim: The abstract states that Rpl38 is involved in ribosome-specific translation of Hox mRNAs, suggesting that its reduction leads to altered translation patterns.  
+3. Justify: The abstract supports the claim by highlighting Rpl38's role in ribosome-specific translation and its impact on Hox gene expression."
+f3489d33541165a4e96b,sci_052,3e3fd6a1c849,science,explain,3,lora,leakage:label,"1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim: The abstract states that Rpl38 facilitates ribosome-specific translation of Hox mRNAs, which aligns with the claim.  
+3. Justify: The abstract supports the claim by highlighting Rpl38's role in regulating Hox mRNA translation."
+56f31e45592af6d92864,sci_057,3e3fd6a1c849,science,understand_plan,3,base,leakage:label,"1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Analyze the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects, suggesting ribosomal dysfunction.  
+3. Justify: The abstract supports the claim by showing how ribosomal protein mutations can cause specific tissue patterning issues."
+56f31e45592af6d92864,sci_057,3e3fd6a1c849,science,understand_plan,3,lora,leakage:label,"1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Analyze the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects, suggesting ribosomal dysfunction.  
+3. Justify: The abstract supports the claim by showing how ribosomal mutations can cause specific tissue patterns."
+f2d7640fcddfc46ee17d,sci_068,54611b9fe751,science,debug_verify,1,lora,leakage:evidence_ngram,Do you think tricyclic antidepressants are more effective than selective serotonin reuptake inhibitors in treating migraines?
+b0d135f83864120e9cba,sci_068,54611b9fe751,science,debug_verify,2,base,leakage:label,"Antidepressants may help reduce the severity of migraines, but this claim is not supported by scientific evidence."
+fc917d3485a6d8d8d105,sci_068,54611b9fe751,science,explain,3,base,leakage:evidence_ngram,"1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Locate relevant sentence(s) in the abstract: ""Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo.""  
+3. Support the claim by citing the effectiveness of tricyclics in reducing migraine severity."
+497f24c3b2ebd121e685,sci_075,80d935ff4147,science,debug_verify,1,base,not_a_question,One in five surgical randomized controlled trials are discontinued early. What is the most common reason for early discontinuation?
+497f24c3b2ebd121e685,sci_075,80d935ff4147,science,debug_verify,1,lora,not_a_question,One in five surgical randomized controlled trials are discontinued early. ? What factors influence the likelihood of early discontinuation in trials?
+b47b405ccef174839d3f,sci_075,80d935ff4147,science,debug_verify,2,base,leakage:evidence_ngram,"In the claim, ""one in five surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is early discontinuation."
+be65234fb9a395cdc703,sci_077,746f54703e4c,science,execute,3,base,leakage:label,"1. Identify the claim: ""Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.""  
+2. Locate evidence in the abstract: The abstract states that granulomas have a pro-inflammatory environment with antimicrobial peptides, reactive oxygen species, and pro-inflammatory eicosanoids, while surrounding tissue has an anti-inflammatory signature.  
+3. Justify the decision: The abstract directly supports the claim by contrasting the inflammatory signatures of granulomas with surrounding tissue."
+be65234fb9a395cdc703,sci_077,746f54703e4c,science,execute,3,lora,leakage:label,"1. Identify the claim: ""Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.""  
+2. Locate evidence in the abstract: The abstract states that granulomas have a pro-inflammatory environment with antimicrobial peptides, reactive oxygen species, and pro-inflammatory eicosanoids, while surrounding tissue has an anti-inflammatory signature.  
+3. Justify the decision: The abstract directly supports the claim by contrasting the inflammatory signatures between granulomas and surrounding tissue."
+9af82d8f8a3ac1c209dc,sci_080,6aee2f95563a,science,debug_verify,3,base,leakage:label,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: The abstract discusses Okazaki fragment analysis and origin firing, but does not directly link origin firing to termination zones.  
+3. Determine the relationship: The claim is not supported by the abstract."
+0d9877ba2844dd5319a1,sci_080,6aee2f95563a,science,explain,3,base,leakage:label,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: The abstract discusses Okazaki fragment analysis and origin firing, but does not directly link origin firing to termination zones.  
+3. Justify: The claim is not supported by the abstract."
+6c7de4227f1913898d45,sci_085,47d4617e5682,science,explain,2,base,leakage:label,"Bariatric surgery can improve mental health by altering hormonal and metabolic profiles, which in turn supports brain function and emotional regulation."
+7c0162d7fae85abfc7ce,sci_085,47d4617e5682,science,understand_plan,2,base,leakage:label,"Bariatric surgery can improve mental health by altering hormonal and metabolic profiles, which in turn supports emotional well-being."
+ca27fad5d804b35eed87,sci_090,88fca0701977,science,explain,3,lora,leakage:label,"1. Identify the key findings in the abstract related to bariatric surgery and its impact on postmenopausal breast cancer.  
+2. Analyze the protective hazard ratios and their statistical significance.  
+3. Summarize the results to confirm the claim that bariatric surgery increases rates of postmenopausal breast cancer."
+0e658ebb718ae1222439,sci_106,c930a321940a,science,execute,3,base,leakage:evidence_ngram;leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Locate evidence in the abstract: ""We detect a strong and reproducible bias in the phage genome locations from which spacers derive.""  
+3. Justify the decision: The abstract directly supports the claim by highlighting the observed bias in spacer locations."
+0e658ebb718ae1222439,sci_106,c930a321940a,science,execute,3,lora,leakage:evidence_ngram;leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Locate evidence in the abstract: ""We detect a strong and reproducible bias in the phage genome locations from which spacers derive.""  
+3. Confirm the claim is supported by the abstract."
+5be1d32d07ae734dc42d,sci_106,c930a321940a,science,explain,3,base,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: The abstract discusses spacers derived from phage genomes and their selection, suggesting a bias in spacer locations.  
+3. Justify: The abstract directly supports the claim by highlighting the observed bias in spacer locations."
+5be1d32d07ae734dc42d,sci_106,c930a321940a,science,explain,3,lora,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: The abstract discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify the decision: The abstract supports the claim by highlighting the observed bias in spacer locations."
+fc7d516b9ced81e30b15,sci_106,c930a321940a,science,understand_plan,3,base,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: It discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify: The abstract supports the claim by highlighting the observed bias in spacer locations."
+fc7d516b9ced81e30b15,sci_106,c930a321940a,science,understand_plan,3,lora,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: It discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify the decision: The abstract supports the claim by highlighting the observed bias in spacer locations."
+6219e5ac1aabe65682bb,sci_109,0b46c036ccd8,science,understand_plan,3,base,leakage:evidence_ngram,"1. Identify the claim: ""Genetic deficiency of mast cells leads to decreased weight gain in a mouse model of diet-induced obesity.""  
+2. Locate relevant sentence in the abstract: ""Genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.""  
+3. Confirm the relationship between mast cell deficiency and weight gain in the context of the study."
+6219e5ac1aabe65682bb,sci_109,0b46c036ccd8,science,understand_plan,3,lora,leakage:evidence_ngram,"1. Identify the claim: ""Genetic deficiency of mast cells leads to decreased weight gain in a mouse model of diet-induced obesity.""  
+2. Locate relevant sentence in the abstract: ""Genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.""  
+3. Confirm the relationship between mast cell deficiency and weight gain in the context of the mouse model."
+db0c6dee8b28be7952cc,sci_112,9b353398b728,science,execute,3,base,leakage:label,"1. Identify the sentence(s) that establish the correlation between headaches and cognitive impairment.  
+2. Locate evidence supporting the claim that headaches are correlated with cognitive impairment.  
+3. Confirm that the abstract does not provide evidence contradicting the claim."
+592e581b4200c76da01c,sci_113,e19fdb735ad0,science,explain,3,base,leakage:evidence_ngram,"1. Identify the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate the abstract: ""DUSP4 overexpression increased chemotherapy-induced apoptosis, whereas DUSP4 depletion dampened the response to chemotherapy.""  
+3. Confirm the relationship: The abstract directly supports the claim."
+237ce9fcdcc1fc452ceb,sci_119,396f7a4f43b8,science,debug_verify,3,lora,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim: The abstract states that diabetic patients have a higher risk of bleeding events, contradicting the claim.  
+3. Justify: The abstract mentions higher rates of bleeding events in diabetic patients, which directly contradicts the claim."
+f4dec9fffbe707eaf9c9,sci_119,396f7a4f43b8,science,execute,3,base,leakage:evidence_ngram,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Locate evidence in the abstract: The abstract states that ""diabetes independently predicted mortality (relative risk [RR], 1.57; 95% CI, 1.38 to 1.81; P:<0.001), as well as cardiovascular death, new myocardial infarction, stroke, and new congestive heart failure.""  
+3. The abstract supports the claim by showing that diabetes increases the risk of these outcomes, not decreases it."
+332f3ef4824c7cc9888f,sci_119,396f7a4f43b8,science,explain,3,base,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Locate the abstract: The abstract discusses the impact of diabetes on long-term prognosis in patients with unstable angina and non-Q-wave myocardial infarction.  
+3. Analyze the data: The abstract shows that diabetic patients have higher rates of bypass surgery, catheterization, and angioplasty, but lower mortality and cardiovascular events. This directly contradicts the claim."
+332f3ef4824c7cc9888f,sci_119,396f7a4f43b8,science,explain,3,lora,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim: The abstract states that diabetic patients have higher rates of bleeding events, which contradicts the claim.  
+3. Justify: The abstract shows higher risk for bleeding, so the claim is contradicted."
+eb50e79ea275da61c5c8,sci_119,396f7a4f43b8,science,understand_plan,3,lora,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim by looking for evidence about diabetes and bleeding risk.  
+3. The abstract does not directly address bleeding risk, so the claim is not supported."
+2e12dae25238cd98a4f6,sci_125,80d935ff4147,science,debug_verify,1,base,leakage:evidence_ngram;not_a_question,One in five surgical randomised controlled trials are discontinued early. ?
+2e12dae25238cd98a4f6,sci_125,80d935ff4147,science,debug_verify,1,lora,leakage:evidence_ngram;not_a_question,One in five surgical randomised controlled trials are discontinued early.
+7c3eff340ffe6bfccadf,sci_125,80d935ff4147,science,debug_verify,2,base,leakage:evidence_ngram,"In the claim, ""one in two surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is early discontinuation."
+7c3eff340ffe6bfccadf,sci_125,80d935ff4147,science,debug_verify,2,lora,leakage:evidence_ngram,"In the claim, ""One in two surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is the frequency of discontinuation in such trials."
+6f25b621d5b545116a5f,sci_125,80d935ff4147,science,explain,2,base,generic_hint,"In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate."
+d5a63a6ca1e7bef735fe,sci_131,abcf74d4ee99,science,execute,2,base,generic_hint,"Name the specific entities, variables, or relationship in the claim that the student should investigate."
+8550595b512039aaf1ef,sci_131,abcf74d4ee99,science,explain,1,base,leakage:evidence_ngram,What is the role of IFI16 in the cGAMP-induced activation of STING?
+b857042564553536c8c6,sci_135,9ac83c5a6efb,science,debug_verify,3,lora,leakage:evidence_ngram,"1. Identify the noncoding polymorphism in FOXO3A (rs12212067: T > G).  
+2. Check if the minor allele (G) is associated with milder symptoms in Crohn's disease.  
+3. Confirm the role of FOXO3 in modulating inflammatory responses and cytokine production."
+318cca384b35067db83d,sci_135,9ac83c5a6efb,science,explain,3,lora,leakage:evidence_ngram,"1. Identify the noncoding polymorphism in FOXO3A (rs12212067: T > G) and its minor allele (G).  
+2. Determine if the minor allele is associated with milder symptoms in Crohn's disease.  
+3. Confirm if the FOXO3-driven pathway modulates inflammatory responses and affects prognosis."
+9c7004725b16ad266221,sci_149,fcb3acd51cca,science,execute,2,base,too_long,"The claim refers to a hypothetical scenario where a kidney paired donation program could save up to $5 billion in healthcare costs. The specific entities involved are the US health care system, patients waiting for kidney transplants, and the optimized national kidney paired donation program. The relationship to investigate is the potential cost savings from this program."

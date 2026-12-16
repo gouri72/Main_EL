@@ -153,7 +153,7 @@ def audit(tasks, manifest_rows, hints=None, summary=None, strict_abstracts=False
                 per_split[(manifest[tid]["split"], source)] += 1
             if tid.endswith("_T"):
                 issue(errors, "hint_on_transfer_variant", task_id=tid)
-        if summary and "source_filter_counts" in summary:
+        if summary and "source_filter_counts" in summary and not summary.get("source_file_sha256"):
             for source, field in (("qwen", "included_qwen"),
                                   ("handwritten", "included_handwritten"),
                                   ("fallback", "excluded_source_fallback")):
@@ -216,6 +216,10 @@ def main():
     ap.add_argument("--root", type=Path, default=ROOT)
     ap.add_argument("--manifest", default=MANIFEST)
     ap.add_argument("--summary", default=SUMMARY)
+    ap.add_argument("--hints", default="data/hints.jsonl",
+                    help="hint bank to audit; defaults to frozen P3 bank")
+    ap.add_argument("--prepared-dir", default=None,
+                    help="optional prepared v2 directory to cross-check against the split manifest")
     ap.add_argument("--strict-abstracts", action="store_true")
     ap.add_argument("--report", type=Path, help="New JSON output path, never overwritten")
     args = ap.parse_args()
@@ -223,11 +227,53 @@ def main():
     tasks = read_tasks(root / "data/tasks.jsonl")
     with (root / args.manifest).open(encoding="utf-8-sig", newline="") as f:
         manifest = list(csv.DictReader(f))
-    with (root / "data/hints.jsonl").open(encoding="utf-8") as f:
+    with (root / args.hints).open(encoding="utf-8") as f:
         hints = [json.loads(line) for line in f if line.strip()]
     summary_path = root / args.summary
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else None
     result = audit(tasks, manifest, hints, summary, strict_abstracts=args.strict_abstracts)
+    if summary and summary.get("source_file_sha256"):
+        hash_checks = {
+            "tasks": root / "data/tasks.jsonl",
+            "solutions": root / "data/solutions.jsonl",
+            "hints": root / args.hints,
+        }
+        mismatches = [name for name, path in hash_checks.items()
+                      if summary["source_file_sha256"].get(name) != hashlib.sha256(path.read_bytes()).hexdigest()]
+        if mismatches:
+            result["errors"].append({"check": "prepared_source_hash_mismatch", "files": mismatches})
+    if args.prepared_dir:
+        prepared = root / args.prepared_dir
+        expected = {r["base_task_id"]: r for r in manifest}
+        local_errors = []
+        split_path = prepared / "split_manifest.csv"
+        if not split_path.is_file():
+            local_errors.append({"check": "prepared_split_manifest_missing", "path": str(split_path)})
+        else:
+            with split_path.open(encoding="utf-8-sig", newline="") as f:
+                prepared_manifest = list(csv.DictReader(f))
+            for row in prepared_manifest:
+                expected_row = expected.get(row.get("base_task_id"))
+                if expected_row is None or any(row.get(key) != expected_row.get(key)
+                                               for key in ("split", "group_id", "domain", "transfer_task_id")):
+                    local_errors.append({"check": "prepared_manifest_mismatch", "task_id": row.get("base_task_id")})
+            if len(prepared_manifest) != len(expected):
+                local_errors.append({"check": "prepared_manifest_row_count_mismatch",
+                                     "expected": len(expected), "found": len(prepared_manifest)})
+        prepared_counts = {}
+        for split in SPLITS:
+            split_file = prepared / f"{split}.jsonl"
+            rows = ([json.loads(line) for line in split_file.open(encoding="utf-8") if line.strip()]
+                    if split_file.is_file() else [])
+            prepared_counts[split] = len(rows)
+            for row in rows:
+                task_row = expected.get(row.get("task_id"))
+                if task_row is None or row.get("group_id") != task_row.get("group_id") or row.get("domain") != task_row.get("domain") or task_row.get("split") != split:
+                    local_errors.append({"check": "prepared_example_manifest_mismatch",
+                                         "task_id": row.get("task_id"), "split": split})
+        result["prepared_examples"] = {"by_split": prepared_counts, "errors": local_errors}
+        result["errors"].extend(local_errors)
+        result["verdict"] = "FAIL" if result["errors"] else "PASS_WITH_WARNINGS" if result["warnings"] else "PASS"
     if args.report:
         destination = args.report.resolve()
         if destination.exists():

@@ -8,6 +8,7 @@ from contextlib import nullcontext
 import hashlib
 import json
 import random
+import re
 import statistics
 import time
 from collections import defaultdict
@@ -30,12 +31,21 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def file_digest(path):
-    h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for block in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(block)
-    return h.hexdigest()
+def normalized_file_sha256(path):
+    """Hash text configs/JSONL identically across CRLF/LF checkouts; binary files stay byte-exact."""
+    path = Path(path)
+    payload = path.read_bytes()
+    if path.suffix.lower() in {".yaml", ".yml", ".json", ".jsonl", ".csv", ".txt"}:
+        payload = payload.replace(b"\r\n", b"\n")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def normalized_text_sha256(text):
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def file_digest(path):  # Backwards-compatible name used by existing callers.
+    return normalized_file_sha256(path)
 
 
 def main():
@@ -90,8 +100,8 @@ def main():
                 "base_model_revision": cfg["base_model_revision"],
                 "adapter_dir": str(model_dir), "generation": gen,
                 "test_ids_sha256": hashlib.sha256("\n".join(r["example_id"] for r in test_rows).encode()).hexdigest(),
-                "test_prompts_sha256": hashlib.sha256("\n".join(r["example_id"] + r["system"] + r["user"] for r in test_rows).encode()).hexdigest(),
-                "config_sha256": file_digest(ROOT / args.config),
+                "test_prompts_sha256": normalized_text_sha256("\n".join(r["example_id"] + r["system"] + r["user"] for r in test_rows)),
+                "config_sha256": normalized_file_sha256(ROOT / args.config),
                 "adapter_files_sha256": {p.name: file_digest(p) for p in sorted(model_dir.iterdir()) if p.is_file()},
                 "test_count": len(test_rows)}
     manifest_path = outdir / "run_manifest.json"
@@ -116,12 +126,14 @@ def main():
         prompt = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         inputs = tok(prompt, return_tensors="pt").to(next(paired.parameters()).device)
         adapter_context = paired.disable_adapter() if condition == "base" else nullcontext()
+        generation_kwargs = {"max_new_tokens": tok_limit(row["level"], row["domain"]),
+                             "do_sample": bool(gen["do_sample"]), "pad_token_id": tok.pad_token_id}
+        if gen["do_sample"]:
+            generation_kwargs.update(temperature=gen["temperature"], top_p=gen["top_p"], top_k=gen["top_k"])
         if torch.cuda.is_available(): torch.cuda.synchronize()
         started = time.perf_counter()
         with adapter_context, torch.inference_mode():
-            generated = paired.generate(**inputs, max_new_tokens=tok_limit(row["level"], row["domain"]),
-                do_sample=gen["do_sample"], temperature=gen["temperature"], top_p=gen["top_p"],
-                top_k=gen["top_k"], pad_token_id=tok.pad_token_id)
+            generated = paired.generate(**inputs, **generation_kwargs)
         if torch.cuda.is_available(): torch.cuda.synchronize()
         elapsed = time.perf_counter() - started
         raw = tok.decode(generated[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
@@ -151,6 +163,7 @@ def main():
 
 
 def summarize(rows, cfg, outdir):
+    outdir.mkdir(parents=True, exist_ok=True)
     def accepted(x):
         return bool(x["compliance_flag"] and not x["leakage_flag"])
     models = {}
@@ -181,10 +194,55 @@ def summarize(rows, cfg, outdir):
             d = {m: sum(accepted(r[m]) for r in subset) / len(subset) for m in ("base", "lora")}
             by_stratum[f"{key}={value}"] = {"n": len(subset), "base_pass_rate": d["base"],
                                               "lora_pass_rate": d["lora"], "difference": d["lora"] - d["base"]}
+    normalize_output = lambda text: " ".join(re.findall(r"[a-z0-9]+", str(text).casefold()))
+    domain_level = defaultdict(list)
+    task_level = defaultdict(list)
+    for row in rows:
+        domain_level[(row["domain"], int(row["level"]))].append(row)
+        task_level[(row["task_id"], int(row["level"]))].append(row)
+    unique_rates = {}
+    for (domain, level), subset in sorted(domain_level.items()):
+        key = f"{domain}_L{level}"
+        unique_rates[key] = {model: len({normalize_output(r[model]["cleaned_text"]) for r in subset}) / len(subset)
+                             for model in ("base", "lora")}
+    eligible_task_groups = [group for group in task_level.values()
+                            if len({row["op"] for row in group}) >= 2]
+    op_differentiation = {}
+    for model in ("base", "lora"):
+        differentiated = sum(len({normalize_output(r[model]["cleaned_text"]) for r in group}) > 1
+                             for group in eligible_task_groups)
+        op_differentiation[model] = {
+            "differentiated_groups": differentiated,
+            "eligible_task_level_groups": len(eligible_task_groups),
+            "rate": differentiated / len(eligible_task_groups) if eligible_task_groups else None,
+        }
+    exact_agreement = sum(r["base"]["cleaned_text"] == r["lora"]["cleaned_text"] for r in rows) / len(rows) if rows else None
+    train_path = ROOT / cfg.get("prepared_dir", "") / "train.jsonl"
+    train_targets = set()
+    if train_path.is_file():
+        # Keep this literal (apart from surrounding whitespace): this metric is
+        # specifically intended to expose verbatim self-distillation/copying.
+        train_targets = {str(row["response"]).strip() for row in read_jsonl(train_path)}
+    target_match = {
+        model: {
+            "matches": sum(str(row[model]["cleaned_text"]).strip() in train_targets for row in rows) if train_targets else None,
+            "n": len(rows) if train_targets else 0,
+            "rate": (sum(str(row[model]["cleaned_text"]).strip() in train_targets for row in rows) / len(rows))
+                    if train_targets and rows else None,
+        } for model in ("base", "lora")
+    }
+    diversity = {
+        "unique_output_rate_by_domain_level": unique_rates,
+        "within_task_op_differentiation_rate": op_differentiation,
+        "exact_base_lora_agreement_rate": exact_agreement,
+        "verbatim_train_target_match_rate": target_match,
+        "normalization": "lowercase alphanumeric tokens for uniqueness; exact cleaned string equality for base-LoRA agreement and verbatim train-target matching",
+    }
     summary = {"experiment_id": cfg["experiment_id"], "n_paired_examples": len(rows),
                "n_task_clusters": len(groups), "models": models,
                "paired_validator_pass_rate_difference_lora_minus_base": observed,
                "task_cluster_bootstrap_95_ci": [lo, hi], "by_domain_and_level": by_stratum,
+               "diversity": diversity,
                "interpretation_limit": "These are rule-based validator and latency outcomes on base-model pseudo-label data. They do not establish hint correctness, pedagogical benefit, or human learning gains."}
     (outdir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     metric_rows = []

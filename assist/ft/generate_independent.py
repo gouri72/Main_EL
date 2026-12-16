@@ -21,7 +21,7 @@ from assist.ft.evaluate_lora import file_digest
 def validate_challenge(challenge, manifest):
     serialized = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in challenge)
     if sha256(serialized) != manifest["sha256"] or len(challenge) != manifest["n_challenges"]:
-        raise ValueError("Challenge no longer matches frozen independent_v1 manifest")
+        raise ValueError("Challenge bytes or row count do not match their manifest")
     for row in challenge:
         if sha256(row["prompt"]) != row["prompt_sha256"]:
             raise ValueError("Prompt hash mismatch")
@@ -57,7 +57,9 @@ def main():
         raise SystemExit("CUDA GPU unavailable. No generation or accuracy claims were made.")
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import PeftModel
-    cfg = yaml.safe_load((ROOT / "configs/qwen3_06b_lora_v1.yaml").read_text(encoding="utf-8"))
+    version = manifest["version"]
+    config_name = "qwen3_06b_lora_v2.yaml" if version.endswith("_v2") else "qwen3_06b_lora_v1.yaml"
+    cfg = yaml.safe_load((ROOT / "configs" / config_name).read_text(encoding="utf-8"))
     model_id, revision = cfg["base_model"], cfg["base_model_revision"]
     tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
     if tokenizer.pad_token is None:
@@ -68,7 +70,7 @@ def main():
     model.eval()
     adapter_hashes = {p.name: file_digest(p) for p in sorted(args.adapter_dir.iterdir()) if p.is_file()}
     prior = args.output_dir / "run_manifest.json"
-    run_manifest = {"protocol": "independent_p4_v1",
+    run_manifest = {"protocol": version,
                     "challenge_sha256": manifest["sha256"], "count": len(challenge),
                     "model_id": model_id, "revision": revision,
                     "adapter_file_sha256": adapter_hashes,

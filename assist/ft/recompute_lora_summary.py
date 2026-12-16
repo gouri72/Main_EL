@@ -14,7 +14,16 @@ from assist.ft.evaluate_lora import read_jsonl, summarize, digest
 
 
 def sha256_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return hashlib.sha256(text.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+
+
+def normalized_file_sha256(path):
+    """Hash textual configs/splits with normalized CRLF while preserving binary bytes."""
+    path = Path(path)
+    payload = path.read_bytes()
+    if path.suffix.lower() in {".yaml", ".yml", ".json", ".jsonl", ".csv", ".txt"}:
+        payload = payload.replace(b"\r\n", b"\n")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def validate_paired_rows(rows, tests):
@@ -44,6 +53,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/qwen3_06b_lora_v1.yaml")
     parser.add_argument("--evaluation-dir", required=True, help="folder containing run_manifest.json and paired_outputs.jsonl")
+    parser.add_argument("--prepared-test", default=None,
+                        help="override prepared test JSONL path when replaying archived runs")
+    parser.add_argument("--prepared-dir", default=None,
+                        help="override prepared data directory (also supplies training targets for diversity metrics)")
     parser.add_argument("--output-dir", default=None, help="required: must be a separate directory to preserve original run artifacts")
     parser.add_argument("--compare-summary", default=None, help="optional recorded summary.json to compare with regenerated metrics")
     args = parser.parse_args()
@@ -63,7 +76,7 @@ def main():
     if not manifest_path.exists() or not outputs_path.exists():
         raise SystemExit("Expected run_manifest.json and paired_outputs.jsonl in the evaluation directory.")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    expected_config = hashlib.sha256(config_path.read_bytes()).hexdigest()
+    expected_config = normalized_file_sha256(config_path)
     if manifest.get("experiment_id") != cfg["experiment_id"]:
         raise SystemExit("Experiment ID differs from the selected config; refusing to summarize mismatched outputs.")
     if manifest.get("base_model") != cfg["base_model"] or manifest.get("base_model_revision") != cfg["base_model_revision"]:
@@ -71,7 +84,17 @@ def main():
     if manifest.get("config_sha256") != expected_config:
         raise SystemExit("Config hash differs from the evaluation manifest. Use the exact saved config used for generation.")
 
-    prepared_path = ROOT / cfg["evaluation"]["test_file"]
+    if args.prepared_dir:
+        prepared_dir = Path(args.prepared_dir)
+        if not prepared_dir.is_absolute():
+            prepared_dir = ROOT / prepared_dir
+        cfg["prepared_dir"] = str(prepared_dir)
+    prepared_path = Path(args.prepared_test) if args.prepared_test else (
+        Path(cfg["prepared_dir"]) / "test.jsonl" if args.prepared_dir
+        else ROOT / cfg["evaluation"]["test_file"]
+    )
+    if not prepared_path.is_absolute():
+        prepared_path = ROOT / prepared_path
     if not prepared_path.exists():
         raise SystemExit(f"Prepared test split not found: {prepared_path}")
     tests = read_jsonl(prepared_path)
@@ -98,8 +121,13 @@ def main():
         # The committed summary includes provenance/interpretation text that may
         # be edited without changing any statistic. Compare every computed field
         # except that free-text note; human-rating/source notes are also excluded.
-        comparable_old = {key: old.get(key) for key in new if key != "interpretation_limit"}
-        comparable_new = {key: new[key] for key in new if key != "interpretation_limit"}
+        compared_keys = {key for key in new if key != "interpretation_limit"}
+        if cfg.get("experiment_id", "").endswith("_v2") and "diversity" not in old:
+            raise SystemExit("v2 recorded summary is missing the required diversity metrics.")
+        # New diversity fields are additive for preserved v1 summaries created before this version.
+        compared_keys &= set(old)
+        comparable_old = {key: old.get(key) for key in compared_keys}
+        comparable_new = {key: new[key] for key in compared_keys}
         if comparable_old != comparable_new:
             raise SystemExit("Regenerated summary differs from the saved summary; inspect config, split and raw outputs.")
     print(json.dumps({"summary_regenerated": str(dest / "summary.json"), "paired_examples": len(rows),

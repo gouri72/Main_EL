@@ -5,6 +5,7 @@
 Solution n-grams that already appear in the task prompt (function name, test asserts) are ignored,
 because the learner can already see them."""
 import ast, json, re
+from difflib import SequenceMatcher
 from pathlib import Path
 import yaml
 
@@ -36,6 +37,60 @@ HEDGE = r"(\bwhether\b|\bif\b|\bor\b|\?)"
 # explicit pointers to a sentence in the abstract ("sentence 3", "3rd sentence", "[2]", "S4") give away the evidence location
 SENT_REF = r"(\b(sentence|sentences|line|lines|statement|statements)\s*#?\s*\d+|\b\d+(st|nd|rd|th)\s+(sentence|line|statement)|\[\d+\]|\bS\d+\b)"
 
+GROUNDING_STOPWORDS = set((
+    "the a an and or but if then than that this these those to of in on at by for from with as is are was were be been being do does did "
+    "have has had can could should would may might will shall not no yes it its they them their we our you your i me my he she his her "
+    "what which who whom when where why how whether each any all some more most other same different into about across between within "
+    "task problem question answer solution result results study abstract claim evidence sentence sentences group groups outcome method approach "
+    "use using look find compare check consider think focus explain describe determine identify analyze analyse evaluate assess relevant "
+    "student students operation support contradict correct incorrect true false report reported data value values information work show shown "
+    "make made one two three first second third step steps part parts point points way based given provided stated own specific concrete "
+).split())
+
+
+def content_tokens(text):
+    """Return non-stopword words suitable for a conservative task-grounding check."""
+    out = set()
+    for token in re.findall(r"[a-z][a-z0-9_]*", text.lower()):
+        if token in GROUNDING_STOPWORDS or len(token) < 3:
+            continue
+        # Small suffix normalization tolerates common plural/tense variants without a dependency.
+        stem = token
+        for suffix in ("ing", "ers", "ies", "ed", "es", "s"):
+            if len(stem) - len(suffix) >= 4 and stem.endswith(suffix):
+                stem = stem[:-len(suffix)]
+                if suffix == "ies": stem += "y"
+                break
+        out.add(stem)
+    return out
+
+
+def boilerplate_example(text, rules):
+    """Detect a known prompt example copied verbatim or with only small edits."""
+    output_tokens = re.findall(r"[a-z0-9]+", text.lower())
+    for example in rules.get("boilerplate_examples", []):
+        phrase = re.findall(r"[a-z0-9]+", example.lower())
+        if not phrase:
+            continue
+        n = len(phrase)
+        if any(output_tokens[i:i+n] == phrase for i in range(max(0, len(output_tokens)-n+1))):
+            return True
+        # Compare nearby token windows to catch punctuation/casing and a small number of edits.
+        for width in range(max(3, n-2), n+3):
+            for i in range(max(0, len(output_tokens)-width+1)):
+                window = output_tokens[i:i+width]
+                if len(set(phrase) & set(window)) >= n-1 and SequenceMatcher(None, phrase, window).ratio() >= 0.82:
+                    return True
+    return False
+
+
+def grounding_source(task, level):
+    source = task.get("prompt", "")
+    # Science L2 is intentionally claim-only. Do not count overlap with unseen abstract text.
+    if task.get("domain") == "science" and level == 2:
+        source = source.split("\n\n", 1)[0]
+    return source
+
 def label_leak(text, label):
     """True if some non-hedged sentence asserts the gold polarity."""
     fam = SUP if label == "SUPPORT" else CON
@@ -62,6 +117,12 @@ def validate(task, op, level, text, solution=None, rules=RULES):
     if words < r.get("min_words", 0): reasons.append("too_short")
     if words > r["max_words"]: reasons.append("too_long")
     if re.search(ECHO, text, re.I | re.M): reasons.append("prompt_echo")
+    if boilerplate_example(text, rules): reasons.append("boilerplate_example")
+    if level in rules.get("grounding_levels", []):
+        required = int(rules.get("grounding_min_content_tokens", 1))
+        task_terms = content_tokens(grounding_source(task, level))
+        hint_terms = content_tokens(text)
+        if len(task_terms & hint_terms) < required: reasons.append("generic_hint")
     if r.get("require_answer"):   # level 4 must really contain the answer
         if task["domain"] == "coding":
             if not ("```" in text or re.search(r"\bdef \w+\(", text)): reasons.append("no_answer")

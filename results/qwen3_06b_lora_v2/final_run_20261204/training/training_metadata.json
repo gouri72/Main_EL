@@ -1,0 +1,89 @@
+{
+  "experiment_id": "qwen3_06b_lora_v2",
+  "base_model": "Qwen/Qwen3-0.6B",
+  "base_model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "seed": 42,
+  "train_rows": 2043,
+  "dev_rows": 427,
+  "train_metrics": {
+    "train_runtime": 2461.1277,
+    "train_samples_per_second": 1.66,
+    "train_steps_per_second": 0.104,
+    "total_flos": 4394861820248064.0,
+    "train_loss": 0.18792111589573324,
+    "epoch": 2.0
+  },
+  "tokenization_counts": {
+    "train": {
+      "examples_seen": 2043,
+      "examples_kept": 2043,
+      "skipped_empty_response": 0,
+      "skipped_prefix_at_or_over_max_length": 0,
+      "truncated_response_examples": 0
+    },
+    "dev": {
+      "examples_seen": 427,
+      "examples_kept": 427,
+      "skipped_empty_response": 0,
+      "skipped_prefix_at_or_over_max_length": 0,
+      "truncated_response_examples": 0
+    }
+  },
+  "final_eval_metrics": {
+    "eval_loss": 0.20232196152210236,
+    "eval_runtime": 50.3776,
+    "eval_samples_per_second": 8.476,
+    "eval_steps_per_second": 8.476,
+    "epoch": 2.0
+  },
+  "wall_seconds": 2512.5723679065704,
+  "best_model_checkpoint": "/content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/checkpoints/checkpoint-250",
+  "best_eval_loss": 0.20232196152210236,
+  "trainer_global_step": 256,
+  "cuda_device": "Tesla T4",
+  "checkpoint": "/content/drive/MyDrive/HumanFirst-Route/qwen3_06b_lora_v2/training/adapter",
+  "training_config": {
+    "max_length": 2048,
+    "epochs": 2,
+    "learning_rate": 5e-05,
+    "weight_decay": 0.05,
+    "warmup_ratio": 0.05,
+    "per_device_train_batch_size": 1,
+    "per_device_eval_batch_size": 1,
+    "gradient_accumulation_steps": 16,
+    "gradient_checkpointing": true,
+    "fp16": true,
+    "bf16": false,
+    "logging_steps": 25,
+    "save_total_limit": 2,
+    "save_steps": 50,
+    "eval_steps": 50,
+    "lr_scheduler_type": "cosine",
+    "early_stopping_patience": 2,
+    "minimum_train_examples_per_domain_level": 5,
+    "minimum_dev_examples_per_domain_level": 2,
+    "minimum_unique_train_targets_per_domain_level": 5
+  },
+  "lora_config": {
+    "r": 4,
+    "alpha": 8,
+    "dropout": 0.1,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "git_sha": "0f9473f92931a920d987f15333df5d031b3c3365",
+  "training_code_sha256": "dcda879106b79a8f8d93322c35a1934f81beccf574bcc08dd41d53a60ab41707",
+  "committed_training_code_sha256": "dcda879106b79a8f8d93322c35a1934f81beccf574bcc08dd41d53a60ab41707",
+  "training_code_matches_committed": true,
+  "torch_version": "2.14.1+cu130",
+  "transformers_version": "5.24.0",
+  "peft_version": "0.22.0",
+  "target_note": "Targets are filtered base-model pseudo-labels plus a small handwritten subset."
+}

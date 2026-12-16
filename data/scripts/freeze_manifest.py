@@ -26,11 +26,16 @@ MANIFEST = ROOT / "stats" / "p3_freeze_manifest.json"
 
 
 def digest(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    payload = normalized_payload(path)
+    return hashlib.sha256(payload).hexdigest()
+
+
+def normalized_payload(path):
+    """Normalize CRLF in the frozen text files for platform-independent hashes."""
+    payload = Path(path).read_bytes()
+    if Path(path).suffix.lower() in {".jsonl", ".json", ".yaml", ".yml", ".csv", ".txt"}:
+        payload = payload.replace(b"\r\n", b"\n")
+    return payload
 
 
 def count_jsonl(path):
@@ -45,7 +50,8 @@ def snapshot(data_root=ROOT):
         path = data_root / rel
         if not path.is_file():
             raise FileNotFoundError(f"required frozen artifact missing: {path}")
-        entry = {"sha256": digest(path), "bytes": path.stat().st_size}
+        payload = normalized_payload(path)
+        entry = {"sha256": hashlib.sha256(payload).hexdigest(), "bytes": len(payload)}
         if path.suffix == ".jsonl":
             entry["records"] = count_jsonl(path)
         entries[rel] = entry

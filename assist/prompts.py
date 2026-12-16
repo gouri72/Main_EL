@@ -1,7 +1,7 @@
 """Prompt templates for hint generation. Bump PROMPT_VERSION whenever you edit anything here (it is part of the cache key)."""
 import re
 
-PROMPT_VERSION = "v7"
+PROMPT_VERSION = "v8"
 
 SYSTEM = ("You are a careful tutor writing assistance for a student. Follow the level instructions exactly. "
           "Output only the assistance text: no preface, no labels such as 'Hint:' or 'Level 2', and do not repeat the task.")
@@ -10,20 +10,19 @@ SYSTEM = ("You are a careful tutor writing assistance for a student. Follow the 
 # answer coding tasks in the science format.
 RULES = {
  ("any", 1): "Level 1 (metacognitive cue): reply with EXACTLY ONE short question (one sentence ending in '?') that makes the student "
-             "reflect on their own process, for example 'Which part of this are you least sure about?' or 'How could you check your answer?'. "
-             "Do not answer the question. Do not mention any specific method, formula, code or answer. Max 20 words.",
- ("coding", 2): "Level 2 (conceptual hint): name the relevant concept or strategy in plain words, in one or two sentences. "
-                "Do not write code. Never reveal the final answer. Max 40 words.",
- ("coding", 3): "Level 3 (partial scaffold): give a numbered plan of 3-4 steps and leave the key step for the student to do. "
-                "Do not write the full solution. Max 80 words.",
+             "reflect on their own process. Name one concrete concept, constraint, or term that appears in the task, but do not state a method, "
+             "formula, code, or answer. Frame the question for the stated operation, not as generic tutoring. Max 20 words.",
+ ("coding", 2): "Level 2 (conceptual hint): name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, "
+                "in one or two sentences. Tailor the cue to the stated operation. Do not write code or reveal the final answer. Max 40 words.",
+ ("coding", 3): "Level 3 (partial scaffold): give a task-specific numbered plan of 3-4 actions, grounded in the task's own terms, "
+                "and leave the key step for the student to do. Tailor the actions to the stated operation. Do not write the full solution. Max 80 words.",
  ("coding", 4): "Level 4 (full assistance): write the complete, correct Python solution in one code block, based on the "
                 "reference solution. No explanation outside the code block.",
- ("science", 2): "Level 2 (conceptual hint): in one or two sentences, say what the student should look for: which part of the claim to "
-                 "examine, or what kind of comparison to look for in the abstract, for example 'Look at how the two groups differ on the main outcome.' "
-                 "You only see the claim, so describe where to look and never say whether the claim holds. Max 40 words.",
- ("science", 3): "Level 3 (partial scaffold): give a numbered plan of 3 steps. Every step is an ACTION for the student, for example "
-                 "'1. Split the claim into its parts. 2. Find the abstract sentences about <topic of the claim>. 3. Compare what they say with the claim.' "
-                 "Use the claim's own topic words. Never describe what the abstract shows and never say whether the claim holds. Max 60 words.",
+ ("science", 2): "Level 2 (conceptual hint): in one or two sentences, name the specific entities, variables, or relationship in the claim "
+                 "that the student should investigate. Tailor the cue to the stated operation. You only see the claim, so describe where to look "
+                 "without implying whether the claim holds. Max 40 words.",
+ ("science", 3): "Level 3 (partial scaffold): give a numbered plan of 3 task-specific actions grounded in the entities or relationship named in the claim. "
+                 "Tailor the actions to the stated operation. Never describe what the abstract shows and never say whether the claim holds. Max 60 words.",
  ("science", 4): "Level 4 (full assistance): reply in exactly this format: "
                  "'Correct label: <LABEL>. Evidence: <one or two sentences from the abstract>.'",
 }
@@ -53,6 +52,8 @@ FIXES = {
  "unclosed_code_block": "Write complete, valid Python inside a closed code block.",
  "code_syntax_error": "Write complete, valid Python inside a closed code block.",
  "prompt_echo": "Do not repeat the instructions.",
+ "boilerplate_example": "Avoid stock example wording. Refer to a concrete term or relationship from this task.",
+ "generic_hint": "Use at least one concrete content term from the task or claim, and tailor it to the stated operation.",
 }
 
 def feedback_text(reasons):

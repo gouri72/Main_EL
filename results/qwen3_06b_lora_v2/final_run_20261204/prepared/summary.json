@@ -1,0 +1,89 @@
+{
+  "dataset_version": "qwen3_06b_lora_v2",
+  "base_model": "Qwen/Qwen3-0.6B",
+  "base_model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "prompt_version": "v8",
+  "seed": 42,
+  "split_ratios_requested": {
+    "train": 0.7,
+    "dev": 0.15,
+    "test": 0.15
+  },
+  "split_base_task_counts": {
+    "train": 208,
+    "dev": 46,
+    "test": 46
+  },
+  "split_task_counts_including_transfers": {
+    "train": 416,
+    "dev": 92,
+    "test": 92
+  },
+  "split_group_counts": {
+    "train": 188,
+    "dev": 40,
+    "test": 40
+  },
+  "examples_by_split": {
+    "train": 2043,
+    "dev": 427,
+    "test": 480
+  },
+  "examples_by_domain_and_split": {
+    "coding_train": 911,
+    "coding_dev": 186,
+    "coding_test": 199,
+    "science_train": 1132,
+    "science_dev": 241,
+    "science_test": 281
+  },
+  "examples_by_level_and_split": {
+    "L1_train": 527,
+    "L1_dev": 106,
+    "L1_test": 125,
+    "L2_train": 600,
+    "L2_dev": 123,
+    "L2_test": 150,
+    "L3_train": 661,
+    "L3_dev": 146,
+    "L3_test": 148,
+    "L4_train": 255,
+    "L4_dev": 52,
+    "L4_test": 57
+  },
+  "source_filter_counts": {
+    "included_qwen": 2943,
+    "excluded_same_task_level_duplicate": 977,
+    "included_handwritten": 7,
+    "excluded_duplicate_target_cap": 58,
+    "excluded_source_fallback": 73,
+    "excluded_invalid_by_current_validator": 2
+  },
+  "science_exact_abstract_count": 150,
+  "science_abstract_near_duplicate_threshold": 0.95,
+  "coding_similarity_clustering": true,
+  "coding_similarity_jaccard_threshold": 0.5,
+  "duplicate_target_cap_per_domain_level": 2,
+  "duplicate_target_normalization": "lowercase alphanumeric token sequence",
+  "same_task_level_cross_operation_duplicates_removed": true,
+  "target_diversity": {
+    "unique_targets_by_domain_level": {
+      "coding_L1": 294,
+      "coding_L2": 395,
+      "coding_L3": 429,
+      "coding_L4": 166,
+      "science_L1": 434,
+      "science_L2": 476,
+      "science_L3": 524,
+      "science_L4": 192
+    },
+    "note": "Unique retained targets after validation, target-cap, and operation-duplicate filters."
+  },
+  "source_file_sha256": {
+    "tasks": "df967e1418631c4f5f8d2279a3b551fa23732058d37c3abd7b95d49bc04ff339",
+    "solutions": "a22c5daea95185f0fa360bd510e270014c32863dde5571bbb76e717fc13eecff",
+    "hints": "17b9943e58e6514e2f91141c91c0cd59d5517b95cc22fad4ffbe8825886b2d6c"
+  },
+  "filtering": "Retain only Qwen or handwritten base-task hints that pass the current rule-based compliance and leakage validator. Exclude fallback outputs. This is an automatic filter, not a human correctness judgment.",
+  "target_limitation": "Qwen targets are self-distillation pseudo-labels from the base model; improvements in the same validator do not establish pedagogical or factual improvement."
+}

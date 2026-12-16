@@ -1,0 +1,1390 @@
+example_id,task_id,group_id,domain,op,level,paired_case,base_failure_categories,lora_failure_categories,base_output,lora_output,reviewer_explanation
+63b7c26d45888814d6bb,code_007,4ecd014bd578,coding,execute,1,both_pass,,,What is the purpose of rounding in this context?,What is the purpose of rounding in this context?,
+35e949481aa121258d5d,code_007,4ecd014bd578,coding,execute,2,base_fails_lora_passes,too_short,,Concept: Use rounding strategy.,Use the concept of rounding to the nearest multiple of a specific number.,
+8d3b2f4a47768d0ff160,code_007,4ecd014bd578,coding,execute,3,both_pass,,,"1. **Identify the target number** to round.  
+2. **Determine the rounding unit** (e.g., 10).  
+3. **Calculate the nearest multiple** of the unit by subtracting or adding the unit from the target number.","1. Define the target number and the rounding value.  
+2. Use a loop to repeatedly subtract the rounding value from the number until it reaches the nearest multiple.  
+3. Return the rounded number.",
+a12aa2a99a69a18c9d17,code_007,4ecd014bd578,coding,execute,4,both_pass,,,"```python
+def round_num(n, m):
+    a = (n // m) * m
+    b = a + m
+    return (b if n - a > b - n else a)
+```","```python
+def round_num(n, m):
+    a = (n // m) * m
+    b = a + m
+    return (b if n - a > b - n else a)
+```",
+161fd5638fa4994356f7,code_007,4ecd014bd578,coding,understand_plan,1,both_pass,,,What is the purpose of rounding in this task?,What is the purpose of rounding in this task?,
+ed53ba47c73567b7c80e,code_007,4ecd014bd578,coding,understand_plan,2,base_fails_lora_passes,generic_hint,,"Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences.",Round the number to the nearest multiple of a specific number.,
+74221cbf930358a72d08,code_023,7c69ca668e42,coding,execute,1,both_pass,,,What is the relationship between the side length and the perimeter of a square?,What is the relationship between the side length of a square and its perimeter?,
+93bfd60991d4f3754930,code_023,7c69ca668e42,coding,execute,2,both_pass,,,"A square's perimeter is 4 times its side length. For a square with side 10, the perimeter is 40.",Use the formula for the perimeter of a square: 4 × side length.,
+7c324e53b2837d632cce,code_023,7c69ca668e42,coding,execute,3,both_pass,,,"1. Define a function to calculate the perimeter of a square.  
+2. Use the formula $ \text{perimeter} = 4 \times \text{side} $.  
+3. Apply the formula to the given side length of 10.","1. Define a function to calculate the perimeter of a square.  
+2. Use the formula for the perimeter of a square, which is 4 times the side length.  
+3. Call the function with the side length of 10 to compute the perimeter.",
+f12bd5e26f4001826c2f,code_023,7c69ca668e42,coding,execute,4,both_pass,,,"```python
+def square_perimeter(a):
+  perimeter = 4 * a
+  return perimeter
+```","```python
+def square_perimeter(a):
+  perimeter = 4 * a
+  return perimeter
+```",
+68c801036480a5487a9e,code_023,7c69ca668e42,coding,understand_plan,2,both_pass,,,A square's perimeter is 4 times its side length. The student should calculate 4 * 10 = 40.,Use the formula for the perimeter of a square: 4 × side length.,
+080e38f8966e37392fb9,code_023,7c69ca668e42,coding,understand_plan,3,both_pass,,,"1. Define a function named `square_perimeter` that takes an integer parameter.  
+2. Calculate the perimeter of a square using the formula $4 \times \text{side}$.  
+3. Return the calculated perimeter.","1. Define a function to calculate the perimeter of a square.  
+2. Use the formula for the perimeter of a square, which is 4 times the side length.  
+3. Call the function with the given side length (10) to compute the perimeter.",
+aace5fe591e7c5fae7e7,code_030,e4a132a99270,coding,execute,1,both_pass,,,What is the purpose of adding a tuple to a list in this context?,What is the purpose of adding a tuple to a list in this context?,
+9bd73170177a3286a0f1,code_030,e4a132a99270,coding,execute,2,both_pass,,,Add the tuple to the list by iterating through the list and appending the elements.,Add a tuple to a list by appending the tuple to the list.,
+f5628e5778ffaf868e58,code_030,e4a132a99270,coding,execute,3,both_pass,,,"1. Create a function to add the tuple to the list.  
+2. Add the tuple (9, 10) to the list [5, 6, 7].  
+3. Return the updated list.","1. Create a function to add the tuple to the list.  
+2. Define the list and the tuple to be added.  
+3. Use the list and tuple to perform the addition.",
+d7f772afdf2909e40d1d,code_030,e4a132a99270,coding,execute,4,both_pass,,,"```python
+def add_tuple(test_list, test_tup):
+  test_list += test_tup
+  return test_list
+```","```python
+def add_tuple(test_list, test_tup):
+  test_list += test_tup
+  return test_list
+```",
+636b8853afa30431d231,code_030,e4a132a99270,coding,understand_plan,1,both_pass,,,What is the purpose of adding a tuple to a list in this context?,What is the purpose of adding a tuple to a list in this context?,
+71a535cfd00f4b2da40c,code_030,e4a132a99270,coding,understand_plan,2,both_pass,,,Add the tuple to the list by iterating through the list and appending the elements.,Add the tuple to the list. Use the list's append method.,
+771052c98596ff6852d6,code_030,e4a132a99270,coding,understand_plan,3,both_pass,,,"1. Iterate through the list and tuple to add elements.  
+2. Use list comprehension to create a new list with the elements.  
+3. Return the new list.","1. Iterate through the list and tuple to add elements.  
+2. Use list comprehension to create a new list with the elements.  
+3. Return the new list.",
+abe98b880366b4ac3c06,code_033,f717840b0e13,coding,execute,1,both_pass,,,What is the purpose of removing duplicate numbers from the lists?,What is the purpose of removing duplicate numbers from the list?,
+ec9500de14e6ccd2588f,code_033,f717840b0e13,coding,execute,2,both_pass,,,Use a set to remove duplicates.,Use a set to remove duplicates.,
+a6e3eb754502b32378ff,code_033,f717840b0e13,coding,execute,3,both_pass,,,"1. Iterate through the list to identify duplicate numbers.  
+2. Remove the first occurrence of each duplicate.  
+3. Return the modified list.","1. Iterate through the list to identify duplicate numbers.  
+2. Remove the first occurrence of each duplicate.  
+3. Return the modified list.",
+a9adcb484e24be00af92,code_033,f717840b0e13,coding,execute,4,both_pass,,,"```python
+def two_unique_nums(nums):
+  return [i for i in nums if nums.count(i) == 1]
+```","```python
+def two_unique_nums(nums):
+  return [i for i in nums if nums.count(i) == 1]
+```",
+a7bb6e07a5218fa9a083,code_033,f717840b0e13,coding,explain,1,both_pass,,,What is the purpose of removing duplicate numbers in the given lists?,What is the purpose of removing duplicate numbers in the given lists?,
+1c0906518b030c134f6b,code_033,f717840b0e13,coding,explain,2,both_pass,,,Use a set to remove duplicates.,Concept: Use a set to remove duplicates.,
+1a067189e1fbf0043e9a,code_033,f717840b0e13,coding,explain,3,both_pass,,,"1. Iterate through the list to identify duplicate numbers.  
+2. Remove the first occurrence of each duplicate.  
+3. Return the modified list.","1. Iterate through each list and remove duplicates.  
+2. Check for duplicates in the list.  
+3. Return the list after removing the two duplicates.",
+152e185c1d5719c8849a,code_033,f717840b0e13,coding,understand_plan,3,both_pass,,,"1. Iterate through the list to identify duplicate numbers.  
+2. Remove the first occurrence of each duplicate.  
+3. Return the modified list.","1. Iterate through the list to identify duplicate numbers.  
+2. Remove the first occurrence of each duplicate.  
+3. Return the modified list.",
+a436e3b1548f7c7eb438,code_035,2820abab3d93,coding,execute,2,both_pass,,,"Use the formula for the perimeter of a rectangle, which is 2*(length + width).",Use the formula for the perimeter of a rectangle: 2*(length + width).,
+05473c3d6e572ae22ca1,code_035,2820abab3d93,coding,execute,3,both_pass,,,"1. Define the function to calculate the perimeter of a rectangle.  
+2. Use the formula $ \text{Perimeter} = 2 \times (\text{length} + \text{width}) $.  
+3. Call the function with the given dimensions to compute the result.","1. Define the function to calculate the perimeter of a rectangle.  
+2. Use the formula $ \text{perimeter} = 2 \times (\text{length} + \text{width}) $.  
+3. Call the function with the given dimensions $10$ and $20$ to compute the result.",
+87702ffe18509d45f346,code_035,2820abab3d93,coding,execute,4,both_pass,,,"```python
+def rectangle_perimeter(l, b):
+    perimeter = 2 * (l + b)
+    return perimeter
+```","```python
+def rectangle_perimeter(l, b):
+    perimeter = 2 * (l + b)
+    return perimeter
+```",
+90565a5f95428f210676,code_035,2820abab3d93,coding,understand_plan,1,both_pass,,,What is the role of the 'rectangle_perimeter' function in the task?,What is the role of the 'perimeter' in a rectangle?,
+ec13de566903197990b1,code_035,2820abab3d93,coding,understand_plan,2,both_pass,,,The perimeter of a rectangle is calculated by adding twice the length and width.,"Use the formula for the perimeter of a rectangle, which is 2*(length + width).",
+3f21de38e5e64bfcffd3,code_035,2820abab3d93,coding,understand_plan,3,both_pass,,,"1. Define the function to calculate the perimeter of a rectangle.  
+2. Use the formula $ \text{Perimeter} = 2 \times (\text{length} + \text{width}) $.  
+3. Test the function with the given values $ \text{length} = 10 $, $ \text{width} = 20 $.","1. Define the function to calculate the perimeter of a rectangle.  
+2. Use the formula $ \text{perimeter} = 2 \times (\text{length} + \text{width}) $.  
+3. Call the function with the given dimensions (10 and 20) to compute the result.",
+7b6f9f4a90444e80bd6c,code_037,4e7afe7b5eda,coding,execute,2,both_pass,,,Use map and lambda to apply division to each element in the lists.,Use a lambda function to divide each element of the list by the corresponding element in the second list.,
+7badbc473209e347bb7d,code_037,4e7afe7b5eda,coding,execute,3,both_pass,,,"1. Use `map()` with a lambda function to divide each element of the second list by the first list.  
+2. Apply the lambda function to each pair of elements.  
+3. Return the resulting list.","1. Use the `map` function to apply a lambda that divides each element of the first list by the corresponding element of the second list.  
+2. Convert the resulting list of floats to a list of strings for the output.  
+3. Ensure the division is done using floating-point arithmetic.",
+227549a9c2c8c686c241,code_037,4e7afe7b5eda,coding,execute,4,both_pass,,,"```python
+def div_list(nums1, nums2):
+  result = map(lambda x, y: x / y, nums1, nums2)
+  return list(result)
+```","```python
+def div_list(nums1, nums2):
+  result = map(lambda x, y: x / y, nums1, nums2)
+  return list(result)
+```",
+214d94c2d36bff6d46f3,code_037,4e7afe7b5eda,coding,understand_plan,1,both_pass,,,What is the purpose of using map and lambda in this task?,What is the purpose of using a lambda function in this task?,
+feff6fda80fc8254e268,code_037,4e7afe7b5eda,coding,understand_plan,2,both_pass,,,Use map and lambda to divide elements of the lists.,Use a lambda function to divide each element of the list by the corresponding element in the second list.,
+2c69b5121b01340b941f,code_037,4e7afe7b5eda,coding,understand_plan,3,both_pass,,,"1. Use `map()` with a lambda function to divide each element of the second list by the first list.  
+2. Apply `list()` to convert the result to a list.  
+3. Ensure the division is done as a float.","1. Use `map` with a lambda function to divide each element of the second list by the first list.  
+2. Apply the division to each element in the first list.  
+3. Return the resulting list as the output.",
+f9dbbd6b2979ea5ebccf,code_045,d966dd347d5f,coding,debug_verify,1,both_pass,,,What is the purpose of the 'n' parameter in the function?,What is the purpose of the 'n' parameter in the function?,
+0683996054456353794b,code_045,d966dd347d5f,coding,debug_verify,2,both_pass,,,Use a loop to iterate through the list and collect every third element.,"Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences. The task requires splitting a list every nth element, which is a common technique in list manipulation.",
+bb8872acb4a06371fa25,code_045,d966dd347d5f,coding,debug_verify,3,both_pass,,,"1. Iterate through the list and select every third element.  
+2. Group the selected elements into sublists.  
+3. Return the resulting sublists.","1. Iterate through the list and select every third element.  
+2. Group the elements into sublists based on their position.  
+3. Return the resulting list of sublists.",
+e4d001bc60d42b8672bc,code_045,d966dd347d5f,coding,debug_verify,4,both_pass,,,"```python
+def list_split(S, step):
+    return [S[i::step] for i in range(step)]
+```","```python
+def list_split(S, step):
+    return [S[i::step] for i in range(step)]
+```",
+bc254875cc0fc75fe146,code_045,d966dd347d5f,coding,execute,1,both_pass,,,What is the purpose of the 'n' parameter in the function?,What is the purpose of splitting the list by every third element?,
+310afc4f102ac15fa9e8,code_045,d966dd347d5f,coding,execute,2,both_pass,,,Use a loop to iterate through the list and collect every third element.,Use a loop to iterate through the list and collect elements at every third position.,
+81ab96b3c72b223d7131,code_045,d966dd347d5f,coding,execute,3,both_pass,,,"1. Iterate through the list and select every third element.  
+2. Group the selected elements into sublists.  
+3. Return the resulting sublists.","1. Iterate through the list and select every third element.  
+2. Group the elements into sublists based on their position.  
+3. Return the resulting list of sublists.",
+8a68a4c26869bf8df3a9,code_045,d966dd347d5f,coding,explain,1,both_pass,,,What is the purpose of the 'n' parameter in the function?,What is the purpose of splitting the list?,
+aef1862d12026732c065,code_045,d966dd347d5f,coding,explain,2,both_pass,,,Use a loop to iterate through the list and collect every third element.,Use a loop to iterate through the list and collect every third element.,
+e1f59b82ade51180a668,code_045,d966dd347d5f,coding,explain,3,both_pass,,,"1. Iterate through the list and select every third element.  
+2. Group the selected elements into sublists.  
+3. Return the resulting sublists as a list of lists.","1. Iterate through the list and select every third element.  
+2. Group the elements into sublists based on their position.  
+3. Return the resulting list of sublists.",
+186f5496914c9e72e251,code_045,d966dd347d5f,coding,understand_plan,3,both_pass,,,"1. Iterate through the list and select every third element.  
+2. Group the selected elements into sublists.  
+3. Return the resulting sublists.","1. Iterate through the list and select every third element.  
+2. Group the elements into sublists based on their position.  
+3. Return the resulting list of sublists.",
+56770f10a92c080fbbe6,code_068,6986cf3f8d66,coding,debug_verify,1,both_pass,,,What is the role of the 'n' parameter in the function?,What is the role of the 'n' parameter in the function?,
+cac3bd0e96a300c33124,code_068,6986cf3f8d66,coding,debug_verify,2,both_pass,,,The sum of the fourth powers of the first n odd natural numbers can be calculated using the formula $ \sum_{k=1}^{n} (2k-1)^4 $.,The sum of the fourth powers of the first n odd natural numbers can be calculated using the formula $ \sum_{k=1}^{n} (2k-1)^4 $. This involves iterating through the first n odd numbers and summing their fourth powers.,
+58a933f10f0e8a3c7ba0,code_068,6986cf3f8d66,coding,debug_verify,3,both_pass,,,"1. Define a function to calculate the sum of the fourth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fourth power of each and sum them.","1. Define a function to calculate the sum of fourth powers of odd natural numbers.  
+2. Iterate through the first n odd numbers and compute their fourth powers.  
+3. Sum the results and return the total.",
+200711dcdf15356bc46e,code_068,6986cf3f8d66,coding,debug_verify,4,both_pass,,,"```python
+def odd_Num_Sum(n):
+    j = 0
+    sm = 0
+    for i in range(1, n + 1):
+        j = (2 * i - 1)
+        sm = sm + (j ** 4)
+    return sm
+```","```python
+def odd_Num_Sum(n):
+    j = 0
+    sm = 0
+    for i in range(1, n + 1):
+        j = (2 * i - 1)
+        sm = sm + (j ** 4)
+    return sm
+```",
+0ef6d01a5e658fdd928d,code_068,6986cf3f8d66,coding,execute,3,both_pass,,,"1. Define a function to calculate the sum of the fourth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (e.g., 1, 3, 5, ...).  
+3. Compute the fourth power of each and sum them.","1. Define a function to calculate the sum of fourth powers of odd natural numbers.  
+2. Iterate through the first n odd numbers and compute their fourth powers.  
+3. Sum the results and return the total.",
+1b97d1375a99e3955016,code_068,6986cf3f8d66,coding,understand_plan,2,both_pass,,,Use the formula for the sum of the fourth powers of the first n odd numbers.,"The task involves summing the fourth powers of the first n odd natural numbers. A relevant concept is the sum of powers, which can be approached using a loop or mathematical formula.",
+0541ba08b8e918c7d9db,code_068,6986cf3f8d66,coding,understand_plan,3,both_pass,,,"1. Define a function to calculate the sum of the fourth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (e.g., 1, 3, 5, ...).  
+3. Compute the fourth power of each and sum them.","1. Define a function to calculate the sum of fourth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fourth power of each number and sum them.",
+2da4c360d67f3062686b,code_069,ef25aa121a2a,coding,execute,1,both_pass,,,What is the minimum length of the sublist in the given list?,What is the minimum length of the sublist in the given list?,
+a6da71afed1c14d831d9,code_069,ef25aa121a2a,coding,execute,2,both_pass,,,Use the minimum length concept to identify the sublist.,Use the minimum length approach to find the sublist.,
+7de6ceceafdc5b0a7dfb,code_069,ef25aa121a2a,coding,execute,3,both_pass,,,"1. **Check the input list for the sublist with the minimum length.**  
+2. **Iterate through the list to find the sublist with the smallest length.**  
+3. **Return the sublist with the minimum length.**","1. **Check the input list** to identify the sublist with the minimum length.  
+2. **Iterate through the list** to find the sublist with the smallest length.  
+3. **Return the sublist** with the minimum length.",
+4d7dce42c69be9c897ba,code_069,ef25aa121a2a,coding,execute,4,both_pass,,,"```python
+def Find_Min(lst):
+    minList = min((x) for x in lst)
+    return minList
+```","```python
+def Find_Min(lst):
+    minList = min((x) for x in lst)
+    return minList
+```",
+ff6c617235aacf9f4f38,code_069,ef25aa121a2a,coding,explain,1,both_pass,,,What is the minimum length of the sublist in the given list?,What is the minimum length of the sublist in the given list?,
+98773c8b89571d8d0e82,code_069,ef25aa121a2a,coding,explain,2,base_fails_lora_passes,too_short,,Use the minimum length concept.,"The task requires finding the sublist with the minimum length. This is a classic problem of identifying the shortest sublist, which can be solved using a simple loop or list comprehension.",
+00c403e19c063b99b542,code_069,ef25aa121a2a,coding,explain,3,both_pass,,,"1. **Check the input list** to identify the sublist with the minimum length.  
+2. **Iterate through the list** to find the sublist with the smallest length.  
+3. **Return the sublist** with the minimum length.","1. **Check the input list** to identify the sublist with the minimum length.  
+2. **Iterate through the list** to find the sublist with the smallest length.  
+3. **Return the sublist** with the minimum length.",
+47def2de03357d907d6d,code_069,ef25aa121a2a,coding,understand_plan,1,both_pass,,,What is the minimum length of the sublist in the given list?,What is the minimum length of the sublist in the given list?,
+69b8600929a73852c9a8,code_069,ef25aa121a2a,coding,understand_plan,2,both_pass,,,Use the concept of minimum length.,Use the concept of minimum length sublist.,
+01e6f6df995ef9ac4350,code_069,ef25aa121a2a,coding,understand_plan,3,both_pass,,,"1. **Check the input list** to find the sublist with the minimum length.  
+2. **Iterate through the list** to identify the sublist with the smallest length.  
+3. **Return the sublist** with the minimum length.","1. **Check the input list** to identify the sublist with the minimum length.  
+2. **Iterate through the list** to find the sublist with the smallest length.  
+3. **Return the sublist** with the minimum length.",
+272e3bc4000a3428f39a,code_080,cfb7f24a03d2,coding,debug_verify,1,both_pass,,,What is the purpose of the 'toggle_middle_bits' function?,What is the purpose of the toggle_middle_bits function?,
+0c5bae85f022fb60743c,code_080,cfb7f24a03d2,coding,debug_verify,2,both_pass,,,"The task involves toggling bits in a number, which relates to bit manipulation. The middle bits can be toggled using XOR with a mask.",The task involves toggling bits at positions 2 and 3 of a number. This is a bitwise operation where the bits at positions 2 and 3 are flipped.,
+f8cef04aca23196ca8b8,code_080,cfb7f24a03d2,coding,debug_verify,3,both_pass,,,"1. **Extract the middle bits** of the number.  
+2. **Flip the bits** of the middle bits.  
+3. **Return the result**.","1. **Extract the middle bits** of the number.  
+2. **Toggle the bits** at positions 1 and 2 (excluding the first and last).  
+3. **Return the result**.",
+38132f3301e0864b3a5f,code_080,cfb7f24a03d2,coding,debug_verify,4,both_pass,,,"```python
+def toggle_middle_bits(n):
+    n |= n >> 1
+    n |= n >> 2
+    n |= n >> 4
+    n |= n >> 8
+    n |= n >> 16
+    return (n >> 1) ^ 1
+```","```python
+def toggle_middle_bits(n):
+    n |= n >> 1
+    n |= n >> 2
+    n |= n >> 4
+    n |= n >> 8
+    n |= n >> 16
+    return (n >> 1) ^ 1
+```",
+16955398892317956e6c,code_080,cfb7f24a03d2,coding,execute,1,both_pass,,,What is the role of the first and last bits in toggling the middle bits?,What is the role of the first and last bits in toggling the middle bits?,
+d1a494acf07c7ccd209a,code_080,cfb7f24a03d2,coding,execute,2,both_pass,,,Use bit manipulation to toggle bits except the first and last.,Use a bitwise operation to toggle bits except the first and last.,
+11ceff4aaf75cb524470,code_080,cfb7f24a03d2,coding,execute,3,both_pass,,,"1. **Extract the middle bits** of the number.  
+2. **Toggle the bits** at positions 1 and 9 (excluding the first and last bits).  
+3. **Return the result**.","1. **Extract the middle bits** of the number.  
+2. **Toggle the bits** at positions 1 and 8 (assuming 0-based indexing).  
+3. **Return the result**.",
+4a977808ca4c1eeab40e,code_080,cfb7f24a03d2,coding,execute,4,both_pass,,,"```python
+def toggle_middle_bits(n):
+    if n == 1:
+        return 1
+    return (n >> 1) ^ 1
+```","```python
+def toggle_middle_bits(n):
+    if n == 1:
+        return 1
+    return (n >> 1) ^ 1
+```",
+1ac4fa0aa1412471b262,code_080,cfb7f24a03d2,coding,explain,1,both_pass,,,What is the role of the first and last bits in toggling the middle bits?,What is the role of the first and last bits in toggling the middle bits?,
+0b909632440db92de35e,code_080,cfb7f24a03d2,coding,explain,2,both_pass,,,"The task involves toggling bits in a number, so the concept is toggling bits. The student's reasoning should focus on how to flip the middle bits.",The task involves toggling bits at positions 2 and 3 of a number. This is a bitwise operation where the bits at positions 2 and 3 are flipped.,
+cc6bb427e22e08460438,code_080,cfb7f24a03d2,coding,understand_plan,1,both_pass,,,What is the role of the first and last bits in toggling the middle bits?,What is the role of the first and last bits in toggling the middle bits?,
+517cb58a5785bdd6bc95,code_080,cfb7f24a03d2,coding,understand_plan,2,both_pass,,,Use bit manipulation to toggle bits except the first and last.,Use a bitwise operation to toggle bits except the first and last.,
+bdada26b5220474edc6d,code_080,cfb7f24a03d2,coding,understand_plan,3,both_pass,,,"1. **Extract the middle bits** of the number.  
+2. **Flip the bits** of the middle part.  
+3. **Combine the flipped bits** with the first and last bits.","1. **Extract the middle bits** of the number.  
+2. **Toggle the bits** at positions 1 and 2 (excluding the first and last).  
+3. **Return the result**.",
+aa571489f9455c2bab84,code_080,cfb7f24a03d2,coding,understand_plan,4,both_pass,,,"```python
+def toggle_middle_bits(n):
+    if n == 1:
+        return 1
+    return n ^ set_middle_bits(n)
+```","```python
+def toggle_middle_bits(n):
+    if n == 1:
+        return 1
+    return n ^ set_middle_bits(n)
+```",
+a81794d9f6fb3d2e55be,code_091,ff82d66409f7,coding,debug_verify,1,both_pass,,,What is the role of the 'odd' condition in the function?,What is the role of the 'odd' condition in the function?,
+057cbe7dde794a9094a7,code_091,ff82d66409f7,coding,debug_verify,2,both_pass,,,"The task requires finding the average of odd numbers, which involves summing and dividing by the count. This is a mathematical operation grounded in arithmetic and counting concepts.","The task requires finding the average of odd numbers. The relevant concept is ""average"" and ""sum"".",
+7e8be89237405acbbeb3,code_091,ff82d66409f7,coding,debug_verify,3,both_pass,,,"1. Define a function to calculate the average of odd numbers.  
+2. Iterate through odd numbers from 1 to the given number.  
+3. Sum the odd numbers and divide by the count to find the average.","1. Define a function to calculate the average of odd numbers.  
+2. Iterate through odd numbers until the given number is reached.  
+3. Sum the odd numbers and divide by their count to find the average.",
+c4a37fbba71ec78c7c5f,code_091,ff82d66409f7,coding,debug_verify,4,both_pass,,,"```python
+def average_Odd(n):
+    if (n % 2 == 0):
+        return (""Invalid Input"")
+    sm = 0
+    count = 0
+    while n >= 1:
+        count += 1
+        sm += n
+        n -= 2
+    return sm // count
+```","```python
+def average_Odd(n):
+    if (n % 2 == 0):
+        return (""Invalid Input"")
+    sm = 0
+    count = 0
+    while n >= 1:
+        count += 1
+        sm += n
+        n -= 2
+    return sm // count
+```",
+0f754092b9f3451916f8,code_091,ff82d66409f7,coding,execute,2,both_pass,,,Use the concept of average to find the sum of odd numbers and divide by the count.,"The task requires finding the average of odd numbers. A relevant concept is ""average"" which is the sum divided by the count. The student should identify that the average is calculated by summing the odd numbers and dividing by their count.",
+d1ba3c00ac36cd571546,code_091,ff82d66409f7,coding,explain,2,both_pass,,,"The task involves finding the average of odd numbers, which relates to the concept of arithmetic mean.","The task requires finding the average of odd numbers. A relevant concept is ""average"" which is the sum divided by the count. The student's reasoning should focus on this concept.",
+5aa5ebce747adb6f6ed6,code_091,ff82d66409f7,coding,explain,3,both_pass,,,"1. **Initialize a variable to store the sum of odd numbers.**  
+2. **Iterate through odd numbers from 1 to the given number.**  
+3. **Add each odd number to the sum.**  
+4. **Calculate the average by dividing the sum by the count of odd numbers.**","1. **Initialize a variable to hold the sum of odd numbers.**  
+2. **Iterate through odd numbers from 1 to the given number.**  
+3. **Add each odd number to the sum.**  
+4. **Calculate the average by dividing the sum by the count of odd numbers.**",
+b01037981313bc88dc4a,code_091,ff82d66409f7,coding,understand_plan,2,both_pass,,,Use the concept of average to find the sum of odd numbers and divide by the count.,Use the concept of average to find the sum of odd numbers and divide by the count.,
+7962e8ac1d0b4c975742,code_091,ff82d66409f7,coding,understand_plan,3,both_pass,,,"1. **Initialize a variable to store the sum of odd numbers.**  
+2. **Iterate through odd numbers from 1 to the given number.**  
+3. **Add each odd number to the sum.**  
+4. **Calculate the average by dividing the sum by the count of odd numbers.**","1. **Initialize a list to store odd numbers**.  
+2. **Iterate through numbers from 1 to the given odd number**.  
+3. **Check if each number is odd** and add it to the list.  
+4. **Calculate the average** of the list.",
+d2a0b71d6f98e0624303,code_093,ee3c6eee286d,coding,debug_verify,1,both_pass,,,"What is the result of multiplying all items in the list [1, -2, 3] when using Python?","What is the result of multiplying all items in the list [1, -2, 3]?",
+426926d8681abfdb272d,code_093,ee3c6eee286d,coding,debug_verify,2,both_pass,,,Use the `product` function from the `itertools` module to multiply all items in the list.,The concept is multiplying all elements in a list.,
+e4546429b13429826c66,code_093,ee3c6eee286d,coding,debug_verify,3,both_pass,,,"1. Define a function to multiply all items in a list.  
+2. Test the function with the provided list.  
+3. Ensure the result matches the expected value of -6.","1. Define a function to multiply all items in a list.  
+2. Multiply the elements of the list.  
+3. Return the result.",
+4ee84f97fc02f5704b96,code_093,ee3c6eee286d,coding,debug_verify,4,both_pass,,,"```python
+def multiply_list(items):
+    tot = 1
+    for x in items:
+        tot *= x
+    return tot
+```","```python
+def multiply_list(items):
+    tot = 1
+    for x in items:
+        tot *= x
+    return tot
+```",
+c33f39c7955f97edee6c,code_093,ee3c6eee286d,coding,understand_plan,1,both_pass,,,What is the role of the list in this operation?,What is the role of the list in this operation?,
+aca667553dd2a46c9071,code_093,ee3c6eee286d,coding,understand_plan,2,both_pass,,,Use the `product` function from the `itertools` module to multiply all items in the list.,Use the `reduce` function from the `functools` module to multiply all items in the list.,
+39353b16aa091fbb56fd,code_093,ee3c6eee286d,coding,understand_plan,3,both_pass,,,"1. Define a function to multiply all items in a list.  
+2. Use the `*` operator to multiply the list.  
+3. Return the result.","1. Define a function to multiply all items in a list.  
+2. Multiply the elements of the list.  
+3. Return the result.",
+d70a9c2792b98e7be3fb,code_096,a5899dbccba9,coding,debug_verify,1,both_pass,,,What is the cube of the first even number?,What is the cube of the first even natural number?,
+001596696e146608318c,code_096,a5899dbccba9,coding,debug_verify,2,both_pass,,,"The cube sum of first n even natural numbers can be calculated by summing (i^3) for i in 2, 4, ..., 2n.",The cube sum of first n even natural numbers can be found by summing (i^3) for i from 2 to n.,
+bcf483fb43aab71a7585,code_096,a5899dbccba9,coding,debug_verify,3,both_pass,,,"1. Write a function to calculate the cube of each even number up to n.  
+2. Sum the cubes of the first n even natural numbers.  
+3. Return the sum.","1. Define a function to calculate the cube of numbers.  
+2. Iterate through the first n even natural numbers.  
+3. Sum their cubes and return the result.",
+9bbbd6e87ec9a47a0a25,code_096,a5899dbccba9,coding,debug_verify,4,both_pass,,,"```python
+def cube_Sum(n):
+    sum = 0
+    for i in range(1, n + 1):
+        sum += (2 * i) ** 3
+    return sum
+```","```python
+def cube_Sum(n):
+    sum = 0
+    for i in range(1, n + 1):
+        sum += (2 * i) ** 3
+    return sum
+```",
+575f8d70044f1a3d9cca,code_096,a5899dbccba9,coding,execute,1,both_pass,,,What is the cube of the sum of the first n even natural numbers?,What is the cube of the sum of the first n even natural numbers?,
+6b5e8478ced7b707cbfc,code_096,a5899dbccba9,coding,execute,2,base_fails_lora_passes,too_long,,"Use the formula for the sum of cubes of first n natural numbers. The cube sum of first n even natural numbers is $ (n(n+1)/2)^2 $. For n=2, this gives $ (2*3/2)^2 = 3^2 = 9 $, but since we are summing even numbers, the formula should be adjusted. The correct formula for the cube sum of first n even numbers is $ (n","Cube sum of first n even natural numbers is the sum of cubes of the first n even numbers. For example, cube sum of 2 is 2³ + 4³ = 8 + 64 = 72.",
+29b3198c7136e91c8689,code_096,a5899dbccba9,coding,execute,3,both_pass,,,"1. Write a function to calculate the cube of each even number up to n.  
+2. Sum the cubes of the first n even natural numbers.  
+3. Return the sum.","1. Define a function to calculate the cube of numbers.  
+2. Iterate through the first n even natural numbers.  
+3. Compute the cube of each number and sum them.",
+f5f23b5f6cec89a1f538,code_096,a5899dbccba9,coding,understand_plan,2,both_pass,,,Cube sum is a mathematical operation that can be computed using a loop or formula.,Cube sum of first n even natural numbers. Concept: Sum of cubes.,
+3d09d0ab7428688bd4ea,code_107,6986cf3f8d66,coding,debug_verify,1,both_pass,,,What is the role of the 'n' parameter in the function?,What is the role of the 'n' parameter in the function?,
+553e8f3a20b4b139caf2,code_107,6986cf3f8d66,coding,debug_verify,2,both_pass,,,The sum of the fifth powers of the first n odd natural numbers can be calculated using the formula $ \sum_{k=1}^{n} (2k-1)^5 $.,The sum of fifth powers of the first n odd natural numbers can be calculated using the formula $ \sum_{k=1}^{n} (2k-1)^5 $. This involves iterating through the first n odd numbers and summing their fifth powers.,
+ef6bd12f7882cf4fa3c0,code_107,6986cf3f8d66,coding,debug_verify,3,both_pass,,,"1. Define a function to calculate the sum of fifth powers of the first n odd natural numbers.  
+2. Use a loop to iterate from 1 to n, calculating (2*i + 1)**5.  
+3. Accumulate the sum and return it.","1. Define a function to calculate the sum of fifth powers of odd natural numbers.  
+2. Iterate through the first n odd numbers and compute their fifth powers.  
+3. Sum the results and return the total.",
+5ab030d8b5cd3d07e3a2,code_107,6986cf3f8d66,coding,debug_verify,4,both_pass,,,"```python
+def odd_Num_Sum(n):
+    j = 0
+    sm = 0
+    for i in range(1, n + 1):
+        j = (2 * i - 1)
+        sm = sm + (j ** 5)
+    return sm
+```","```python
+def odd_Num_Sum(n):
+    j = 0
+    sm = 0
+    for i in range(1, n + 1):
+        j = (2 * i - 1)
+        sm = sm + (j ** 5)
+    return sm
+```",
+4075d50cd256c9d1e7a6,code_107,6986cf3f8d66,coding,execute,2,both_pass,,,Use the formula for the sum of the fifth powers of the first n odd numbers.,The sum of fifth powers of the first n odd natural numbers can be calculated using a loop or a mathematical formula.,
+127fa3404b2daa4274e0,code_107,6986cf3f8d66,coding,execute,3,both_pass,,,"1. Define a function to calculate the sum of fifth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fifth power of each and sum them.","1. Define a function to calculate the sum of fifth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fifth power of each number and sum them.",
+2468c4af305799cf65ee,code_107,6986cf3f8d66,coding,understand_plan,2,both_pass,,,Use the formula for the sum of the fifth powers of the first n odd numbers.,"The task requires summing the fifth powers of the first n odd natural numbers. A relevant concept is the sum of powers, which can be approached using a loop or mathematical formula.",
+7025b1fb696a51eccb29,code_107,6986cf3f8d66,coding,understand_plan,3,both_pass,,,"1. Define a function to calculate the sum of fifth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fifth power of each and sum them.","1. Define a function to calculate the sum of fifth powers of the first n odd natural numbers.  
+2. Iterate through the first n odd numbers (1, 3, 5, ...).  
+3. Compute the fifth power of each number and sum them.",
+b726ecf06f9e72b19d16,code_114,64ac4e5db2b0,coding,debug_verify,1,both_pass,,,What is the relationship between the n’th smart number and the n-th number?,What is the relationship between the n’th smart number and the nth number?,
+1868985059796c7ed4d4,code_114,64ac4e5db2b0,coding,debug_verify,2,both_pass,,,"The task involves finding the nth smart number, which relates to the concept of counting or sequence generation. A relevant strategy is to use a mathematical formula or algorithm to generate the nth number in a sequence.","The task involves finding the nth smart number, which can be related to the concept of counting or sequence generation. A relevant strategy is to use a loop to generate numbers sequentially until the nth number is found.",
+9d16286d6bcef7397f18,code_114,64ac4e5db2b0,coding,debug_verify,3,both_pass,,,"1. Define a function to calculate the nth smart number.  
+2. Use a loop to generate numbers starting from 1.  
+3. Stop when the nth number is found.","1. Define a function to calculate the nth smart number.  
+2. Use a loop to generate numbers and check for the nth smart number.  
+3. Return the nth smart number when found.",
+21d8556c65e7664bb78c,code_114,64ac4e5db2b0,coding,debug_verify,4,both_pass,,,"```python
+def smartNumber(n):
+    MAX = 3000
+    primes = [0] * MAX
+    result = []
+    
+    for i in range(2, MAX):
+        if primes[i] == 0:
+            primes[i] = 1
+            j = i * 2
+            while j < MAX:
+                primes[j] -= 1
+                if (primes[j] + 3) == 0:
+                    result.append(j)
+                j += i
+    
+    result.sort()
+    return result[n - 1]
+```","```python
+def smartNumber(n):
+    MAX = 3000
+    primes = [0] * MAX
+    result = []
+    
+    for i in range(2, MAX):
+        if primes[i] == 0:
+            primes[i] = 1
+            j = i * 2
+            while j < MAX:
+                primes[j] -= 1
+                if (primes[j] + 3) == 0:
+                    result.append(j)
+                j += i
+    
+    result.sort()
+    return result[n - 1]
+```",
+5178dddbefd6cb15a13d,code_114,64ac4e5db2b0,coding,execute,1,both_pass,,,What is the relationship between the smart numbers and the n-th smart number?,What is the relationship between the smart number and the position in the sequence?,
+ff15cb7c966977ab003d,code_114,64ac4e5db2b0,coding,execute,2,both_pass,,,"The task involves finding the nth smart number, which could relate to the concept of counting or sequence generation. A relevant strategy might be to use a mathematical formula or algorithm to generate the nth number in a sequence.",Smart numbers are numbers that are not divisible by any number other than 1 and themselves. The nth smart number is the smallest number that is not divisible by any number other than 1 and itself.,
+b16fe415ae317f20f570,code_114,64ac4e5db2b0,coding,execute,3,both_pass,,,"1. Define the function to calculate the nth smart number.  
+2. Implement the logic to generate the nth smart number.  
+3. Test the function with the given condition.","1. Define the function to calculate the nth smart number.  
+2. Implement the logic to generate the nth smart number.  
+3. Test the function with the given condition.",
+556fc73d1eeedd8ba3f1,code_114,64ac4e5db2b0,coding,explain,1,both_pass,,,What is the relationship between the n-th smart number and the n-th natural number?,What is the relationship between the n’th smart number and the n-th number in the sequence?,
+ecb6166cc7f06fe56d28,code_114,64ac4e5db2b0,coding,explain,2,both_pass,,,"The task involves finding the nth smart number, which can be approached by understanding the concept of ""smart numbers"" as numbers with a specific property, such as being divisible by a certain number. A relevant concept here is ""divisibility.""","Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences. The operation involves finding the nth smart number, which could relate to counting or sequence generation.",
+db1ae62db2b535610a18,code_114,64ac4e5db2b0,coding,explain,3,both_pass,,,"1. Define the function to calculate the nth smart number.  
+2. Use a loop to generate numbers starting from 1 up to n.  
+3. Return the nth number when the loop completes.","1. Define the function to calculate the nth smart number.  
+2. Use a loop to generate numbers starting from 1 up to n.  
+3. Return the nth number when the loop completes.",
+55afc286109e1aaccb11,code_114,64ac4e5db2b0,coding,understand_plan,2,both_pass,,,"The task involves finding the nth smart number, which likely refers to a sequence or pattern. A relevant concept could be mathematical sequences or arithmetic progression. The nth term of such a sequence can be calculated using a formula.",Smart numbers are numbers that are not divisible by any number other than 1 and themselves. The nth smart number is the smallest number that is not divisible by any number other than 1 and itself.,
+7194b0491046183f6a0b,code_114,64ac4e5db2b0,coding,understand_plan,3,both_pass,,,"1. Define the function `smartNumber(n)` to return the nth smart number.  
+2. Ensure the function correctly computes the nth smart number based on the given logic.  
+3. Test the function with the provided assertion `assert smartNumber(1) == 30`.  
+4. Verify the function's correctness by checking the expected result.","1. Define the function `smartNumber(n)` that returns the nth smart number.  
+2. Determine the pattern or formula for the smart numbers.  
+3. Implement the formula to compute the nth smart number.  
+4. Test the function with the given assertion.",
+9758a0e717200263f334,code_118,dee9668e5d77,coding,execute,1,both_pass,,,What is the purpose of checking if two numbers differ at exactly one bit position?,What is the purpose of checking if two numbers differ at exactly one bit position?,
+9684f3c6ee5b9cd03ebd,code_118,dee9668e5d77,coding,execute,2,both_pass,,,Use the concept of bitwise XOR to determine if two numbers differ at exactly one bit position.,Use a bitwise XOR operation to check if the two numbers differ at exactly one bit position.,
+3d0100d348cf1d830df7,code_118,dee9668e5d77,coding,execute,3,both_pass,,,"1. Convert both numbers to binary.  
+2. Compare each bit position.  
+3. Check if there is exactly one differing bit.","1. **Check if the two numbers have the same bits** at all positions.  
+2. **Compare each bit position** of the two numbers.  
+3. **If there is exactly one bit position** where the bits differ, return `True`.",
+1bda8adf57a47df153cb,code_118,dee9668e5d77,coding,execute,4,both_pass,,,"```python
+def is_Power_Of_Two(x):
+    return x and (not(x & (x - 1)))
+
+def differ_At_One_Bit_Pos(a, b):
+    return is_Power_Of_Two(a ^ b)
+```","```python
+def is_Power_Of_Two(x):
+    return x and (not(x & (x - 1)))
+
+def differ_At_One_Bit_Pos(a, b):
+    return is_Power_Of_Two(a ^ b)
+```",
+f9868c6b0ce3c52a879d,code_118,dee9668e5d77,coding,explain,1,both_pass,,,What is the purpose of checking whether two numbers differ at one bit position?,What is the purpose of checking if two numbers differ at exactly one bit position?,
+0aaad44925cb6433d4ce,code_118,dee9668e5d77,coding,explain,2,both_pass,,,"The task is to check if two numbers differ in exactly one bit position. This is a classic bitwise operation problem, where the solution involves comparing the binary representations of the two numbers.","The task involves checking if two numbers differ in exactly one bit position. This is a classic bit manipulation problem, where the solution relies on bitwise operations to compare each bit.",
+685c12bfd61c619f1fc7,code_118,dee9668e5d77,coding,explain,3,both_pass,,,"1. **Check if the two numbers differ in exactly one bit position**.  
+2. **Compare each bit of the numbers** (bitwise XOR) to determine if there is exactly one differing bit.  
+3. **If there is exactly one differing bit**, return `True`; otherwise, return `False`.","1. **Check if the two numbers have exactly one bit position where they differ.**  
+2. **Compare each bit of the numbers and count the differing positions.**  
+3. **If the count is 1, return True; otherwise, return False.**",
+8aaa896ef869e0521d79,code_118,dee9668e5d77,coding,understand_plan,1,both_pass,,,What is the role of the 'bit position' in this task?,What is the purpose of checking if two numbers differ at exactly one bit position?,
+effe88d8b5797ee67f62,code_118,dee9668e5d77,coding,understand_plan,2,both_pass,,,Use a bitwise XOR operation to check if the two numbers differ at exactly one bit position.,Use a bitwise XOR operation to check if the two numbers differ at exactly one bit position.,
+9f1d3d27f5353f849eeb,code_118,dee9668e5d77,coding,understand_plan,3,both_pass,,,"1. Convert both numbers to binary.  
+2. Compare each bit position.  
+3. Check if there is exactly one differing bit.","1. **Check if the two numbers have exactly one bit position where they differ.**  
+2. **Compare each bit of the two numbers.**  
+3. **If only one bit differs, return True; otherwise, return False.**",
+34fc289a826e07dcaff8,code_118,dee9668e5d77,coding,understand_plan,4,both_pass,,,"```python
+def differ_At_One_Bit_Pos(a, b):
+    return is_Power_Of_Two(a ^ b)
+```","```python
+def is_Power_Of_Two(x):
+    return x and (not(x & (x - 1)))
+
+def differ_At_One_Bit_Pos(a, b):
+    return is_Power_Of_Two(a ^ b)
+```",
+8353aca36fe4ad8b59c9,code_123,99af24905c71,coding,debug_verify,2,both_pass,,,"The task requires multiplying consecutive numbers, which relates to the concept of factorial. A factorial of a number n is the product of all positive integers up to n. This concept can be used to solve the problem.","The task requires identifying a concept or strategy grounded in a concrete term, value, or constraint from the operation. The correct approach is to multiply consecutive numbers in the list, which relates to the concept of ""consecutive multiplication"" or ""consecutive product.""",
+423b9631c5feb779a067,code_123,99af24905c71,coding,debug_verify,3,both_pass,,,"1. Iterate through the list and multiply each number with the cumulative product so far.  
+2. Store the result in a new list.  
+3. Return the final list as the result.","1. Iterate through the list and multiply consecutive numbers.  
+2. Store the results in a new list.  
+3. Return the resulting list.",
+529bf826539d13bc51a5,code_123,99af24905c71,coding,debug_verify,4,both_pass,,,"```python
+def mul_consecutive_nums(nums):
+    result = [b*a for a, b in zip(nums[:-1], nums[1:])]
+    return result
+```","```python
+def mul_consecutive_nums(nums):
+    result = [b*a for a, b in zip(nums[:-1], nums[1:])]
+    return result
+```",
+f094a20af34a71231858,code_123,99af24905c71,coding,execute,1,both_pass,,,What is the role of the list in the function's operation?,What is the purpose of the 'consecutive numbers' in this task?,
+cc41b1654b3315346cea,code_123,99af24905c71,coding,execute,2,both_pass,,,Use the concept of multiplication of consecutive numbers to find the result.,Use the concept of factorial or product of consecutive numbers.,
+b162b552bb6a490cf5ff,code_123,99af24905c71,coding,execute,3,both_pass,,,"1. Iterate through the list and multiply each number with the result of the previous multiplication.  
+2. Store the intermediate results in a new list.  
+3. Return the final list after processing all elements.","1. Iterate through the list and multiply consecutive numbers.  
+2. Store the results in a new list.  
+3. Return the resulting list.",
+bcd580583c5e75cb9a70,code_123,99af24905c71,coding,explain,1,both_pass,,,What is the role of the 'consecutive' in the function?,What is the purpose of the 'consecutive numbers' in this task?,
+f280f24dc46ba07d2342,code_123,99af24905c71,coding,explain,2,both_pass,,,Use the concept of multiplication of consecutive numbers to build the result.,Use the concept of factorial to compute the product of consecutive numbers.,
+9c754528ad1dd6768603,code_123,99af24905c71,coding,understand_plan,1,both_pass,,,What is the role of the 'consecutive' in the task?,What is the purpose of the 'consecutive numbers' in this task?,
+ad716aba7c0c6676df86,code_123,99af24905c71,coding,understand_plan,2,both_pass,,,Use the concept of multiplication of consecutive numbers.,Use the concept of factorial or product of consecutive numbers.,
+02316450413766a5a4d4,code_123,99af24905c71,coding,understand_plan,3,both_pass,,,"1. Iterate through the list and multiply each number with the cumulative product so far.  
+2. Store the result in a new list.  
+3. Return the final list as the result.","1. Iterate through the list and multiply consecutive numbers.  
+2. Store the results in a new list.  
+3. Return the resulting list.",
+3494d3edd923eec29a10,code_124,6dbfe15f8cb6,coding,debug_verify,1,both_pass,,,"What is the largest positive number in the list [1,2,3,4,-1] when considering only positive values?","What is the largest positive number in the list [1,2,3,4,-1] when considering only positive numbers?",
+1232f93fdb596d3db5fa,code_124,6dbfe15f8cb6,coding,debug_verify,2,both_pass,,,Use a loop to iterate through the list and find the maximum positive number.,"The relevant concept is ""largest positive number"".",
+859dff6334d3ea13384a,code_124,6dbfe15f8cb6,coding,debug_verify,3,both_pass,,,"1. Iterate through the list to find the maximum positive number.  
+2. Return the value of the first positive number encountered.  
+3. Ensure the function handles edge cases like empty lists or zero.","1. Iterate through the list to find the largest positive number.  
+2. Compare each positive number to find the maximum.  
+3. Return the maximum value.",
+1c751539df81ecb7f71d,code_124,6dbfe15f8cb6,coding,debug_verify,4,both_pass,,,"```python
+def largest_pos(list1):
+    max = list1[0]
+    for x in list1:
+        if x > max:
+            max = x
+    return max
+```","```python
+def largest_pos(list1):
+    max = list1[0]
+    for x in list1:
+        if x > max:
+            max = x
+    return max
+```",
+8db971c7a375197454a6,code_124,6dbfe15f8cb6,coding,execute,2,both_pass,,,Identify the largest positive number in the list.,Use a loop to iterate through the list and find the largest positive number.,
+d65757a0a0db96560f51,code_124,6dbfe15f8cb6,coding,execute,3,both_pass,,,"1. Iterate through the list to find the maximum positive number.  
+2. Return the value of the largest positive number found.  
+3. Ensure the function handles edge cases like empty lists or zero.","1. Iterate through the list to find the largest positive number.  
+2. Compare each positive number to determine the maximum.  
+3. Return the largest positive number found.",
+57523a9299b3be533d8f,code_124,6dbfe15f8cb6,coding,explain,1,both_pass,,,"What is the largest positive number in the list [1,2,3,4,-1] when considering only positive values?",What is the purpose of the function in this context?,
+ef924bc7d69bd28d136e,code_124,6dbfe15f8cb6,coding,explain,2,both_pass,,,Use a loop to iterate through the list and find the maximum positive number.,Use a loop to iterate through the list and find the largest positive number.,
+bdfc6ac14ddb4a7c7cf0,code_124,6dbfe15f8cb6,coding,explain,3,both_pass,,,"1. Iterate through the list to find the maximum positive number.  
+2. Return the value of the first positive number encountered.  
+3. Ensure the function handles edge cases like empty lists or zero.","1. Iterate through the list to find the largest positive number.  
+2. Compare each positive number to find the maximum.  
+3. Return the largest positive number found.",
+6b625fa927d18e3e85e0,code_124,6dbfe15f8cb6,coding,understand_plan,1,both_pass,,,What is the role of the negative number in this task?,What is the purpose of the function in this task?,
+3b0665c69d6928f5c715,code_124,6dbfe15f8cb6,coding,understand_plan,2,both_pass,,,Use the concept of finding the maximum value in a list.,Use a loop to iterate through the list and find the maximum positive number.,
+2723d780c682c36843b3,code_124,6dbfe15f8cb6,coding,understand_plan,3,both_pass,,,"1. Iterate through the list to find the maximum positive number.  
+2. Return the value of the first positive number encountered.  
+3. Ensure the function handles edge cases like empty lists or zero.","1. Iterate through the list to find the largest positive number.  
+2. Compare each positive number with the current maximum.  
+3. Update the maximum if a larger number is found.",
+c0d4f01688938a25e129,code_133,01c870acdb0c,coding,debug_verify,1,both_pass,,,What is the result of dividing the sum of the numbers in the list by the length of the list?,What is the result of dividing the sum of the numbers in the list by the length of the list?,
+ca2177c6330d4397eb60,code_133,01c870acdb0c,coding,debug_verify,2,both_pass,,,"Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences. For example, ""Use the length of the list to determine the divisor.""","Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences. For example, ""Use the length of the list to divide the sum by it.""",
+9fa7b116365d2bce7d56,code_133,01c870acdb0c,coding,debug_verify,3,both_pass,,,"1. Calculate the sum of the list.  
+2. Divide the sum by the length of the list.  
+3. Return the result.","1. Calculate the sum of the list.  
+2. Divide the sum by the length of the list.  
+3. Return the result.",
+466e1ff5cb56dbe7df44,code_133,01c870acdb0c,coding,debug_verify,4,both_pass,,,"```python
+def sum_num(numbers):
+    total = 0
+    for x in numbers:
+        total += x
+    return total / len(numbers)
+```","```python
+def sum_num(numbers):
+    total = 0
+    for x in numbers:
+        total += x
+    return total / len(numbers)
+```",
+c0671065d36b8e88ae89,code_133,01c870acdb0c,coding,execute,1,both_pass,,,What is the role of the division in the calculation?,What is the role of the division in the calculation?,
+166c4949ca4f7e393c19,code_133,01c870acdb0c,coding,execute,2,both_pass,,,Use the sum of the list and divide by its length.,Use the length of the list to divide the sum by it.,
+9f43674fcd1b5c2a3686,code_133,01c870acdb0c,coding,execute,3,both_pass,,,"1. **Calculate the sum of the list** using the `sum()` function.  
+2. **Divide the sum by the length of the list**.  
+3. **Return the result**.","1. **Calculate the sum of the list**.  
+2. **Divide the sum by the length of the list**.  
+3. **Return the result**.",
+542044364a56f0ac890b,code_133,01c870acdb0c,coding,understand_plan,2,both_pass,,,Use the sum of the list and divide by its length.,"Name a relevant concept or strategy grounded in a concrete term, value, or constraint from the task, in one or two sentences. The task requires summing a list and dividing by its length, which relates to mathematical operations.",
+d8c7bc207de605108c46,code_138,46c52541ee59,coding,debug_verify,1,both_pass,,,What is the purpose of the min_of_two function?,What is the purpose of the min_of_two function?,
+097e2b1c013775a13651,code_138,46c52541ee59,coding,debug_verify,2,both_pass,,,The function should return the smaller of the two numbers.,"The relevant concept is ""minimum value"".",
+c0b23da3007b8044b061,code_138,46c52541ee59,coding,debug_verify,3,both_pass,,,"1. Write a function to find the minimum of two numbers.  
+2. Test the function with the input values 10 and 20.  
+3. Ensure the function returns 10 as expected.","1. Define a function to find the minimum of two numbers.  
+2. Test the function with the given values.  
+3. Ensure the function returns the correct result.",
+00d515c9296b9bf94745,code_138,46c52541ee59,coding,debug_verify,4,both_pass,,,"```python
+def min_of_two(x, y):
+    if x < y:
+        return x
+    return y
+```","```python
+def min_of_two(x, y):
+    if x < y:
+        return x
+    return y
+```",
+b3414b3cbe51d4d9a2b0,code_138,46c52541ee59,coding,execute,2,both_fail,too_short,too_short,Use the concept of minimum.,Use the concept of minimum.,
+80ea0eaaecfae4b4b0e8,code_138,46c52541ee59,coding,execute,3,both_pass,,,"1. Define a function to find the minimum of two numbers.  
+2. Test the function with the given values.  
+3. Ensure the function returns the correct result.","1. Define a function to find the minimum of two numbers.  
+2. Call the function with the values 10 and 20.  
+3. Return the result.",
+44d991dfa7b4892db179,code_138,46c52541ee59,coding,understand_plan,2,both_fail,too_short,too_short,Use the concept of minimum.,Use the concept of minimum.,
+f87cc34bb1bf638d0fcb,code_138,46c52541ee59,coding,understand_plan,3,both_pass,,,"1. Define a function to find the minimum of two numbers.  
+2. Test the function with the provided values.  
+3. Ensure the function returns the correct result.","1. Define a function to find the minimum of two numbers.  
+2. Test the function with the given values.  
+3. Ensure the function returns the correct result.",
+393c613a35779b38f41a,code_139,4bf60c4da6d9,coding,execute,1,both_pass,,,What is the purpose of replacing duplicate elements in the tuple?,What is the purpose of replacing duplicate elements with a custom value in the task?,
+6dfc189494bac584a478,code_139,4bf60c4da6d9,coding,execute,2,both_pass,,,Concept: Use a dictionary to map values to their first occurrence and replace duplicates with the custom value.,Use a dictionary to map each value to its first occurrence and replace duplicates with the custom value.,
+d263d73d91022b9c4c80,code_139,4bf60c4da6d9,coding,execute,3,both_pass,,,"1. **Filter out duplicate elements**: Remove tuples with duplicate values.  
+2. **Replace duplicates with a custom value**: Replace all duplicates with a specified value (e.g., 'MSP').  
+3. **Return the modified list**: Return the final list after processing.","1. **Extract the elements from the tuple**.  
+2. **Track the frequency of each element**.  
+3. **Replace elements with a custom value** if their frequency exceeds one.",
+df48df08af204edab262,code_139,4bf60c4da6d9,coding,execute,4,both_pass,,,"```python
+def remove_replica(test_tup):
+  temp = set()
+  res = tuple(ele if ele not in temp and not temp.add(ele) 
+				else 'MSP' for ele in test_tup)
+  return (res)
+```","```python
+def remove_replica(test_tup):
+  temp = set()
+  res = tuple(ele if ele not in temp and not temp.add(ele) 
+				else 'MSP' for ele in test_tup)
+  return (res)
+```",
+c753b13bc6e905b9b0b7,code_139,4bf60c4da6d9,coding,explain,2,both_pass,,,Use a frequency map to identify duplicates and replace them with a custom value.,"Use a strategy grounded in the concept of deduplication, replacing duplicates with a custom value.",
+6767cf3cbbeff7faa60b,code_139,4bf60c4da6d9,coding,explain,3,both_pass,,,"1. **Filter out duplicate elements**: Remove all elements that appear more than once.  
+2. **Replace duplicates with a custom value**: Replace each duplicate with a specified value (e.g., 'MSP').  
+3. **Return the modified list**: Return the final list after processing.","1. **Filter out duplicate elements** by converting the tuple to a set and back to a list.  
+2. **Replace duplicates with a custom value** (e.g., 'MSP') using a dictionary mapping.  
+3. **Return the modified list** after applying the replacements.",
+1e188f72930d1b948c55,code_139,4bf60c4da6d9,coding,understand_plan,2,both_pass,,,"A relevant concept is ""unique elements"" or ""distinct values"". Replace duplicates with a custom value to ensure each element is unique.","Use a strategy grounded in the concept of deduplication, replacing duplicates with a custom value.",
+506696419006f1bb7eeb,code_139,4bf60c4da6d9,coding,understand_plan,3,both_pass,,,"1. **Filter out duplicate elements**: Remove all elements that appear more than once.  
+2. **Replace duplicates with a custom value**: Replace each duplicate with a specified value (e.g., 'MSP').  
+3. **Return the modified list**: Return the final list after processing.","1. **Filter out duplicate elements**: Remove tuples with duplicate values.  
+2. **Replace duplicates with a custom value**: Replace all occurrences of duplicate elements with a specified custom value.  
+3. **Return the modified list**: Return the final list after processing.",
+ab88256de278945fa196,code_145,99304d059ec3,coding,execute,1,both_pass,,,What is the purpose of the function in the task?,What is the purpose of the function in this context?,
+fb1e3f3aac4472e8a220,code_145,99304d059ec3,coding,execute,2,both_pass,,,Use a frequency map to count occurrences of tuples with similar time values.,Use a frequency dictionary to count occurrences of tuples with similar time values.,
+2c747b8dea9a2edf6470,code_145,99304d059ec3,coding,execute,3,both_pass,,,"1. **Extract the times from each tuple** to identify the key values.  
+2. **Count the occurrences of each time** using a dictionary.  
+3. **Store the counts in the result dictionary**.","1. **Extract the times from each tuple** to identify the key values.  
+2. **Count the occurrences of each time** using a dictionary.  
+3. **Store the results in a dictionary** with the key as the tuple and the value as the count.",
+5c71355ed36e96cb9b63,code_145,99304d059ec3,coding,execute,4,both_pass,,,"```python
+from collections import Counter
+
+def check_occurences(test_list):
+    res = dict(Counter(tuple(ele) for ele in map(sorted, test_list)))
+    return res
+```","```python
+from collections import Counter
+
+def check_occurences(test_list):
+    res = dict(Counter(tuple(ele) for ele in map(sorted, test_list)))
+    return res
+```",
+1e3769850bdeb32207db,code_145,99304d059ec3,coding,explain,1,both_pass,,,What is the purpose of the function in this context?,What is the purpose of the function in this context?,
+6d809086698abcedb5b4,code_145,99304d059ec3,coding,explain,2,both_pass,,,Use a frequency map to count occurrences of tuples with similar time values.,"Use the concept of ""similar time"" to group tuples with matching time values.",
+fb722d3bc692df5eb3af,code_145,99304d059ec3,coding,explain,3,both_pass,,,"1. **Group tuples by their first element** to identify potential similarity.  
+2. **Count occurrences of each group** to determine how many times each tuple appears.  
+3. **Store the results in a dictionary** to track the frequency of each tuple.","1. **Group tuples by their first element** to identify similar times.  
+2. **Count occurrences of each group** to determine how many times each tuple appears.  
+3. **Store the counts in a dictionary** to represent the occurrences of records.",
+97218590bb3b07e08a50,code_145,99304d059ec3,coding,understand_plan,2,both_pass,,,Use a frequency map to count occurrences of each tuple.,Use a frequency dictionary to count occurrences of tuples with similar time values.,
+d4bf0e827454d9bb510f,code_145,99304d059ec3,coding,understand_plan,3,both_pass,,,"1. **Group tuples by their first element** to identify potential similarity.  
+2. **Count occurrences of each group** to determine how many times each tuple appears.  
+3. **Store the results in a dictionary** to track the frequency of each tuple pair.","1. **Count occurrences**: Count how many times each tuple appears.  
+2. **Group by tuple**: Group tuples by their first element.  
+3. **Count occurrences of each group**: Count how many times each group appears.",
+12bafb06b65c09e65c40,code_150,891de5d0b5b7,coding,execute,1,both_pass,,,What is the role of the conversion factor in converting degrees to radians?,What is the role of the conversion factor in converting degrees to radians?,
+04224f2f10330575ceaa,code_150,891de5d0b5b7,coding,execute,2,both_pass,,,"Conceptual hint: Use the conversion formula between degrees and radians, which is π/180.",Use the conversion formula: radians = degrees × π / 180.,
+0be051c9655d7caf54ac,code_150,891de5d0b5b7,coding,execute,3,both_pass,,,"1. Define a function to convert degrees to radians.  
+2. Use the formula $ \text{radians} = \text{degrees} \times \frac{\pi}{180} $.  
+3. Test the function with the provided value.","1. Define a function to convert degrees to radians.  
+2. Use the formula $ \text{radians} = \text{degrees} \times \frac{\pi}{180} $.  
+3. Test the function with the given value.",
+659b9488e801e32c9eaf,code_150,891de5d0b5b7,coding,execute,4,both_pass,,,"```python
+import math
+
+def radian_degree(degree):
+    return degree * (math.pi / 180)
+```","```python
+import math
+
+def radian_degree(degree):
+    return degree * (math.pi / 180)
+```",
+a49ac2056c0cda14c77f,code_150,891de5d0b5b7,coding,understand_plan,1,both_pass,,,What is the purpose of converting degrees to radians in this task?,What is the purpose of converting degrees to radians?,
+7b9bd3418c12616694d7,code_150,891de5d0b5b7,coding,understand_plan,2,both_pass,,,"Conceptual hint: Use the conversion factor between degrees and radians, which is π/180.",Use the conversion formula between degrees and radians: radians = degrees × π / 180.,
+859adf5f43138dcaf117,code_150,891de5d0b5b7,coding,understand_plan,3,both_pass,,,"1. Define a function to convert degrees to radians.  
+2. Use the formula $ \text{radians} = \text{degrees} \times \frac{\pi}{180} $.  
+3. Test the function with the given value to ensure correctness.","1. Define a function to convert degrees to radians.  
+2. Use the formula $ \text{radians} = \text{degrees} \times \frac{\pi}{180} $.  
+3. Test the function with the given value.",
+2538fcfaa9816248aebf,sci_001,d6996a4eb463,science,debug_verify,1,both_pass,,,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,
+5b5f8fe530ca2b781c99,sci_001,d6996a4eb463,science,debug_verify,2,both_pass,,,"In the claim, the specific entities involved are the diminished ovarian reserve and infertility. Investigating the relationship between these entities would help determine if the claim accurately reflects the underlying concept.","In the claim, the specific entities are the diminished ovarian reserve and infertility. The relationship between these entities is that the diminished ovarian reserve may indicate infertility, but it does not solely determine it in a non-infertile population.",
+8823435b3e27f47e242e,sci_001,d6996a4eb463,science,debug_verify,3,both_pass,,,"1. Analyze the relationship between AMH and fertility outcomes.  
+2. Compare FSH and urinary FSH levels with conception probabilities.  
+3. Evaluate the impact of high FSH on fertility outcomes.","1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH and urinary FSH levels with conception outcomes.  
+3. Evaluate the impact of high FSH on reproductive potential.",
+8ef27af1f558fcd5d971,sci_001,d6996a4eb463,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: The study found that women with low AMH levels did not significantly differ from those with normal values in terms of fertility probability after adjusting for confounding factors. Similarly, high FSH levels did not show a significant difference in fertility probability.","Correct label: SUPPORT. Evidence: The study found that women with low AMH values did not significantly differ from those with normal values in terms of conception probability after 6 or 12 cycles of attempt. Similarly, high FSH levels did not show a significant difference in conception probability.",
+51b0152b61d445785829,sci_001,d6996a4eb463,science,execute,1,both_pass,,,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,
+7d5004a6a9895297122d,sci_001,d6996a4eb463,science,execute,2,both_pass,,,The student should investigate the relationship between diminished ovarian reserve and infertility in non-infertile populations.,The student should investigate the relationship between diminished ovarian reserve and infertility in a non-infertile population.,
+268c54ced9b4bb300b71,sci_001,d6996a4eb463,science,execute,3,both_pass,,,"1. Identify the relationship between AMH and fertility outcomes.  
+2. Analyze the impact of FSH and urinary FSH on fertility probabilities.  
+3. Compare the effects of AMH, FSH, and urinary FSH on reproductive potential.","1. Identify the relationship between AMH and fertility probability.  
+2. Analyze the impact of FSH and urinary FSH on fertility outcomes.  
+3. Compare the effects of AMH, FSH, and urinary FSH on conception rates.",
+75052c81a00e9a4fe6f1,sci_001,d6996a4eb463,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: The study shows that women with low AMH values (<0.7 ng/mL) did not significantly differ from those with normal values in their likelihood of conceiving by 6 or 12 cycles of attempt, indicating that AMH biomarkers may not be solely responsible for infertility in non-infertile populations.","Correct label: SUPPORT. Evidence: The study found that women with low AMH values did not significantly differ from those with normal values in terms of conception probability after adjusting for age, BMI, race, smoking status, and hormonal contraceptive use.",
+42401ae99d07520e5561,sci_001,d6996a4eb463,science,explain,1,both_pass,,,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,
+21276df1780869ff3ede,sci_001,d6996a4eb463,science,explain,3,both_pass,,,"1. Analyze the relationship between AMH and fertility outcomes.  
+2. Compare FSH and urinary FSH levels with conception probabilities.  
+3. Evaluate the impact of high FSH on fertility outcomes.","1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH and urinary FSH levels with conception outcomes.  
+3. Evaluate the impact of high FSH on reproductive potential.",
+230fdcf4cf85040ccc38,sci_001,d6996a4eb463,science,explain,4,both_pass,,,"Correct label: SUPPORT. Evidence: The study shows that women with low AMH values (<0.7 ng/mL) did not significantly differ from those with normal values in their likelihood of conceiving by 6 or 12 cycles of attempt, indicating that AMH may not be a strong indicator of fertility in this population.","Correct label: SUPPORT. Evidence: The study found that women with low AMH values did not significantly differ from those with normal values in terms of fertility probability after adjusting for age, BMI, race, smoking status, and hormonal use.",
+760908c9fee9dfce05ad,sci_001,d6996a4eb463,science,understand_plan,1,both_pass,,,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,What is the role of AMH in predicting fertility in women with a diminished ovarian reserve?,
+a90cd22e9b79d9b41515,sci_001,d6996a4eb463,science,understand_plan,2,both_pass,,,The student should investigate the relationship between diminished ovarian reserve and infertility in non-infertile populations.,"A diminished ovarian reserve can indicate infertility in certain populations, but it does not solely determine infertility in a priori non-infertile groups.",
+fa38c3788d12086196d1,sci_001,d6996a4eb463,science,understand_plan,3,both_pass,,,"1. Analyze the relationship between AMH, FSH, and FSH levels with fertility outcomes.  
+2. Compare the predictive accuracy of these biomarkers with traditional fertility indicators.  
+3. Evaluate the role of these biomarkers in assessing reproductive potential in non-infertile populations.","1. Analyze the relationship between AMH, FSH, and FSH levels with fertility outcomes.  
+2. Compare the predictive accuracy of these biomarkers across different stages of conception.  
+3. Evaluate how these biomarkers influence the likelihood of conception in non-infertile populations.",
+2e6a5af4ddcfed43541f,sci_027,598c6f96d4a3,science,debug_verify,1,both_pass,,,What is the main focus of the abstract regarding cost-effectiveness analyses?,What is the main focus of the abstract regarding cost-effectiveness analyses?,
+8d613d7f4c53f2abc777,sci_027,598c6f96d4a3,science,debug_verify,2,both_pass,,,"In the claim, the specific entities are ""cost effectiveness evaluations,"" ""cRCT data,"" and ""actual clinical practice."" Investigate how these relate to the variables ""costs"" and ""benefits"" in the context of patient pricing.","Specific entities, variables, or relationships in the claim include cost effectiveness evaluations, clinical practice, and patient prices. Investigate these to determine if they accurately reflect actual clinical practice.",
+4409a61e9f066a1fd7f8,sci_027,598c6f96d4a3,science,debug_verify,3,base_fails_lora_passes,generic_hint,,"1. Analyze the claim and its relationship to the abstract.  
+2. Identify the key points in the abstract that support or challenge the claim.  
+3. Ensure the plan is grounded in the entities or relationships provided.","1. Analyze the claim about cost-effectiveness evaluations and their accuracy in clinical practice.  
+2. Compare the abstract's data with the claim's reference to coxibs and clinical practice.  
+3. Ensure the plan aligns with the abstract's findings and the claim's purpose.",
+dda01edfc2af8347b302,sci_027,598c6f96d4a3,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The mean costs (for GPRD events) over calendar time were US$58k during 1990-1993 and US$174k during 2002-2005. Using RCT data rather than GPRD data for event probabilities, the mean cost was US$16k with the VIGOR RCT and US$20k with the CLASS RCT.","Correct label: CONTRADICT. Evidence: The mean costs (for GPRD events) over calendar time were US$58k during 1990-1993 and US$174k during 2002-2005. Using RCT data rather than GPRD data for event probabilities, the mean cost was US$16k with the VIGOR RCT and US$20k with the CLASS RCT. CONCLUSIONS The published cost-effectiveness analyses of coxibs lacked external validity, did not represent patients in actual clinical practice, and should not have been used to inform prescribing policies.",
+133d53a0c161306b511f,sci_027,598c6f96d4a3,science,execute,1,both_pass,,,What is the external validity of cost-effectiveness analyses in the context of clinical practice?,What is the purpose of using RCT data in cost-effectiveness analyses?,
+5b4626483a9a7f14f4dc,sci_027,598c6f96d4a3,science,execute,2,both_pass,,,Cost effectiveness evaluations based on cRCT data should be investigated for their accuracy in reflecting actual clinical pricing.,Cost effectiveness evaluations based on cRCT data should be investigated to determine if they accurately reflect actual clinical pricing.,
+1e29b3b6fe0af781835c,sci_027,598c6f96d4a3,science,execute,3,both_pass,,,"1. Identify the key claims in the abstract and compare them to the claim.  
+2. Analyze the data used in the abstract to assess external validity.  
+3. Determine if the abstract supports or contradicts the claim about cost-effectiveness.","1. Identify the relationship between RCT data and actual clinical practice in the abstract.  
+2. Compare the cost-effectiveness models used in the abstract to the claim.  
+3. Determine if the abstract supports or contradicts the claim about external validity.",
+0bfc743524b8e9ca3f8c,sci_027,598c6f96d4a3,science,execute,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The mean costs (for GPRD events) over calendar time were US$58k during 1990-1993 and US$174k during 2002-2005. Using RCT data rather than GPRD data for event probabilities, the mean cost was US$16k with the VIGOR RCT and US$20k with the CLASS RCT.","Correct label: CONTRADICT. Evidence: The mean costs (for GPRD events) over calendar time were US$58k during 1990-1993 and US$174k during 2002-2005. Using RCT data rather than GPRD data for event probabilities, the mean cost was US$16k with the VIGOR RCT and US$20k with the CLASS RCT. CONCLUSIONS The published cost-effectiveness analyses of coxibs lacked external validity, did not represent patients in actual clinical practice, and should not have been used to inform prescribing policies.",
+893057af10a099a21570,sci_027,598c6f96d4a3,science,explain,1,both_pass,,,What is the external validity of cost-effectiveness analyses in the context of clinical practice?,What is the purpose of using RCT data in cost-effectiveness analyses?,
+5591498a293785cb0e37,sci_027,598c6f96d4a3,science,explain,2,both_pass,,,"In the claim, the specific entities are cost effectiveness evaluations, cRCT data, and actual clinical practice. Investigate how these relate to accurate pricing for patients.","In the claim, the specific entities are cost effectiveness evaluations, cRCT data, and actual clinical practice. Investigate how these entities relate to patient pricing.",
+34a7784e9648177f4a03,sci_027,598c6f96d4a3,science,explain,3,both_pass,,,"1. Analyze the claim and its relevance to the abstract.  
+2. Compare the abstract's findings with the claim's assertion about cost-effectiveness.  
+3. Identify gaps in the abstract that support or challenge the claim.","1. Analyze the claim and its relationship to the abstract.  
+2. Compare the abstract's data with the claim's assertion about cost-effectiveness.  
+3. Determine if the abstract supports or contradicts the claim.",
+c32ea422852caeb9465e,sci_027,598c6f96d4a3,science,understand_plan,1,both_pass,,,What is the purpose of using RCT data in cost-effectiveness analyses?,What is the purpose of using RCT data in cost-effectiveness analyses?,
+115895d523a417740901,sci_027,598c6f96d4a3,science,understand_plan,2,both_pass,,,Cost effectiveness evaluations based on cRCT data reflect actual clinical pricing.,Cost effectiveness evaluations based on cRCT data reflect actual clinical pricing.,
+79c67bd73b389af5bf95,sci_027,598c6f96d4a3,science,understand_plan,3,both_pass,,,"1. Analyze the external validity of cost-effectiveness models using the GPRD and hospital registry data.  
+2. Compare the costs and outcomes from RCTs and observational data to assess model accuracy.  
+3. Highlight the limitations of using RCT data and emphasize the need for external validity in cost-effectiveness analyses.","1. Analyze the external validity of cost-effectiveness models using the GPRD and hospital registry data.  
+2. Compare the costs and outcomes from RCT data with observational data to assess validity.  
+3. Identify gaps in the cost-effectiveness analysis and suggest improvements for external validity.",
+e088f1ef4589ca730078,sci_043,5dbd441860d4,science,debug_verify,1,both_pass,,,What is the role of Ca2+ cycling in the thermogenic mechanism described in the abstract?,What is the role of SERCA2b in the thermogenic mechanism described in the abstract?,
+e678c289f1ed8d86d470,sci_043,5dbd441860d4,science,debug_verify,2,both_pass,,,"In the claim, the specific entities involved are Ca2+ cycling and UCP1. Investigate the relationship between Ca2+ cycling and UCP1 in thermogenic mechanisms.","In the claim, the specific entities are UCP1 and thermogenic mechanisms. Investigate the relationship between UCP1 and Ca2+ cycling.",
+1004698ed07d1d82ea1a,sci_043,5dbd441860d4,science,debug_verify,3,both_pass,,,"1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Check if the abstract supports this claim by identifying UCP1's role in thermogenesis.  
+3. Confirm if the abstract mentions Ca2+ cycling as a UCP1-independent mechanism.","1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Check if the abstract supports this claim by looking for evidence of Ca2+ cycling in UCP1-independent signaling.  
+3. Confirm if the abstract mentions SERCA2b or RyR2, which are involved in Ca2+ cycling.",
+e1e3eef7f7a9925a4e56,sci_043,5dbd441860d4,science,execute,1,both_pass,,,"What role does Ca2+ cycling play in the regulation of beige fat thermogenesis, as described in the abstract?",What role does Ca2+ cycling play in the thermogenic mechanism of beige fat?,
+0f7cd136025a086ac11a,sci_043,5dbd441860d4,science,execute,2,both_pass,,,"In the claim, the specific entities are UCP1 and Ca2+, and the relationship is thermogenic. Investigate the connection between UCP1 and Ca2+ cycling.",Ca2+ cycling is a UCP1-dependent thermogenic mechanism.,
+512f664a2df06579d5b3,sci_043,5dbd441860d4,science,execute,3,both_pass,,,"1. Identify the key sentence in the abstract that discusses Ca2+ cycling in UCP1-independent beige fat.  
+2. Confirm that SERCA2b is involved in Ca2+ cycling and that it enhances thermogenesis.  
+3. Verify that the claim about Ca2+ cycling being UCP1-dependent is supported by the abstract.","1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Locate evidence in the abstract: SERCA2b-mediated Ca2+ cycling is described as UCP1-independent.  
+3. Confirm that the claim aligns with the evidence provided.",
+0815596f72826998e6aa,sci_043,5dbd441860d4,science,explain,1,both_pass,,,"What role does Ca2+ cycling play in the regulation of energy homeostasis in beige fat, as described in the abstract?",What role does Ca2+ cycling play in the thermogenic mechanism of beige fat?,
+bc7d62e44ae51d544f96,sci_043,5dbd441860d4,science,explain,2,both_pass,,,"In the claim, the specific entities are Ca2+ cycling and UCP1, and the relationship is that Ca2+ cycling is a UCP1-dependent thermogenic mechanism.","In the claim, the specific entities are UCP1 and Ca2+, and the relationship is thermogenic. Investigate the mechanism by which UCP1 regulates Ca2+ cycling.",
+0afdbab9fdbd8c71187e,sci_043,5dbd441860d4,science,explain,3,both_pass,,,"1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Locate the abstract: ""UCP1-independent signaling involving SERCA2b-mediated calcium cycling regulates beige fat thermogenesis...""  
+3. Determine if the abstract supports or contradicts the claim. The abstract supports the claim by showing that Ca2+ cycling is UCP1-independent and involved in thermogenesis.","1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Check if the abstract supports this claim by looking for evidence of Ca2+ cycling in UCP1-independent signaling.  
+3. Confirm if the abstract mentions SERCA2b or RyR2, which are involved in Ca2+ cycling.",
+a49d6182d209e912d2a9,sci_043,5dbd441860d4,science,understand_plan,1,both_pass,,,What role does Ca2+ cycling play in the thermogenic mechanism described in the abstract?,What role does Ca2+ cycling play in the thermogenic mechanism of beige fat?,
+66e1ce4085b21589e3f2,sci_043,5dbd441860d4,science,understand_plan,2,both_pass,,,The claim refers to Ca2+ cycling as a UCP1-dependent thermogenic mechanism.,Ca2+ cycling is a UCP1-dependent thermogenic mechanism.,
+048576272d4f08b28a2d,sci_043,5dbd441860d4,science,understand_plan,3,both_pass,,,"1. Identify the key components of the claim: UCP1-dependent thermogenesis.  
+2. Locate the abstract to confirm if UCP1 is involved in beige fat thermogenesis.  
+3. Determine if enhanced Ca2+ cycling via SERCA2b supports the claim.","1. Identify the claim: ""Ca2+ cycling is a UCP1-dependent thermogenic mechanism.""  
+2. Check if the abstract supports this claim by discussing UCP1 and SERCA2b.  
+3. Determine if the abstract provides evidence for or against the claim.",
+4f7aaeb403f73e7e272e,sci_052,3e3fd6a1c849,science,execute,1,both_pass,,,Do you see how the abstract supports the claim about Rpl38's role in Hox gene translation?,Do you see how the abstract supports the claim about Rpl38's role in Hox gene translation?,
+eed0eb7613565dc10c0b,sci_052,3e3fd6a1c849,science,execute,2,both_pass,,,"Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alteration in translation composition without affecting overall protein synthesis.","Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alters translation composition without affecting overall protein synthesis.",
+bdfa428d0a7c0e42a0be,sci_052,3e3fd6a1c849,science,execute,3,both_fail,leakage:label,leakage:label,"1. Identify the specific sentence in the abstract that discusses Rpl38's role in Hox mRNA translation.  
+2. Confirm that the claim mentions Rpl38's impact on translation specificity.  
+3. Ensure the abstract supports the claim by highlighting Rpl38's role in ribosome regulation.","1. Identify the specific sentence in the abstract that discusses Rpl38's role in Hox mRNA translation.  
+2. Confirm that the claim mentions Rpl38's impact on translation specificity.  
+3. Ensure the abstract supports the claim by highlighting Rpl38's regulatory role in ribosome formation.",
+cf66bab3a1aad26204a4,sci_052,3e3fd6a1c849,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: In Rpl38 mutant embryos, global protein synthesis is unchanged; however the translation of a select subset of Homeobox mRNAs is perturbed.","Correct label: SUPPORT. Evidence: In Rpl38 mutant embryos, global protein synthesis is unchanged; however the translation of a select subset of Homeobox mRNAs is perturbed.",
+f5a17242b80e2247a7da,sci_052,3e3fd6a1c849,science,explain,2,both_pass,,,"Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alteration in translation composition without affecting overall protein synthesis.","Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alters translation composition without affecting overall protein synthesis.",
+f3489d33541165a4e96b,sci_052,3e3fd6a1c849,science,explain,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim: The abstract states that Rpl38 is involved in ribosome-specific translation of Hox mRNAs, suggesting that its reduction leads to altered translation patterns.  
+3. Justify: The abstract supports the claim by highlighting Rpl38's role in ribosome-specific translation and its impact on Hox gene expression.","1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim: The abstract states that Rpl38 facilitates ribosome-specific translation of Hox mRNAs, which aligns with the claim.  
+3. Justify: The abstract supports the claim by highlighting Rpl38's role in regulating Hox mRNA translation.",
+d47111efdc78fb889848,sci_052,3e3fd6a1c849,science,understand_plan,1,both_pass,,,Do you see how the abstract supports the claim about Rpl38's role in Hox gene translation?,Do you see how the abstract supports the claim about Rpl38's role in Hox gene translation?,
+0a31c5b2561b37223b21,sci_052,3e3fd6a1c849,science,understand_plan,2,both_pass,,,"Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alters translation composition without affecting overall protein synthesis.","Specific entities: Rpl38, Hox gene mRNAs, mice. Variables: reduction in Rpl38, translation composition, protein synthesis. Relationship: alters translation composition without affecting overall protein synthesis.",
+5e4ca4d35367537f3505,sci_052,3e3fd6a1c849,science,understand_plan,3,both_pass,,,"1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim by looking for evidence about Rpl38's role in Hox gene translation.  
+3. Confirm that the abstract mentions Rpl38's impact on Hox mRNAs and ribosome specificity.","1. Identify the claim: ""Reduction of Rpl38 alters the composition of the Hox gene mRNAs translation in mice without lowering overall protein synthesis.""  
+2. Check if the abstract supports this claim by looking for evidence about Rpl38's role in Hox gene translation.  
+3. Confirm if the abstract mentions that Rpl38 is involved in ribosome-specific translation of Hox mRNAs.",
+c1b6ad705628de7cf7e8,sci_057,3e3fd6a1c849,science,debug_verify,1,both_pass,,,Do the findings in the abstract support the claim that ribosomopathies have a high degree of cell and tissue-specific pathology?,Do you see any evidence in the abstract that supports the claim about ribosomopathies having a high degree of cell and tissue-specific pathology?,
+d3bb01f677ea34c11bd8,sci_057,3e3fd6a1c849,science,debug_verify,2,both_pass,,,"In the claim, specific entities such as ribosomopathies, cell-specific pathology, and tissue-specific pathology should be investigated.","Specific entities, variables, or relationships in the claim that should be investigated include the specific types of ribosomopathies and their cellular or tissue-specific pathology.",
+3e12df489dcf192fc3d8,sci_057,3e3fd6a1c849,science,debug_verify,3,both_pass,,,"1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Determine if the abstract supports the claim by highlighting tissue-specific defects in ribosomal protein L38 mutations.","1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Check if the abstract supports this claim by looking for mentions of tissue-specific defects in ribosomal protein mutations.  
+3. Confirm if the abstract discusses how ribosomal proteins (RP) regulate gene expression in specific tissues.",
+08ed388e9cb1462cbe72,sci_057,3e3fd6a1c849,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: Unexpectedly, a ribosomal protein (RP) expression screen reveals dynamic regulation of individual RPs within the vertebrate embryo. Collectively, these findings suggest that RP activity may be highly regulated to impart a new layer of specificity in the control of gene expression and mammalian development.","Correct label: SUPPORT. Evidence: Unexpectedly, a ribosomal protein (RP) expression screen reveals dynamic regulation of individual RPs within the vertebrate embryo. Collectively, these findings suggest that RP activity may be highly regulated to impart a new layer of specificity in the control of gene expression and mammalian development.",
+c52212c3965b6077598b,sci_057,3e3fd6a1c849,science,execute,1,both_pass,,,Do you see how the abstract supports the claim about ribosomopathies having tissue-specific pathology?,Do you see how the abstract supports the claim about cell and tissue-specific pathology in ribosomopathies?,
+b9e489625601e5fda11c,sci_057,3e3fd6a1c849,science,execute,2,both_pass,,,Ribosomopathies involve specific cellular and tissue-specific pathologies.,Ribosomopathies involve specific cellular and tissue-specific pathologies.,
+d1eeeefa09f4ef6aad79,sci_057,3e3fd6a1c849,science,execute,3,both_pass,,,"1. Identify the sentence(s) that discuss Rpl38's role in ribosome-specific translation.  
+2. Locate evidence about tissue-specific patterning defects in Rpl38 mutants.  
+3. Determine if the abstract supports the claim that ribosomopathies have cell and tissue-specific pathology.","1. Identify the sentence(s) that mention ribosomal proteins and their role in gene expression.  
+2. Determine if the abstract supports or contradicts the claim about cell/tissue-specific pathology.  
+3. Confirm if the evidence in the abstract directly addresses the claim about ribosomal protein regulation.",
+e07b81ac1004abda7588,sci_057,3e3fd6a1c849,science,explain,1,both_pass,,,Do you see how the abstract supports the claim about ribosomopathies having tissue-specific pathology?,Do you see how the abstract supports the claim about cell and tissue-specific pathology in ribosomopathies?,
+768a8736da5f9d959f9b,sci_057,3e3fd6a1c849,science,explain,2,both_pass,,,"In the claim, specific entities like ribosomes, cell types, and tissue-specific pathology are key to understanding the relationship. Investigate how ribosomopathies vary across different cell types and tissues.","In the claim, the specific entities are ribosomopathies, cell and tissue specific pathology, and the relationship between them. Investigate the connection between ribosomopathies and their cellular and tissue-specific manifestations.",
+6b071f5d0e76e885af53,sci_057,3e3fd6a1c849,science,explain,3,both_pass,,,"1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Find evidence in the abstract about tissue-specific defects in ribosomal proteins.","1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Locate the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects.  
+3. Determine if the abstract supports or contradicts the claim: The abstract supports the claim by showing that ribosomal protein mutations cause specific tissue patterning defects.",
+3edd4ecf86429c605c88,sci_057,3e3fd6a1c849,science,understand_plan,2,both_pass,,,Ribosomopathies involve specific cellular and tissue-specific pathologies.,Ribosomopathies involve specific cellular and tissue-specific pathologies.,
+56f31e45592af6d92864,sci_057,3e3fd6a1c849,science,understand_plan,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Analyze the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects, suggesting ribosomal dysfunction.  
+3. Justify: The abstract supports the claim by showing how ribosomal protein mutations can cause specific tissue patterning issues.","1. Identify the claim: ""Ribosomopathies have a high degree of cell and tissue specific pathology.""  
+2. Analyze the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects, suggesting ribosomal dysfunction.  
+3. Justify: The abstract supports the claim by showing how ribosomal mutations can cause specific tissue patterns.",
+f2d7640fcddfc46ee17d,sci_068,54611b9fe751,science,debug_verify,1,lora_fails_base_passes,,leakage:evidence_ngram,Do you think tricyclic antidepressants reduce the severity of migraines?,Do you think tricyclic antidepressants are more effective than selective serotonin reuptake inhibitors in treating migraines?,
+b0d135f83864120e9cba,sci_068,54611b9fe751,science,debug_verify,2,base_fails_lora_passes,leakage:label,,"Antidepressants may help reduce the severity of migraines, but this claim is not supported by scientific evidence.",Antidepressants can help reduce the severity of migraines by altering brain chemistry and providing relief from symptoms.,
+29af7839f42cfcfcdc6d,sci_068,54611b9fe751,science,debug_verify,3,both_pass,,,"1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Check if the abstract supports this claim: Yes, the abstract states that tricyclic antidepressants reduce the number of days with tension-type headaches and headache attacks compared to placebo.  
+3. Confirm if the abstract contradicts the claim: No, the abstract supports the claim.","1. Check if the abstract mentions tricyclic antidepressants and migraine treatment.  
+2. Identify the key findings about tricyclics reducing migraine severity.  
+3. Confirm if the claim that antidepressants reduce migraine severity is supported by the abstract.",
+253f9514086d6c23b04f,sci_068,54611b9fe751,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo (average standardised mean difference -1.29, 95% confidence interval -2.18 to -0.39 and -0.70, -0.93 to -0.48) but not compared with selective serotonin reuptake inhibitors (-0.80, -2.63 to 0.02 and -0.20, -0.60 to 0.19). Tricyclics were also more likely to reduce the intensity of headaches by at least 50% than either placebo (tension-type: relative risk 1.41, 95% confidence interval 1.02 to 1.89; migraine: 1.80, 1.24 to 2.62) or selective serotonin reuptake inhibitors (1.73, 1.34 to 2.22 and 1.72, 1.15 to 2.55).","Correct label: SUPPORT. Evidence: Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo (average standardised mean difference -1.29, 95% confidence interval -2.18 to -0.39 and -0.70, -0.93 to -0.48) but not compared with selective serotonin reuptake inhibitors (-0.80, -2.63 to 0.02 and -0.20, -0.60 to 0.19). Tricyclics were also more likely to reduce the intensity of headaches by at least 50% than either placebo (tension-type: relative risk 1.41, 95% confidence interval 1.02 to 1.89; migraine: 1.80, 1.24 to 2.62) or selective serotonin reuptake inhibitors (1.73, 1.34 to 2.22 and 1.72, 1.15 to 2.55).",
+a91982e0bbdfe38727fb,sci_068,54611b9fe751,science,execute,1,both_pass,,,What is the relationship between tricyclic antidepressants and the reduction in migraine severity?,What is the relationship between the duration of tricyclic antidepressant treatment and its effectiveness in reducing migraine severity?,
+b5ec68b17782a7294b8e,sci_068,54611b9fe751,science,execute,2,both_pass,,,Antidepressants may help reduce the severity of migraines by targeting neurotransmitter imbalances associated with migraines.,Antidepressants may help reduce the severity of migraines by altering brain chemistry.,
+b40d8fc06809f4a65262,sci_068,54611b9fe751,science,execute,3,both_pass,,,"1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Locate evidence in the abstract: Tricyclics reduce migraine and tension-type headaches.  
+3. Support the claim by citing the meta-analysis findings.","1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Locate evidence in the abstract: Tricyclics reduce migraine severity (p < 0.0005).  
+3. Support the claim by citing the meta-analysis findings.",
+e1f6c183f2ca05186343,sci_068,54611b9fe751,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo (average standardised mean difference -1.29, 95% confidence interval -2.18 to -0.39 and -0.70, -0.93 to -0.48) but not compared with selective serotonin reuptake inhibitors (-0.80, -2.63 to 0.02 and -0.20, -0.60 to 0.19).","Correct label: SUPPORT. Evidence: Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo (average standardised mean difference -1.29, 95% confidence interval -2.18 to -0.39 and -0.70, -0.93 to -0.48) but not compared with selective serotonin reuptake inhibitors (-0.80, -2.63 to 0.02 and -0.20, -0.60 to 0.19).",
+7ea67a425c637eda45fa,sci_068,54611b9fe751,science,explain,1,both_pass,,,What is the relationship between tricyclic antidepressants and the reduction in migraine severity?,What is the relationship between the duration of tricyclic antidepressant treatment and its effectiveness in reducing migraine severity?,
+c5b45f6b9bd660fc501d,sci_068,54611b9fe751,science,explain,2,both_pass,,,Antidepressants may help reduce the severity of migraines by targeting neurotransmitter imbalances associated with migraines.,Antidepressants may help reduce the severity of migraines by altering brain chemistry. Investigate the relationship between antidepressants and migraine symptoms.,
+fc917d3485a6d8d8d105,sci_068,54611b9fe751,science,explain,3,base_fails_lora_passes,leakage:evidence_ngram,,"1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Locate relevant sentence(s) in the abstract: ""Tricyclics significantly reduced the number of days with tension-type headache and number of headache attacks from migraine than placebo.""  
+3. Support the claim by citing the effectiveness of tricyclics in reducing migraine severity.","1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Find the relevant sentence(s) in the abstract that address the claim.",
+0b74e001243d3cbe83bd,sci_068,54611b9fe751,science,understand_plan,1,both_pass,,,What is the relationship between tricyclic antidepressants and the reduction in migraine severity?,What is the relationship between tricyclic antidepressants and the reduction in migraine severity?,
+a48bd73c8c5854841227,sci_068,54611b9fe751,science,understand_plan,2,both_pass,,,Antidepressants may help reduce the severity of migraines.,Antidepressants may help reduce the severity of migraines.,
+73bafe55aa6e93db5294,sci_068,54611b9fe751,science,understand_plan,3,both_pass,,,"1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Look for evidence in the abstract about tricyclic antidepressants (TCAs) and their effects on migraines.  
+3. Confirm if TCAs are effective in reducing migraine severity as stated in the abstract.","1. Identify the claim: ""Antidepressants reduce the severity of migraines.""  
+2. Check if the abstract supports this claim by looking for evidence of antidepressants reducing migraine severity.  
+3. Confirm if the abstract mentions any studies or data directly supporting this.",
+497f24c3b2ebd121e685,sci_075,80d935ff4147,science,debug_verify,1,both_fail,not_a_question,not_a_question,One in five surgical randomized controlled trials are discontinued early. What is the most common reason for early discontinuation?,One in five surgical randomized controlled trials are discontinued early. ? What factors influence the likelihood of early discontinuation in trials?,
+b47b405ccef174839d3f,sci_075,80d935ff4147,science,debug_verify,2,base_fails_lora_passes,leakage:evidence_ngram,,"In the claim, ""one in five surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is early discontinuation.","In the claim, the specific entities are surgical randomized controlled trials, the variable is discontinuation early, and the relationship is between the number of trials and discontinuation rates.",
+f122461b5e02a0c6dea8,sci_075,80d935ff4147,science,debug_verify,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the proportion of studies with uncertain outcomes.","1. Identify the number of surgical randomized controlled trials found in the abstract.  
+2. Determine the percentage of these trials that discontinued early.  
+3. Calculate the publication rate for completed trials.",
+198c2786070f1cd77ca3,sci_075,80d935ff4147,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81). CONCLUSIONS One in five surgical randomised controlled trials are discontinued early, one in three completed trials remain unpublished, and investigators of unpublished studies are frequently not contactable.","Correct label: SUPPORT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81). CONCLUSIONS One in five surgical randomised controlled trials are discontinued early, one in three completed trials remain unpublished, and investigators of unpublished studies are frequently not contactable.",
+bb89426058cc2ab9c63d,sci_075,80d935ff4147,science,execute,1,both_pass,,,What is the relationship between early discontinuation and publication status in randomized controlled trials?,What is the relationship between early discontinuation and publication status in randomized controlled trials?,
+3465587ba69cc707743e,sci_075,80d935ff4147,science,execute,2,both_pass,,,"In the claim, one in five surgical randomized controlled trials are discontinued early. Investigate the proportion of trials that are early-discontinued.","In the claim, the specific entities are surgical randomized controlled trials, the variable is discontinuation early, and the relationship is between the number of such trials and the likelihood of discontinuation.",
+9badd666f9e8294159bd,sci_075,80d935ff4147,science,execute,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the proportion of studies with uncertain outcomes.","1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the impact of funding source on publication status.",
+7c3a4a7a0a92d494293f,sci_075,80d935ff4147,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81).","Correct label: SUPPORT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81).",
+396a175959c69371c36a,sci_075,80d935ff4147,science,explain,2,both_pass,,,"In the claim, one in five surgical randomized controlled trials are discontinued early. To investigate this, identify the variable ""discontinued early"" and the entity ""surgical randomized controlled trials.""","In the claim, the specific entities are surgical randomized controlled trials, the variable is discontinuation early, and the relationship is between the number of such trials and their discontinuation rate.",
+f96a0e00f9a6ffcf2f73,sci_075,80d935ff4147,science,explain,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the impact of funding sources on publication status.  
+3. Determine the proportion of trials published after completion.","1. Identify the number of surgical randomized controlled trials found in the abstract.  
+2. Determine the percentage of these trials that discontinued early.  
+3. Analyze the publication rate and factors affecting publication status.",
+e24dd736a95fe29838a7,sci_075,80d935ff4147,science,understand_plan,1,both_pass,,,What is the relationship between early discontinuation and publication status in randomized controlled trials?,What is the relationship between early discontinuation and publication status in surgical trials?,
+d0d9d7143f2fd6d6065b,sci_075,80d935ff4147,science,understand_plan,2,both_pass,,,"Specific entities: surgical randomized controlled trials, variables: early discontinuation, relationship: discontinuation early in trials.","Specific entities: surgical randomized controlled trials, variables: early discontinuation, relationship: discontinuation early in trials.",
+9f9a7b7dd13b8c892aa2,sci_075,80d935ff4147,science,understand_plan,3,both_pass,,,"1. Analyze the abstract to identify the percentage of trials discontinued early.  
+2. Compare the percentage of published trials with the claim.  
+3. Assess the impact of funding sources on publication status.","1. Analyze the abstract to identify the rate of early discontinuation and non-publication.  
+2. Compare the findings with the claim to determine if they align.  
+3. Summarize the results in relation to the claim's statement.",
+c016f386049bf4e549b1,sci_077,746f54703e4c,science,debug_verify,1,both_pass,,,Do you see how the abstract describes the spatial organization of inflammatory signals within granulomas?,Do you see how the abstract describes the spatial organization of inflammatory signals within granulomas?,
+e0838b8e300ff91e7ff6,sci_077,746f54703e4c,science,debug_verify,2,both_pass,,,"In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""Tuberculosis-induced granulomas express different immune system protein signatures than surrounding tissue.""",Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.,
+c215cd1c63463a41bebf,sci_077,746f54703e4c,science,debug_verify,3,both_pass,,,"1. Analyze the spatial organization of pro-inflammatory and anti-inflammatory signals within granulomas.  
+2. Compare the proteome signatures of granulomas and surrounding tissue.  
+3. Confirm the anatomical segregation of inflammatory pathways within granulomas.","1. Analyze the pro-inflammatory and anti-inflammatory signatures in granulomas.  
+2. Compare the protein and lipid profiles of granulomas and surrounding tissue.  
+3. Determine if the claim about immune system protein signatures is supported by the abstract.",
+40a9b70eab9eb0e0c49e,sci_077,746f54703e4c,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: We found that the centers of granulomas have a pro-inflammatory environment that is characterized by the presence of antimicrobial peptides, reactive oxygen species and pro-inflammatory eicosanoids. Conversely, the tissue surrounding the caseum has a comparatively anti-inflammatory signature.","Correct label: SUPPORT. Evidence: We found that the centers of granulomas have a pro-inflammatory environment that is characterized by the presence of antimicrobial peptides, reactive oxygen species and pro-inflammatory eicosanoids. Conversely, the tissue surrounding the caseum has a comparatively anti-inflammatory signature.",
+45b91c2d949d84abdfaf,sci_077,746f54703e4c,science,execute,1,both_pass,,,Do you see how the abstract describes the spatial organization of inflammatory signals within granulomas?,What is the role of granulomas in TB based on the abstract?,
+c714bc9e0357410fc8f3,sci_077,746f54703e4c,science,execute,2,both_pass,,,Tuberculosis-induced granulomas express different immune system protein signatures than surrounding tissue.,Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.,
+be65234fb9a395cdc703,sci_077,746f54703e4c,science,execute,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.""  
+2. Locate evidence in the abstract: The abstract states that granulomas have a pro-inflammatory environment with antimicrobial peptides, reactive oxygen species, and pro-inflammatory eicosanoids, while surrounding tissue has an anti-inflammatory signature.  
+3. Justify the decision: The abstract directly supports the claim by contrasting the inflammatory signatures of granulomas with surrounding tissue.","1. Identify the claim: ""Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.""  
+2. Locate evidence in the abstract: The abstract states that granulomas have a pro-inflammatory environment with antimicrobial peptides, reactive oxygen species, and pro-inflammatory eicosanoids, while surrounding tissue has an anti-inflammatory signature.  
+3. Justify the decision: The abstract directly supports the claim by contrasting the inflammatory signatures between granulomas and surrounding tissue.",
+6376a525c8acc91b274f,sci_077,746f54703e4c,science,explain,1,both_pass,,,What is the role of the pro-inflammatory signals within the granuloma's structure?,What is the role of the pro-inflammatory signals within each granuloma?,
+082601c1129a363a5813,sci_077,746f54703e4c,science,explain,2,both_pass,,,"In the claim, tuberculosis-induced granulomas express different immune system protein signatures than surrounding tissue. Investigate the specific proteins involved in granuloma formation and their comparison to surrounding tissue.",Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.,
+f300dce61f124cf6372c,sci_077,746f54703e4c,science,explain,3,both_pass,,,"1. Analyze the spatial organization of granulomas in both human and rabbit tissue.  
+2. Compare the immune protein signatures of granulomas to surrounding tissue.  
+3. Identify the pro-inflammatory and anti-inflammatory signals within each granuloma.","1. Analyze the pro-inflammatory and anti-inflammatory signatures in granulomas.  
+2. Compare the protein and lipid profiles of granulomas and surrounding tissue.  
+3. Determine if the claim about immune system protein signatures is supported by the abstract.",
+618f494654f69f99a257,sci_077,746f54703e4c,science,understand_plan,1,both_pass,,,Do you see how the abstract describes the spatial organization of inflammatory signals within granulomas?,Do you see how the abstract describes the spatial organization of inflammatory signals within granulomas?,
+c70da3c87fa29ebfe3a3,sci_077,746f54703e4c,science,understand_plan,2,both_pass,,,Tuberculosis-induced granulomas express different immune system protein signatures than surrounding tissue.,Tuberculosis-induced granulomas express different immune system protein signatures than the surrounding tissue.,
+fdef0c50a118520bc1f9,sci_077,746f54703e4c,science,understand_plan,3,both_pass,,,"1. Analyze the spatial organization of pro-inflammatory and anti-inflammatory signals within granulomas.  
+2. Compare the proteome signatures of granulomas and surrounding tissue.  
+3. Confirm the anatomical segregation of inflammatory pathways within granulomas.","1. Analyze the pro-inflammatory and anti-inflammatory signatures in granulomas and surrounding tissue.  
+2. Compare the molecular maps of granulomas and surrounding tissue.  
+3. Identify the spatial segregation of inflammatory pathways within granulomas.",
+6ba64a8d5bb9914c614f,sci_080,6aee2f95563a,science,debug_verify,1,both_pass,,,Do you see how the abstract discusses origin firing and termination zones in relation to Okazaki fragments?,Do you see how the abstract supports the claim about origin firing and termination zones?,
+44682898c0dfadcf8b40,sci_080,6aee2f95563a,science,debug_verify,2,both_pass,,,"In the claim, the specific entities involved are the termination zones of Okazaki fragments and the alteration of origin firing. Investigate the relationship between these entities to determine if the claim holds.","In the claim, the specific entities are ""Okazaki fragments"" and ""termination zones."" Investigate the relationship between alteration of origin and termination zones in Okazaki fragments.",
+9af82d8f8a3ac1c209dc,sci_080,6aee2f95563a,science,debug_verify,3,base_fails_lora_passes,leakage:label,,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: The abstract discusses Okazaki fragment analysis and origin firing, but does not directly link origin firing to termination zones.  
+3. Determine the relationship: The claim is not supported by the abstract.","1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: It discusses Okazaki fragment analysis and replication fork directionality.  
+3. Determine if the claim aligns with the abstract: The abstract supports the idea that origin firing influences termination zones.",
+429016a0420c3db1228b,sci_080,6aee2f95563a,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Using a strain in which late origins can be induced to fire early, we show that replication termination is a largely passive phenomenon that does not rely on cis-acting sequences or replication fork pausing.","Correct label: CONTRADICT. Evidence: Using a strain in which late origins can be induced to fire early, we show that replication termination is a largely passive phenomenon that does not rely on cis-acting sequences or replication fork pausing.",
+c957279729d613f61110,sci_080,6aee2f95563a,science,execute,1,both_pass,,,What is the role of origin firing in determining replication termination?,What role do origin firing kinetics play in determining replication termination patterns?,
+5a87014e35f5b61679de,sci_080,6aee2f95563a,science,execute,2,both_pass,,,"In the claim, the specific entities are Okazaki fragments, the alteration of origin is a variable, and the termination zones are a relationship to investigate.","In the claim, the specific entities are Okazaki fragments, the alteration of origin is the variable, and the relationship is between origin alteration and termination zones.",
+265ec7564e775e9fa383,sci_080,6aee2f95563a,science,execute,3,both_pass,,,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Locate evidence in the abstract: The claim is supported by the statement ""We show that leading-strand initiation preferentially occurs within a nucleosome-free region at replication origins.""  
+3. Justify the decision: The abstract supports the claim by linking origin firing to termination zone changes.","1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Locate evidence in the abstract: The abstract discusses how origin firing determines replication termination and the role of nucleosome-free regions.  
+3. Determine if the evidence supports the claim: The claim is supported by the abstract's findings on origin firing and its impact on termination zones.",
+899b79883889ff2d88dd,sci_080,6aee2f95563a,science,explain,1,both_pass,,,Do you see how the abstract supports the claim about origin firing and termination zones?,What role do origin firing kinetics play in determining the timing of replication termination?,
+aa50da41ee9cf2458dde,sci_080,6aee2f95563a,science,explain,2,both_pass,,,"In the claim, the specific entities are the termination zones of Okazaki fragments, and the operation is alteration of origin. Investigate the relationship between origin firing and termination zone changes.","In the claim, the specific entities are the termination zones of Okazaki fragments, and the operation is alteration of origin. Investigate the relationship between alteration of origin and termination zones.",
+0d9877ba2844dd5319a1,sci_080,6aee2f95563a,science,explain,3,base_fails_lora_passes,leakage:label,,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: The abstract discusses Okazaki fragment analysis and origin firing, but does not directly link origin firing to termination zones.  
+3. Justify: The claim is not supported by the abstract.","1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: It discusses Okazaki fragment analysis and replication fork directionality.  
+3. Determine if the claim aligns with the abstract: The abstract supports the idea that origin firing influences termination zones.",
+243d90b29926de413985,sci_080,6aee2f95563a,science,understand_plan,1,both_pass,,,What is the role of origin firing in determining replication termination?,What role do origin firing kinetics play in determining replication termination?,
+69ba88e2d0e7cb4657e7,sci_080,6aee2f95563a,science,understand_plan,2,both_pass,,,"Specific entities: Okazaki fragments, termination zones, origin firing. Relationship: Alteration of origin firing affects termination zones.","Specific entities: Okazaki fragments, termination zones, origin firing. Relationship: Alteration of origin firing influences termination zones.",
+1efd582dec93b8edd0bd,sci_080,6aee2f95563a,science,understand_plan,3,both_pass,,,"1. Identify the claim: ""Alteration of origin firing causes changes in termination zones of Okazaki fragments.""  
+2. Analyze the abstract: It discusses Okazaki fragment analysis and origin firing, but does not directly address termination zones.  
+3. Determine if the claim is supported: The abstract does not provide evidence linking origin firing to termination zones.","1. Analyze the role of origin firing in determining replication termination.  
+2. Compare the observed termination patterns with the claim about passive termination.  
+3. Identify the factors influencing origin firing and its impact on termination zones.",
+f0d01dc1a54413bd38a8,sci_085,47d4617e5682,science,debug_verify,1,both_pass,,,"What is the most common mental health condition among bariatric surgery patients, according to the study?",What is the most common mental health condition among bariatric surgery patients?,
+8bac860ce826a93a5ebc,sci_085,47d4617e5682,science,debug_verify,2,both_pass,,,"In the claim, specific entities such as individuals undergoing bariatric surgery and their mental health outcomes should be investigated.",Bariatric surgery can improve mental health by reducing symptoms of depression and anxiety.,
+15e0db7815536be029d2,sci_085,47d4617e5682,science,debug_verify,3,both_pass,,,"1. Identify studies on mental health prevalence in bariatric surgery patients.  
+2. Assess the association between preoperative mental health conditions and postoperative outcomes.  
+3. Analyze the impact of bariatric surgery on depression and binge eating disorder prevalence.","1. Identify the prevalence of mental health conditions among bariatric surgery patients.  
+2. Assess the association between preoperative mental health conditions and postoperative outcomes.  
+3. Evaluate the consistency of the relationship between surgery and mental health conditions.",
+33232e9b9ffada541f63,sci_085,47d4617e5682,science,debug_verify,4,both_pass,,,"Correct label: SUPPORT. Evidence: Bariatric surgery was, however, consistently associated with postoperative decreases in the prevalence of depression (7 studies; 8%-74% decrease) and the severity of depressive symptoms (6 studies; 40%-70% decrease). Moderate-quality evidence supports an association between bariatric surgery and lower rates of depression postoperatively.","Correct label: SUPPORT. Evidence: Bariatric surgery was, however, consistently associated with postoperative decreases in the prevalence of depression (7 studies; 8%-74% decrease) and the severity of depressive symptoms (6 studies; 40%-70% decrease). Moderate-quality evidence supports an association between bariatric surgery and lower rates of depression postoperatively.",
+712e83da018e91b28887,sci_085,47d4617e5682,science,execute,1,both_pass,,,What is the most common mental health condition among bariatric surgery patients?,What is the relationship between preoperative mental health conditions and postoperative weight loss in bariatric surgery?,
+e59cff2463bae826e130,sci_085,47d4617e5682,science,execute,2,both_pass,,,Bariatric surgery can improve mental health by reducing symptoms of obesity-related conditions and enhancing overall well-being.,Bariatric surgery can improve mental health by reducing symptoms of obesity-related conditions and enhancing overall well-being.,
+1a99354b06dfbe917a16,sci_085,47d4617e5682,science,execute,3,both_pass,,,"1. Identify studies on mental health prevalence in bariatric surgery patients.  
+2. Assess the association between preoperative mental health conditions and postoperative outcomes.  
+3. Analyze the impact of bariatric surgery on depression and binge eating disorder prevalence.","1. Identify studies on mental health conditions and their association with postoperative outcomes.  
+2. Analyze the prevalence of mental health conditions among bariatric surgery patients.  
+3. Evaluate the consistency of associations between preoperative mental health conditions and postoperative outcomes.",
+6c7de4227f1913898d45,sci_085,47d4617e5682,science,explain,2,base_fails_lora_passes,leakage:label,,"Bariatric surgery can improve mental health by altering hormonal and metabolic profiles, which in turn supports brain function and emotional regulation.","Bariatric surgery can improve mental health by altering hormonal and metabolic profiles, which in turn influence brain function and emotional regulation.",
+e2362d8d8a1a7d08843c,sci_085,47d4617e5682,science,explain,3,both_pass,,,"1. Identify studies on mental health prevalence in bariatric surgery patients.  
+2. Analyze the association between preoperative mental health conditions and postoperative outcomes.  
+3. Evaluate the impact of bariatric surgery on mental health conditions like depression and binge eating disorder.","1. Identify the prevalence of mental health conditions among bariatric surgery patients.  
+2. Assess the association between preoperative mental health conditions and postoperative outcomes.  
+3. Analyze the impact of bariatric surgery on depression and binge eating disorder.",
+7c0162d7fae85abfc7ce,sci_085,47d4617e5682,science,understand_plan,2,base_fails_lora_passes,leakage:label,,"Bariatric surgery can improve mental health by altering hormonal and metabolic profiles, which in turn supports emotional well-being.",Bariatric surgery can improve mental health by altering hormonal and metabolic profiles.,
+293b4ecd5b3f00fba76b,sci_085,47d4617e5682,science,understand_plan,3,both_pass,,,"1. Analyze prevalence of mental health conditions among bariatric surgery patients.  
+2. Evaluate the association between preoperative mental health conditions and postoperative outcomes.  
+3. Assess the impact of bariatric surgery on depression and binge eating disorder prevalence.","1. Analyze the prevalence of mental health conditions among bariatric surgery patients.  
+2. Evaluate the association between preoperative mental health conditions and postoperative outcomes.  
+3. Assess the consistency of the relationship between bariatric surgery and mental health conditions.",
+c3c82cc4f8d556fc0a47,sci_090,88fca0701977,science,execute,1,both_pass,,,What is the primary outcome measured in the study regarding bariatric surgery?,What is the relationship between bariatric surgery and postmenopausal breast cancer rates?,
+a0bc79fef29bb93ac51f,sci_090,88fca0701977,science,execute,2,both_pass,,,Bariatric surgery may influence postmenopausal breast cancer rates by altering hormonal balance or modifying risk factors.,Bariatric surgery may influence postmenopausal breast cancer rates by altering hormonal balance or reducing risk factors.,
+607c89a2f4efcbaf32ec,sci_090,88fca0701977,science,execute,3,both_pass,,,"1. Identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Locate evidence linking bariatric surgery to weight loss and associated outcomes.  
+3. Analyze protective associations between bariatric surgery and cancer-related outcomes.","1. Identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Locate the evidence in the abstract about weight loss and clinical outcomes.  
+3. Analyze the protective associations found in the study.",
+7c4c4ee590da46bcca85,sci_090,88fca0701977,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: No association was detected between bariatric surgery and fractures, cancer, or stroke.","Correct label: SUPPORT. Evidence: No association was detected between bariatric surgery and fractures, cancer, or stroke.",
+9ff015293bccd1e68785,sci_090,88fca0701977,science,explain,1,both_pass,,,What is the primary outcome measured in the study regarding bariatric surgery?,What is the relationship between bariatric surgery and postmenopausal breast cancer rates?,
+412786a031e2387a574e,sci_090,88fca0701977,science,explain,2,both_pass,,,"In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""investigate the relationship between bariatric surgery and postmenopausal breast cancer rates.""","In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""investigate the relationship between bariatric surgery and postmenopausal breast cancer rates.""",
+ca27fad5d804b35eed87,sci_090,88fca0701977,science,explain,3,lora_fails_base_passes,,leakage:label,"1. Identify the key findings in the abstract related to bariatric surgery and its impact on postmenopausal breast cancer.  
+2. Compare the results from the study with the claim to determine if bariatric surgery is associated with increased rates of postmenopausal breast cancer.  
+3. Summarize the data and reasoning to support the claim without referencing the abstract.","1. Identify the key findings in the abstract related to bariatric surgery and its impact on postmenopausal breast cancer.  
+2. Analyze the protective hazard ratios and their statistical significance.  
+3. Summarize the results to confirm the claim that bariatric surgery increases rates of postmenopausal breast cancer.",
+463078c6d2b0501a266d,sci_090,88fca0701977,science,understand_plan,1,both_pass,,,What is the primary outcome measured in the study?,What is the primary outcome measured in the study?,
+89f4fcbd315417473c78,sci_090,88fca0701977,science,understand_plan,2,both_pass,,,Bariatric surgery may influence postmenopausal breast cancer rates.,Bariatric surgery may influence postmenopausal breast cancer rates.,
+df5061859e5a35242334,sci_090,88fca0701977,science,understand_plan,3,both_pass,,,"1. Analyze the abstract to identify potential associations between bariatric surgery and postmenopausal breast cancer.  
+2. Compare the data from the study with the claim to determine if bariatric surgery is linked to increased rates of postmenopausal breast cancer.  
+3. Summarize the findings and present them in a clear, concise manner.","1. Analyze the abstract to identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Compare the findings in the abstract with the claim to determine if there is a protective association.  
+3. Summarize the key results from the study to support or refute the claim.",
+b77238b9a51cd308959e,sci_106,c930a321940a,science,execute,1,both_pass,,,What is the relationship between the observed bias in spacer locations and the selection pressures that favor specific spacers?,What is the relationship between the observed bias in spacer locations and the selection for specific spacers?,
+0baa7eb4edf2d276a648,sci_106,c930a321940a,science,execute,2,both_pass,,,"The claim refers to a specific relationship between phage genome locations and CRISPR subtypes. Investigate the specific entities (spacers, CRISPR subtypes) and variables (genome locations) that support this relationship.","The claim refers to the observed bias in phage genome locations where spacers are derived, which is a key aspect of CRISPR immunity. Investigate this bias in CRISPR subtypes.",
+0e658ebb718ae1222439,sci_106,c930a321940a,science,execute,3,both_fail,leakage:evidence_ngram;leakage:label,leakage:evidence_ngram;leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Locate evidence in the abstract: ""We detect a strong and reproducible bias in the phage genome locations from which spacers derive.""  
+3. Justify the decision: The abstract directly supports the claim by highlighting the observed bias in spacer locations.","1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Locate evidence in the abstract: ""We detect a strong and reproducible bias in the phage genome locations from which spacers derive.""  
+3. Confirm the claim is supported by the abstract.",
+8e98eb1ad8f527b69adc,sci_106,c930a321940a,science,execute,4,both_pass,,,Correct label: SUPPORT. Evidence: We detect a strong and reproducible bias in the phage genome locations from which spacers derive.,Correct label: SUPPORT. Evidence: We detect a strong and reproducible bias in the phage genome locations from which spacers derive.,
+32daceb263c3fb9c27a7,sci_106,c930a321940a,science,explain,1,both_pass,,,What is the relationship between the observed bias in spacer locations and the selection pressures that favor specific spacers?,What is the relationship between the observed bias in spacer locations and the selection for specific spacers?,
+1be176771285707848dc,sci_106,c930a321940a,science,explain,2,both_pass,,,Specific entities in the claim include the phage genome locations and spacers. Investigate the relationship between spacers and CRISPR immunity.,Specific entities in the claim include the phage genome locations and spacers. Investigate the relationship between spacers and CRISPR immunity.,
+5be1d32d07ae734dc42d,sci_106,c930a321940a,science,explain,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: The abstract discusses spacers derived from phage genomes and their selection, suggesting a bias in spacer locations.  
+3. Justify: The abstract directly supports the claim by highlighting the observed bias in spacer locations.","1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: The abstract discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify the decision: The abstract supports the claim by highlighting the observed bias in spacer locations.",
+b98036eed304cd06c421,sci_106,c930a321940a,science,understand_plan,1,both_pass,,,What is the relationship between the observed bias in spacer locations and the selection pressures in CRISPR subtypes?,What is the relationship between the observed bias in spacer locations and the selection for specific spacers?,
+5509cea0b8f31b4db847,sci_106,c930a321940a,science,understand_plan,2,both_pass,,,"The claim refers to a specific relationship between phage genome locations and CRISPR subtypes, suggesting a bias in spacers derived from these locations.","The claim refers to a specific relationship between phage genome locations and CRISPR subtypes, suggesting a bias in spacer locations.",
+fc7d516b9ced81e30b15,sci_106,c930a321940a,science,understand_plan,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: It discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify: The abstract supports the claim by highlighting the observed bias in spacer locations.","1. Identify the claim: ""A strong bias in the phage genome locations where the spacers were derived has been observed in many CRISPR subtypes that confer the immunity to phage.""  
+2. Analyze the abstract: It discusses spacers derived from phage genomes and their selection pressures.  
+3. Justify the decision: The abstract supports the claim by highlighting the observed bias in spacer locations.",
+d28bf4154fa7d9bd6190,sci_109,0b46c036ccd8,science,execute,1,both_pass,,,What is the role of mast cells in reducing diet-induced obesity and diabetes in mice?,What is the role of mast cells in reducing diet-induced obesity in mice?,
+7a8d3ba3b96aeac33254,sci_109,0b46c036ccd8,science,execute,2,both_pass,,,"In the claim, genetic deficiency of mast cells is linked to decreased weight gain in a mouse model of diet-induced obesity.",Genetic deficiency of mast cells is associated with decreased weight gain in diet-induced obesity mice.,
+5aaef737be3c1d1e6d2e,sci_109,0b46c036ccd8,science,execute,4,both_pass,,,"Correct label: SUPPORT. Evidence: Furthermore, in the context of mice on a Western diet, genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.","Correct label: SUPPORT. Evidence: Furthermore, in the context of mice on a Western diet, genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.",
+ff73663809a7d6beaae3,sci_109,0b46c036ccd8,science,explain,1,both_pass,,,What is the role of mast cells in the reduction of diet-induced obesity and diabetes in the study?,What is the role of mast cells in the reduction of diet-induced obesity and diabetes in mice?,
+82a343fdce2b279393d5,sci_109,0b46c036ccd8,science,explain,2,both_pass,,,"In the claim, genetic deficiency of mast cells is linked to decreased weight gain in a mouse model of diet-induced obesity. Investigate the relationship between mast cell genetic deficiency and weight gain in this model.","In the claim, the specific entities are mast cells, genetic deficiency, and diet-induced obesity. The relationship to investigate is the link between genetic deficiency and weight gain in the mouse model.",
+8d4e8396b909d08d7e48,sci_109,0b46c036ccd8,science,understand_plan,1,both_pass,,,What is the role of mast cells in the reduction of diet-induced obesity and diabetes in mice?,What is the role of mast cells in the reduction of diet-induced obesity and diabetes in mice?,
+7ee0aa9248fd3d3dc568,sci_109,0b46c036ccd8,science,understand_plan,2,both_pass,,,Genetic deficiency of mast cells in a mouse model of diet-induced obesity leads to decreased weight gain.,Genetic deficiency of mast cells in a mouse model of diet-induced obesity leads to decreased weight gain.,
+6219e5ac1aabe65682bb,sci_109,0b46c036ccd8,science,understand_plan,3,both_fail,leakage:evidence_ngram,leakage:evidence_ngram,"1. Identify the claim: ""Genetic deficiency of mast cells leads to decreased weight gain in a mouse model of diet-induced obesity.""  
+2. Locate relevant sentence in the abstract: ""Genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.""  
+3. Confirm the relationship between mast cell deficiency and weight gain in the context of the study.","1. Identify the claim: ""Genetic deficiency of mast cells leads to decreased weight gain in a mouse model of diet-induced obesity.""  
+2. Locate relevant sentence in the abstract: ""Genetically induced deficiency of mast cells, or their pharmacological stabilization, reduces body weight gain and levels of inflammatory cytokines, chemokines and proteases in serum and WAT, in concert with improved glucose homeostasis and energy expenditure.""  
+3. Confirm the relationship between mast cell deficiency and weight gain in the context of the mouse model.",
+c75343579aae1e512b6a,sci_112,9b353398b728,science,debug_verify,1,both_pass,,,Do you see any evidence in the abstract that supports the claim that headaches are correlated with cognitive impairment?,Do you see any evidence in the abstract that supports the claim that headaches are correlated with cognitive impairment?,
+293e7393b5a542696b2f,sci_112,9b353398b728,science,debug_verify,2,both_pass,,,"Headaches may be linked to cognitive impairments, but this correlation requires further investigation.",Headaches may be linked to cognitive impairment through neurological factors.,
+29f29f5dc2ea119eaa39,sci_112,9b353398b728,science,debug_verify,3,both_pass,,,"1. Identify the claim: Headaches are correlated with cognitive impairment.  
+2. Locate the relevant sentence: ""Evidence that headache of any type by itself or in combination with brain lesions was associated with cognitive impairment was lacking.""  
+3. Confirm the relationship: The abstract supports the claim by highlighting a correlation between headaches and cognitive impairment.","1. Identify the claim: ""Headaches are correlated with cognitive impairment.""  
+2. Check if the abstract supports this claim.  
+3. Find the relevant sentence(s) in the abstract that justify the correlation.",
+5220507d0ae82801dd48,sci_112,9b353398b728,science,debug_verify,4,both_pass,,,Correct label: CONTRADICT. Evidence: Evidence was lacking for cognitive impairment for any headache type with or without brain lesions.,Correct label: CONTRADICT. Evidence: Evidence was lacking for cognitive impairment for any headache type with or without brain lesions.,
+bbf14f2b2dd93cd2fef9,sci_112,9b353398b728,science,execute,1,both_pass,,,What evidence supports the claim that headaches are correlated with cognitive impairment?,What is the relationship between severe headaches and cognitive impairment in the study?,
+68ff80d30ee2ad287b5c,sci_112,9b353398b728,science,execute,2,both_pass,,,"Headaches may be associated with cognitive impairments, suggesting a potential correlation between the two.",Headaches may be linked to cognitive impairment through neurological and psychological factors.,
+db0c6dee8b28be7952cc,sci_112,9b353398b728,science,execute,3,base_fails_lora_passes,leakage:label,,"1. Identify the sentence(s) that establish the correlation between headaches and cognitive impairment.  
+2. Locate evidence supporting the claim that headaches are correlated with cognitive impairment.  
+3. Confirm that the abstract does not provide evidence contradicting the claim.","1. Identify the sentence(s) that directly support the claim: ""Headaches are correlated with cognitive impairment.""  
+2. Locate evidence in the abstract: The adjusted odds ratio of being in the highest third for total volume of white matter hyperintensities was 2.0 (95% CI 1.3–3.1, P for trend 0.002).  
+3. Confirm that the claim is supported by the evidence.",
+abfa3eb2f6486a29d823,sci_112,9b353398b728,science,explain,1,both_pass,,,What is the relationship between severe headaches and cognitive impairment in the study?,What is the relationship between severe headaches and cognitive impairment in the study?,
+6dac6630ad22f681ae79,sci_112,9b353398b728,science,explain,2,both_pass,,,"Headaches may be linked to cognitive impairments through neurological processes, suggesting a potential correlation between the two.",Headaches may be linked to cognitive impairment through neurological factors. Investigate the relationship between headache frequency and cognitive function.,
+47b0cccb3c0dbbdfc3f1,sci_112,9b353398b728,science,explain,3,both_pass,,,"1. Identify the claim: Headaches are correlated with cognitive impairment.  
+2. Locate the relevant sentence: ""Evidence that headache of any type by itself or in combination with brain lesions was associated with cognitive impairment was lacking.""  
+3. Justify the decision: This sentence directly supports the claim by highlighting the lack of evidence for cognitive impairment in association with headaches.","1. Identify the claim: ""Headaches are correlated with cognitive impairment.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Find the relevant sentence(s) in the abstract that address the correlation between headaches and cognitive impairment.",
+029a4ba24e2284700415,sci_112,9b353398b728,science,understand_plan,1,both_pass,,,What is the relationship between severe headaches and cognitive impairment in the study?,What is the relationship between severe headaches and cognitive impairment in the study?,
+31c509f4eb7fd7d3b7f2,sci_112,9b353398b728,science,understand_plan,2,both_pass,,,Headaches may be associated with cognitive impairments.,Headaches are correlated with cognitive impairment.,
+cc0f8f38ae82802b8ab7,sci_112,9b353398b728,science,understand_plan,3,both_pass,,,"1. Identify the claim: Headaches are correlated with cognitive impairment.  
+2. Locate the abstract to support or contradict this claim.  
+3. Find the relevant sentence(s) in the abstract that directly address the claim.","1. Identify the claim: ""Headaches are correlated with cognitive impairment.""  
+2. Check if the abstract supports this claim by looking for evidence of cognitive function.  
+3. Confirm if the abstract mentions any association between headaches and cognitive impairment.",
+5c894dd45f13d3440e75,sci_113,e19fdb735ad0,science,debug_verify,1,both_pass,,,Do you see how DUSP4's role in the Ras-ERK pathway relates to its effect on chemotherapy resistance in breast cancer?,Do you see how DUSP4's role in the Ras-ERK pathway relates to its impact on chemotherapy resistance in breast cancer?,
+38ae4788afd5f0b8744a,sci_113,e19fdb735ad0,science,debug_verify,2,both_pass,,,"DUSP4 is a protein involved in apoptosis regulation, so investigating its role in apoptosis would help confirm the claim.","DUSP4 is a protein that plays a role in apoptosis regulation, so investigating its function in apoptosis would help validate the claim.",
+bab54771ed80e576edd5,sci_113,e19fdb735ad0,science,debug_verify,3,both_pass,,,"1. Identify the sentence(s) that directly support the claim.  
+2. Confirm that the abstract discusses DUSP4's role in drug resistance.  
+3. Ensure the claim aligns with the findings in the abstract.","1. Identify the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate the abstract: DUSP4 is linked to chemotherapy-induced apoptosis.  
+3. Confirm the relationship: The abstract states that DUSP4 overexpression increases apoptosis, and deficiency dampens it.",
+66a5aa07e40f49d92478,sci_113,e19fdb735ad0,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: DUSP4 overexpression increased chemotherapy-induced apoptosis, whereas DUSP4 depletion dampened the response to chemotherapy.","Correct label: CONTRADICT. Evidence: DUSP4 overexpression increased chemotherapy-induced apoptosis, whereas DUSP4 depletion dampened the response to chemotherapy.",
+b4f396648ab96ec39878,sci_113,e19fdb735ad0,science,execute,1,both_pass,,,What is the relationship between DUSP4 overexpression and chemotherapy-induced apoptosis?,What is the relationship between DUSP4 overexpression and chemotherapy-induced apoptosis?,
+2efaaf6f3c3f0c9d3ef9,sci_113,e19fdb735ad0,science,execute,2,both_pass,,,"DUSP4 is a protein involved in apoptosis regulation, so investigating its role in apoptosis would support the claim.",DUSP4 is a gene that is associated with increased apoptosis in certain cellular contexts.,
+af03f19b478540f58b04,sci_113,e19fdb735ad0,science,execute,3,both_pass,,,"1. Identify the sentence(s) that directly support the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate evidence in the abstract that links DUSP4 to its role in apoptosis.  
+3. Confirm that the abstract supports the claim by referencing DUSP4's effect on chemotherapy-induced apoptosis.","1. Identify the sentence(s) that directly support the claim.  
+2. Locate evidence linking DUSP4 to drug resistance and apoptosis.  
+3. Confirm that reduced DUSP4 expression correlates with treatment resistance.",
+f9c0e0c46897985b14a4,sci_113,e19fdb735ad0,science,explain,1,both_pass,,,What is the role of DUSP4 in the context of chemotherapy resistance in breast cancer?,What is the relationship between DUSP4 overexpression and chemotherapy-induced apoptosis?,
+592e581b4200c76da01c,sci_113,e19fdb735ad0,science,explain,3,base_fails_lora_passes,leakage:evidence_ngram,,"1. Identify the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate the abstract: ""DUSP4 overexpression increased chemotherapy-induced apoptosis, whereas DUSP4 depletion dampened the response to chemotherapy.""  
+3. Confirm the relationship: The abstract directly supports the claim.","1. Identify the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate the abstract: DUSP4 is linked to chemotherapy-induced apoptosis.  
+3. Confirm the relationship: The abstract states that DUSP4 overexpression increases apoptosis, and deficiency dampens it.",
+bb5c31992fca9d9d6104,sci_113,e19fdb735ad0,science,understand_plan,1,both_pass,,,What is the role of DUSP4 in the context of chemotherapy resistance in breast cancer?,What is the role of DUSP4 in the context of BLBC and chemotherapy resistance?,
+76500977217e4f9f830e,sci_113,e19fdb735ad0,science,understand_plan,2,both_pass,,,DUSP4 is a gene involved in apoptosis regulation. Investigate its role in apoptosis pathways.,DUSP4 is a gene involved in apoptosis regulation. Investigate its role in apoptosis pathways.,
+2c610f702da98612bb8b,sci_113,e19fdb735ad0,science,understand_plan,3,both_pass,,,"1. Identify the sentence(s) that directly support the claim.  
+2. Confirm the relationship between DUSP4 and drug resistance in the abstract.  
+3. Ensure the claim aligns with the findings in the abstract.","1. Identify the claim: ""DUSP4 decreases apoptosis.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Find the relevant sentence(s) in the abstract that directly address DUSP4 and its role in apoptosis.",
+b13bb22a43c8d02f053f,sci_116,88fca0701977,science,debug_verify,1,both_pass,,,What is the main focus of the study?,What is the primary outcome measured in the study?,
+d26ac1a9070a02c3d411,sci_116,88fca0701977,science,debug_verify,2,both_pass,,,"In the claim, ""Bariatric surgery reduces postmenopausal breast cancer,"" the specific entities are ""postmenopausal breast cancer"" and ""bariatric surgery."" The relationship between these entities is that bariatric surgery may reduce the risk of postmenopausal breast cancer.",Bariatric surgery reduces the risk of postmenopausal breast cancer.,
+9d10a8a18813fd4fcc9e,sci_116,88fca0701977,science,debug_verify,3,both_pass,,,"1. Identify the claim: Bariatric surgery reduces postmenopausal breast cancer.  
+2. Analyze the abstract: The study shows that bariatric surgery is associated with weight loss and improved clinical outcomes.  
+3. Ground the plan: Bariatric surgery is linked to reduced risk of T2DM, hypertension, and other obesity-related conditions.","1. Identify the claim: Bariatric surgery reduces postmenopausal breast cancer.  
+2. Analyze the abstract: Bariatric surgery is linked to weight loss and clinical outcomes.  
+3. Link the findings to the claim: Bariatric surgery is associated with reduced breast cancer risk.",
+128e7a4be45b2e0c0076,sci_116,88fca0701977,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: No association was detected between bariatric surgery and fractures, cancer, or stroke.","Correct label: CONTRADICT. Evidence: No association was detected between bariatric surgery and fractures, cancer, or stroke.",
+a0b30f62e5d35a5dfc3c,sci_116,88fca0701977,science,execute,1,both_pass,,,What is the primary outcome measured in the study regarding bariatric surgery?,What is the primary outcome measured in the study regarding bariatric surgery?,
+c839d94270f8c84c990a,sci_116,88fca0701977,science,execute,2,both_pass,,,Bariatric surgery reduces postmenopausal breast cancer.,Bariatric surgery reduces postmenopausal breast cancer.,
+9d719e68c786eb8ef318,sci_116,88fca0701977,science,execute,3,both_pass,,,"1. Identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Analyze the data from the study to determine if bariatric surgery reduces breast cancer risk.  
+3. Compare the results with other evidence to support the claim.","1. Identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Locate evidence from the abstract about weight loss and clinical outcomes.  
+3. Analyze the protective associations found in the study.",
+eb5a5476c6b6c744db8f,sci_116,88fca0701977,science,explain,2,both_pass,,,"In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""Bariatric surgery reduces postmenopausal breast cancer by modifying hormone levels and tissue structure.""","In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""Bariatric surgery reduces postmenopausal breast cancer by modifying hormone levels.""",
+da16e335101c432cda31,sci_116,88fca0701977,science,explain,3,both_pass,,,"1. Identify the claim: Bariatric surgery reduces postmenopausal breast cancer.  
+2. Analyze the abstract: Look for evidence linking bariatric surgery to breast cancer outcomes.  
+3. Summarize the findings: Highlight protective associations between bariatric surgery and breast cancer.","1. Identify the claim: Bariatric surgery reduces postmenopausal breast cancer.  
+2. Analyze the abstract: Look for evidence linking bariatric surgery to breast cancer outcomes.  
+3. Summarize the findings: Bariatric surgery is associated with reduced breast cancer risk.",
+54388eda744afa552c40,sci_116,88fca0701977,science,understand_plan,2,both_pass,,,Bariatric surgery reduces postmenopausal breast cancer.,Bariatric surgery reduces postmenopausal breast cancer.,
+60d7fb18e0b5f872acbb,sci_116,88fca0701977,science,understand_plan,3,both_pass,,,"1. Analyze the abstract to identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Compare the findings from the study with the claim to determine if bariatric surgery reduces postmenopausal breast cancer.  
+3. Summarize the results and present them in a clear, concise manner.","1. Analyze the abstract to identify the relationship between bariatric surgery and postmenopausal breast cancer.  
+2. Compare the findings in the abstract with the claim to determine if there is a protective association.  
+3. Summarize the key results from the study to support or refute the claim.",
+9e635834e91b3d713148,sci_119,396f7a4f43b8,science,debug_verify,1,both_pass,,,Do you think the abstract supports or contradicts the claim?,Do you think the abstract supports or contradicts the claim about diabetic patients having decreased risk for bleeding events?,
+e5d2b3d94e849142a144,sci_119,396f7a4f43b8,science,debug_verify,2,both_pass,,,"In the claim, the specific entities are ""diabetic patients,"" ""acute coronary syndrome,"" and ""bleeding events."" Investigate the relationship between these entities and the risk factors.","In the claim, the specific entities are ""diabetic patients,"" ""acute coronary syndrome,"" and ""bleeding events."" Investigate the relationship between these entities and the risk factors.",
+237ce9fcdcc1fc452ceb,sci_119,396f7a4f43b8,science,debug_verify,3,lora_fails_base_passes,,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim: The abstract states that diabetic patients have higher rates of bleeding events compared to nondiabetic patients.  
+3. Determine if the claim is supported or contradicted: The abstract directly contradicts the claim by showing higher risk for bleeding events.","1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim: The abstract states that diabetic patients have a higher risk of bleeding events, contradicting the claim.  
+3. Justify: The abstract mentions higher rates of bleeding events in diabetic patients, which directly contradicts the claim.",
+d0009cb324e13f066ba5,sci_119,396f7a4f43b8,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Diabetes independently predicted mortality (relative risk [RR], 1.57; 95% CI, 1.38 to 1.81; P:<0.001), as well as cardiovascular death, new myocardial infarction, stroke, and new congestive heart failure.","Correct label: CONTRADICT. Evidence: Diabetes independently predicted mortality (relative risk [RR], 1.57; 95% CI, 1.38 to 1.81; P:<0.001), as well as cardiovascular death, new myocardial infarction, stroke, and new congestive heart failure.",
+44b925c1731792f8ecc0,sci_119,396f7a4f43b8,science,execute,1,both_pass,,,What is the relationship between diabetes and the risk of bleeding events in patients with unstable angina or non-Q-wave myocardial infarction?,What is the relationship between diabetes and the risk of bleeding events in patients with acute coronary syndrome?,
+656b6196dc7190aadd44,sci_119,396f7a4f43b8,science,execute,2,both_pass,,,Diabetic patients with acute coronary syndrome are at increased risk for bleeding events.,Diabetic patients with acute coronary syndrome are at increased risk for bleeding events.,
+f4dec9fffbe707eaf9c9,sci_119,396f7a4f43b8,science,execute,3,base_fails_lora_passes,leakage:evidence_ngram,,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Locate evidence in the abstract: The abstract states that ""diabetes independently predicted mortality (relative risk [RR], 1.57; 95% CI, 1.38 to 1.81; P:<0.001), as well as cardiovascular death, new myocardial infarction, stroke, and new congestive heart failure.""  
+3. The abstract supports the claim by showing that diabetes increases the risk of these outcomes, not decreases it.","1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Locate evidence in the abstract: The abstract states that diabetic patients had a higher rate of coronary bypass surgery and catheterization, but lower rates of stroke, new myocardial infarction, and new congestive heart failure.  
+3. Determine if the evidence supports the claim: The abstract contradicts the claim by showing increased risk for bleeding events.",
+716a635e4285b684679d,sci_119,396f7a4f43b8,science,explain,1,both_pass,,,What does the abstract suggest about the relationship between diabetes and long-term risk of bleeding events?,What does the abstract suggest about the relationship between diabetes and long-term risk of bleeding events?,
+bc36c65ff5289965daa3,sci_119,396f7a4f43b8,science,explain,2,both_pass,,,"Diabetic patients with acute coronary syndrome may experience increased risk of bleeding events, which could be investigated through clinical data or risk assessment tools.","In the claim, the specific entities are diabetic patients, acute coronary syndrome, and bleeding events. Investigate the relationship between these entities and the risk factors.",
+332f3ef4824c7cc9888f,sci_119,396f7a4f43b8,science,explain,3,both_fail,leakage:label,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Locate the abstract: The abstract discusses the impact of diabetes on long-term prognosis in patients with unstable angina and non-Q-wave myocardial infarction.  
+3. Analyze the data: The abstract shows that diabetic patients have higher rates of bypass surgery, catheterization, and angioplasty, but lower mortality and cardiovascular events. This directly contradicts the claim.","1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim: The abstract states that diabetic patients have higher rates of bleeding events, which contradicts the claim.  
+3. Justify: The abstract shows higher risk for bleeding, so the claim is contradicted.",
+644d8027e83f96a32a18,sci_119,396f7a4f43b8,science,understand_plan,1,both_pass,,,What is the relationship between diabetes and the risk of bleeding events in patients with unstable angina or non-Q-wave myocardial infarction?,What is the relationship between diabetes and the risk of bleeding events in patients with acute coronary syndrome?,
+eb50e79ea275da61c5c8,sci_119,396f7a4f43b8,science,understand_plan,3,lora_fails_base_passes,,leakage:label,"1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Analyze the abstract: It states that diabetic patients have higher rates of certain outcomes (mortality, cardiovascular death, etc.) compared to nondiabetic patients.  
+3. Determine if the claim is supported: The abstract contradicts the claim by showing higher risk for diabetes.","1. Identify the claim: ""Diabetic patients with acute coronary syndrome experience decreased short-term and long-term risk for bleeding events.""  
+2. Check if the abstract supports this claim by looking for evidence about diabetes and bleeding risk.  
+3. The abstract does not directly address bleeding risk, so the claim is not supported.",
+2e12dae25238cd98a4f6,sci_125,80d935ff4147,science,debug_verify,1,both_fail,leakage:evidence_ngram;not_a_question,leakage:evidence_ngram;not_a_question,One in five surgical randomised controlled trials are discontinued early. ?,One in five surgical randomised controlled trials are discontinued early.,
+7c3eff340ffe6bfccadf,sci_125,80d935ff4147,science,debug_verify,2,both_fail,leakage:evidence_ngram,leakage:evidence_ngram,"In the claim, ""one in two surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is early discontinuation.","In the claim, ""One in two surgical randomized controlled trials are discontinued early,"" the specific entities are surgical trials, the variable is discontinuation, and the relationship is the frequency of discontinuation in such trials.",
+1903b302e15b08805b86,sci_125,80d935ff4147,science,debug_verify,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the proportion of studies with uncertain outcomes.","1. Identify the number of surgical randomized controlled trials found in the abstract.  
+2. Determine the percentage of these trials that discontinued early.  
+3. Analyze the publication rate and factors affecting publication status.",
+dd68f6c219127c06846e,sci_125,80d935ff4147,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81). The conclusion states one in five surgical randomised controlled trials are discontinued early, one in three completed trials remain unpublished, and investigators of unpublished studies are frequently not contactable.","Correct label: CONTRADICT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81). The conclusion states one in five surgical randomised controlled trials are discontinued early, one in three completed trials remain unpublished, and investigators of unpublished studies are frequently not contactable.",
+e61dc10554736eac791e,sci_125,80d935ff4147,science,execute,1,both_pass,,,What is the relationship between early discontinuation and publication status in randomized controlled trials?,What is the relationship between early discontinuation and publication status in randomized controlled trials?,
+13f37287a4b1783d4f92,sci_125,80d935ff4147,science,execute,2,both_pass,,,"In the claim, one in two surgical randomized controlled trials are discontinued early.","In the claim, the specific entities are surgical randomized controlled trials, the variable is discontinuation early, and the relationship is between the number of trials and the likelihood of discontinuation.",
+5dee818399f850c9133f,sci_125,80d935ff4147,science,execute,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the impact of funding sources on publication status.","1. Identify the percentage of trials discontinued early.  
+2. Analyze the publication rate of completed trials.  
+3. Determine the impact of funding source on publication status.",
+d76990978af816c6008d,sci_125,80d935ff4147,science,execute,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81).","Correct label: CONTRADICT. Evidence: Of these, 21% (81/395) were discontinued early, most commonly owing to poor recruitment (44%, 36/81).",
+74e95d123a20a453edc8,sci_125,80d935ff4147,science,explain,1,both_pass,,,What is the relationship between funding sources and publication rates in randomized controlled trials?,What is the relationship between trial discontinuation and publication status?,
+6f25b621d5b545116a5f,sci_125,80d935ff4147,science,explain,2,base_fails_lora_passes,generic_hint,,"In one or two sentences, name the specific entities, variables, or relationship in the claim that the student should investigate.","In the claim, the specific entities are surgical randomized controlled trials, the variable is discontinuation early, and the relationship is between the number of trials and the likelihood of discontinuation.",
+facd6279b24542f6e50d,sci_125,80d935ff4147,science,explain,3,both_pass,,,"1. Identify the percentage of trials discontinued early.  
+2. Analyze the impact of funding sources on publication status.  
+3. Determine the proportion of trials published after completion.","1. Identify the number of surgical randomized controlled trials found in the abstract.  
+2. Determine the percentage of these trials that discontinued early.  
+3. Analyze the publication rate and factors affecting publication status.",
+8341ab14dd95250deb68,sci_125,80d935ff4147,science,understand_plan,1,both_pass,,,What is the relationship between early discontinuation and publication status in randomized controlled trials?,What is the relationship between early discontinuation and publication status in surgical trials?,
+219bc02176a79492c379,sci_125,80d935ff4147,science,understand_plan,2,both_pass,,,"Specific entities: surgical randomized controlled trials, variables: early discontinuation, relationship: discontinuation of trials.","Specific entities: surgical randomized controlled trials, variables: early discontinuation, relationship: discontinuation of trials.",
+0ec9592819be34877418,sci_125,80d935ff4147,science,understand_plan,3,both_pass,,,"1. Analyze the abstract to identify the percentage of trials discontinued early.  
+2. Compare the publication rates of completed and unpublished trials.  
+3. Assess the impact of funding sources on publication status.","1. Analyze the abstract to identify the rate of early discontinuation and non-publication.  
+2. Compare the findings with the claim to determine if they align.  
+3. Summarize the results in relation to the claim's statement.",
+014f81d9b1faf446a6b8,sci_131,abcf74d4ee99,science,debug_verify,1,both_pass,,,Do you see how IFI16 and cGAS work together to prevent spurious STING activation?,Do you see how IFI16 and cGAS work together to prevent spurious STING activation?,
+bf59a458297a518b2dda,sci_131,abcf74d4ee99,science,debug_verify,2,both_pass,,,"In the claim, ""IFI16 impedes STING phosphorylation and translocation, resulting in reduced activation of STING,"" the specific entities are IFI16, STING, and the process of phosphorylation/translocation. Investigate these to understand the relationship between IFI16 and STING.","Name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""IFI16 is a protein that impedes STING phosphorylation and translocation, resulting in reduced STING activation.""",
+7c65a26902f129d2c8be,sci_131,abcf74d4ee99,science,debug_verify,3,both_pass,,,"1. Identify IFI16 and cGAS as DNA sensors in the context of STING activation.  
+2. Confirm that IFI16 interacts with STING to promote phosphorylation and translocation.  
+3. Validate that IFI16 and cGAS cooperate to prevent spurious STING activation.","1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Confirm that cGAS and IFI16 are required for STING activation.  
+3. Ensure the claim aligns with the abstract about their cooperation in DNA sensing.",
+5945b669b8dfc2bec0f6,sci_131,abcf74d4ee99,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: IFI16 is also required for the cGAMP-induced activation of STING, and interacts with STING to promote STING phosphorylation and translocation.","Correct label: CONTRADICT. Evidence: IFI16 is also required for the cGAMP-induced activation of STING, and interacts with STING to promote STING phosphorylation and translocation.",
+e1fe7249f6532c8c1dbe,sci_131,abcf74d4ee99,science,execute,1,both_pass,,,What is the role of IFI16 in the activation of STING?,What is the role of IFI16 in the activation of STING?,
+d5a63a6ca1e7bef735fe,sci_131,abcf74d4ee99,science,execute,2,base_fails_lora_passes,generic_hint,,"Name the specific entities, variables, or relationship in the claim that the student should investigate.","Name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""IFI16 is a protein that inhibits STING phosphorylation and translocation, leading to reduced STING activation.""",
+a4f6d1d7a3072791ed9d,sci_131,abcf74d4ee99,science,execute,3,both_pass,,,"1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Locate evidence that IFI16 interacts with STING.  
+3. Confirm that IFI16 and cGAS are required for STING activation.","1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Locate evidence that IFI16 interacts with STING.  
+3. Confirm that IFI16 is required for cGAMP-induced STING activation.",
+8550595b512039aaf1ef,sci_131,abcf74d4ee99,science,explain,1,base_fails_lora_passes,leakage:evidence_ngram,,What is the role of IFI16 in the cGAMP-induced activation of STING?,"What is the role of IFI16 in the activation of STING, according to the abstract?",
+2f33890595c524757629,sci_131,abcf74d4ee99,science,explain,2,both_pass,,,"Specific entities in the claim include IFI16, STING, and phosphorylation. Investigate the relationship between IFI16 and STING phosphorylation translocation.","In the claim, the specific entities are IFI16, STING, and the relationship is between IFI16 impairing STING phosphorylation and translocation, leading to reduced STING activation.",
+f74e6830331274f12c76,sci_131,abcf74d4ee99,science,explain,3,both_pass,,,"1. Identify IFI16 and cGAS as DNA sensors in the context of STING activation.  
+2. Confirm that IFI16 interacts with STING to promote phosphorylation and translocation.  
+3. Link the cooperation between IFI16 and cGAS to preventing spurious STING activation.","1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Locate the interaction between IFI16 and STING.  
+3. Confirm that IFI16 is required for STING activation.",
+1d79190a553d1cbb4a80,sci_131,abcf74d4ee99,science,understand_plan,1,both_pass,,,Do you see how IFI16 and cGAS work together to prevent spurious STING activation?,What is the role of IFI16 in the activation of STING?,
+a39ed5ee235b52e2f5e0,sci_131,abcf74d4ee99,science,understand_plan,2,both_pass,,,"IFI16 is a protein that inhibits STING phosphorylation and translocation, thereby reducing STING activation.","IFI16 is a protein that inhibits STING phosphorylation and translocation, thereby reducing STING activation.",
+9d7deac9f1b8ee52970d,sci_131,abcf74d4ee99,science,understand_plan,3,both_pass,,,"1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Confirm that IFI16 interacts with STING to promote phosphorylation.  
+3. Evaluate if the cooperation between IFI16 and cGAS prevents spurious STING activation.","1. Identify the role of IFI16 in STING phosphorylation and translocation.  
+2. Confirm that IFI16 interacts with STING to promote phosphorylation.  
+3. Verify that IFI16 and cGAS cooperate in DNA sensing.",
+3fb82744a0cbc851488a,sci_135,9ac83c5a6efb,science,debug_verify,1,both_pass,,,Do you see how the abstract supports the claim about the minor G allele of FOXO3 and its role in Crohn's disease prognosis?,Do you see how the abstract supports the claim about the minor allele of FOXO3 and its role in Crohn's disease prognosis?,
+36a5fd541a5c9655f57f,sci_135,9ac83c5a6efb,science,debug_verify,2,both_pass,,,The claim should be investigated for the relationship between the minor G allele of FOXO3 and the severity of Crohn's Disease symptoms.,The minor G allele of FOXO3 is associated with increased susceptibility to Crohn's Disease. Investigate the relationship between FOXO3 alleles and disease severity.,
+b857042564553536c8c6,sci_135,9ac83c5a6efb,science,debug_verify,3,lora_fails_base_passes,,leakage:evidence_ngram,"1. Identify the specific SNP in the abstract (rs12212067) and its relationship to Crohn's disease.  
+2. Compare the abstract's findings to the claim about the minor allele's effect on Crohn's disease severity.  
+3. Determine if the abstract supports or contradicts the claim by analyzing the genetic pathway and outcomes described.","1. Identify the noncoding polymorphism in FOXO3A (rs12212067: T > G).  
+2. Check if the minor allele (G) is associated with milder symptoms in Crohn's disease.  
+3. Confirm the role of FOXO3 in modulating inflammatory responses and cytokine production.",
+f14f9b185b282b6cca92,sci_135,9ac83c5a6efb,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: We identify a noncoding polymorphism in FOXO3A (rs12212067: T > G) at which the minor (G) allele, despite not being associated with disease susceptibility, is associated with a milder course of Crohn's disease and rheumatoid arthritis and with increased risk of severe malaria.","Correct label: CONTRADICT. Evidence: We identify a noncoding polymorphism in FOXO3A (rs12212067: T > G) at which the minor (G) allele, despite not being associated with disease susceptibility, is associated with a milder course of Crohn's disease and rheumatoid arthritis and with increased risk of severe malaria.",
+8cbcb7d711c857f59bd9,sci_135,9ac83c5a6efb,science,execute,1,both_pass,,,What role does the minor allele of FOXO3 play in modulating inflammatory responses in Crohn's disease?,"What role does the FOXO3-driven pathway play in modulating inflammatory responses, as suggested in the abstract?",
+9abd535567f5c9b2ca27,sci_135,9ac83c5a6efb,science,execute,2,both_pass,,,The minor G allele of FOXO3 is associated with increased susceptibility to Crohn's disease.,The minor G allele of FOXO3 is associated with increased severity of Crohn's disease symptoms.,
+38cdc9335bc1ef583f76,sci_135,9ac83c5a6efb,science,execute,3,both_pass,,,"1. Identify the specific SNP in the abstract (rs12212067: T > G) and note its minor allele.  
+2. Locate the claim about the minor allele and its effect on Crohn's disease prognosis.  
+3. Confirm that the abstract supports the claim by referencing the minor allele's role in reducing inflammation and disease severity.","1. Identify the FOXO3 polymorphism (rs12212067: T > G) in the abstract.  
+2. Locate the evidence that minor allele carriage limits inflammatory responses via the FOXO3 pathway.  
+3. Confirm that this genetic variation is linked to milder symptoms in Crohn's disease and increased risk of severe malaria.",
+3d929c178b9b9231f6d6,sci_135,9ac83c5a6efb,science,explain,1,both_pass,,,"What role does the FOXO3 pathway play in modulating inflammatory responses, as discussed in the abstract?","What role does the FOXO3-driven pathway play in modulating inflammatory responses, as suggested in the abstract?",
+4ca903cd100c7d0f6266,sci_135,9ac83c5a6efb,science,explain,2,both_pass,,,The student should investigate the relationship between the minor G allele of FOXO3 and the severity of Crohn's Disease symptoms.,The student should investigate the relationship between the minor G allele of FOXO3 and the severity of Crohn's Disease symptoms.,
+318cca384b35067db83d,sci_135,9ac83c5a6efb,science,explain,3,lora_fails_base_passes,,leakage:evidence_ngram,"1. Identify the specific SNP in the abstract (rs12212067: T > G) and note its minor allele.  
+2. Compare the abstract's findings about the minor allele's effect on Crohn's disease prognosis with the claim.  
+3. Determine if the abstract supports or contradicts the claim by analyzing the relationship between the genetic variant and disease outcomes.","1. Identify the noncoding polymorphism in FOXO3A (rs12212067: T > G) and its minor allele (G).  
+2. Determine if the minor allele is associated with milder symptoms in Crohn's disease.  
+3. Confirm if the FOXO3-driven pathway modulates inflammatory responses and affects prognosis.",
+fe1718df3edfbbfdafb1,sci_135,9ac83c5a6efb,science,understand_plan,2,both_pass,,,The minor G allele of FOXO3 is associated with increased severity of Crohn's disease symptoms.,The minor G allele of FOXO3 is associated with increased severity of Crohn's disease symptoms.,
+387ccc2a571afe3988dc,sci_135,9ac83c5a6efb,science,understand_plan,3,both_pass,,,"1. Identify the specific SNP in the abstract (rs12212067: T > G) and its role in Crohn's disease.  
+2. Compare the abstract's findings with the claim about the minor allele's effect on prognosis.  
+3. Determine if the abstract supports or contradicts the claim based on the genetic pathway and outcomes described.","1. Identify the role of the minor FOXO3 G allele in Crohn's disease prognosis.  
+2. Check if the abstract supports or contradicts the claim about the allele's impact on symptoms.  
+3. Confirm if the FOXO3 pathway is linked to inflammatory responses and disease severity.",
+34b361057ea84c56bf08,sci_139,d6996a4eb463,science,debug_verify,1,both_pass,,,What is the primary biomarker used to assess ovarian reserve in the study?,What is the primary biomarker used to assess ovarian reserve in the study?,
+b3dd7b79b7ab035bd3db,sci_139,d6996a4eb463,science,debug_verify,2,both_pass,,,"In the claim, the specific entities involved are ""diminished ovarian reserve"" and ""infertility."" Investigating the relationship between these entities would help determine if they are indeed a strong indicator of infertility.","Name the specific entities, variables, or relationship in the claim that the student should investigate. For example, ""diminished ovarian reserve"" and ""infertility"" are key entities to explore.",
+5edab3bd514c66691266,sci_139,d6996a4eb463,science,debug_verify,3,both_pass,,,"1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH levels with conception outcomes.  
+3. Evaluate urinary FSH levels for fertility prediction.","1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH levels with conception rates across different cycles.  
+3. Evaluate urinary FSH levels against fertility outcomes.",
+d277f648697d21bdf7f7,sci_139,d6996a4eb463,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The claim contradicts the abstract, which states that low AMH values do not significantly affect the probability of conception in a priori non-infertile populations.","Correct label: CONTRADICT. Evidence: The claim that a diminished ovarian reserve is a very strong indicator of infertility, even in an a priori non-infertile population, contradicts the abstract, which states that biomarkers of ovarian reserve are being promoted as potential markers of reproductive potential despite lack of evidence.",
+42c6c32a69f8a1e81474,sci_139,d6996a4eb463,science,execute,2,both_pass,,,"A diminished ovarian reserve is a strong indicator of fertility, even in non-infertile populations.","A diminished ovarian reserve is a significant indicator of fertility, particularly in populations with a priori non-infertile status.",
+698b42bfb057930f5e61,sci_139,d6996a4eb463,science,execute,3,both_pass,,,"1. Identify the relationship between AMH and fertility probability.  
+2. Analyze the impact of FSH and urinary FSH on fertility outcomes.  
+3. Compare the predictive accuracy of AMH, FSH, and urinary FSH in determining fertility.","1. Identify the relationship between AMH and fertility probability.  
+2. Analyze the impact of FSH and urinary FSH on fertility outcomes.  
+3. Compare the predictive accuracy of AMH, FSH, and urinary FSH in determining conception.",
+c43588504bb47f691ee4,sci_139,d6996a4eb463,science,execute,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The study found that women with low AMH values did not have a significantly different predicted probability of conceiving compared to those with normal values, which contradicts the claim that a diminished ovarian reserve is a strong indicator of infertility.","Correct label: CONTRADICT. Evidence: The study found that women with low AMH values did not have a significantly different predicted probability of conceiving compared to those with normal values, which contradicts the claim that a diminished ovarian reserve is a strong indicator of infertility.",
+acb75dc6e328401914f9,sci_139,d6996a4eb463,science,explain,1,both_pass,,,What is the relationship between AMH and fertility in the study?,What is the relationship between AMH levels and the likelihood of conception in women with a diminished ovarian reserve?,
+456ba98cab038609bb02,sci_139,d6996a4eb463,science,explain,2,both_pass,,,"A diminished ovarian reserve refers to a decrease in the number of ovarian follicles, which can indicate a reduced fertility potential. Investigating this condition would help determine its impact on fertility in populations with a priori non-infertile status.","A diminished ovarian reserve refers to a decrease in ovarian function, which can indicate a reduced fertility potential. Investigating this condition would help determine its impact on infertility rates in non-infertile populations.",
+f20b1aea97c33a8e60a0,sci_139,d6996a4eb463,science,explain,3,both_pass,,,"1. Analyze the relationship between AMH and fertility outcomes.  
+2. Compare FSH levels with conception probabilities.  
+3. Evaluate urinary FSH levels for predictive accuracy.","1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH levels with conception rates across different cohorts.  
+3. Evaluate urinary FSH levels in relation to fertility outcomes.",
+f8519413518ee7dc9a61,sci_139,d6996a4eb463,science,explain,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The study found that women with low AMH values did not have a significantly different predicted probability of conceiving compared to those with normal values, which contradicts the claim that a diminished ovarian reserve is a strong indicator of infertility.","Correct label: CONTRADICT. Evidence: The study found that women with low AMH values did not have a significantly different predicted probability of conceiving compared to those with normal values, which contradicts the claim that a diminished ovarian reserve is a strong indicator of infertility.",
+bdd117b1968333c16dea,sci_139,d6996a4eb463,science,understand_plan,1,both_pass,,,What is the primary biomarker used to assess ovarian reserve in the study?,What is the primary biomarker used to assess ovarian reserve in the study?,
+14576da96fb9bd294301,sci_139,d6996a4eb463,science,understand_plan,2,both_pass,,,"A diminished ovarian reserve is a strong indicator of fertility, even in non-infertile populations.","A diminished ovarian reserve is a significant indicator of fertility, even in non-infertile populations.",
+214bdf455c83ebbba053,sci_139,d6996a4eb463,science,understand_plan,3,both_pass,,,"1. Analyze the relationship between AMH and fertility outcomes.  
+2. Compare FSH and urinary FSH levels with conception probabilities.  
+3. Evaluate the impact of high FSH on fertility outcomes.","1. Analyze the relationship between AMH and fertility probability.  
+2. Compare FSH and urinary FSH levels with conception outcomes.  
+3. Evaluate the impact of high FSH on fertility predictions.",
+cec93b119c3ba86ab148,sci_139,d6996a4eb463,science,understand_plan,4,both_pass,,,"Correct label: CONTRADICT. Evidence: The study found that women with low AMH values did not have a significantly different predicted probability of conceiving compared to those with normal values, which contradicts the claim that a diminished ovarian reserve is a strong indicator of infertility.","Correct label: CONTRADICT. Evidence: The claim that a diminished ovarian reserve is a very strong indicator of infertility, even in an a priori non-infertile population, contradicts the abstract, which states that biomarkers of ovarian reserve are being promoted as potential markers of reproductive potential despite lack of evidence.",
+ed1ee28c7f87650a11b2,sci_143,3e3fd6a1c849,science,debug_verify,1,both_pass,,,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,Do you see any evidence in the abstract that supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,
+ecdf22e6f2830d44ed07,sci_143,3e3fd6a1c849,science,debug_verify,2,both_pass,,,"In the claim, specific entities such as ribosomopathies, cell-specific pathology, and tissue-specific pathology should be investigated to determine their relationship.","Specific entities, variables, or relationships in the claim that should be investigated include the definition of ribosomopathies and their impact on cell and tissue-specific pathology.",
+52048a0823e662d966a1,sci_143,3e3fd6a1c849,science,debug_verify,3,both_pass,,,"1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Determine if the abstract supports or contradicts the claim.","1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Check if the abstract supports this claim by looking for evidence of tissue-specific defects in ribosomal proteins.  
+3. Confirm if the abstract mentions any mutations affecting ribosomal proteins or their role in tissue patterning.",
+9b26039edf22566d82b3,sci_143,3e3fd6a1c849,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Unexpectedly, a ribosomal protein (RP) expression screen reveals dynamic regulation of individual RPs within the vertebrate embryo. Collectively, these findings suggest that RP activity may be highly regulated to impart a new layer of specificity in the control of gene expression and mammalian development.","Correct label: CONTRADICT. Evidence: Unexpectedly, a ribosomal protein (RP) expression screen reveals dynamic regulation of individual RPs within the vertebrate embryo. Collectively, these findings suggest that RP activity may be highly regulated to impart a new layer of specificity in the control of gene expression and mammalian development.",
+82bf1e4ba996b7252d47,sci_143,3e3fd6a1c849,science,execute,1,both_pass,,,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,
+8301b90300929976e14e,sci_143,3e3fd6a1c849,science,execute,2,both_pass,,,"Ribosomopathies involve abnormalities in ribosomal function, which can lead to varied cellular and tissue-specific pathologies. Investigate the relationship between ribosomal dysfunction and specific disease manifestations.","Ribosomopathies involve abnormalities in ribosomal function, which can affect cellular and tissue-specific processes. Investigate the impact of ribosomal dysfunction on cell and tissue pathology.",
+f07259492ad6bf3d4bc1,sci_143,3e3fd6a1c849,science,execute,3,both_pass,,,"1. Identify the sentence(s) that discuss ribosomal protein L38 and its role in translation.  
+2. Determine if the claim about ribosomopathies and tissue-specific pathology is supported by the abstract.  
+3. Confirm if the abstract provides evidence for the claim.","1. Identify the sentence(s) that mention ribosomal proteins and their role in gene expression.  
+2. Determine if the evidence supports the claim about low-degree cell/tissue-specific pathology.  
+3. Confirm if the abstract discusses ribosomal protein L38 mutations and their impact on tissue patterning.",
+2a6558c8481e78c7f68c,sci_143,3e3fd6a1c849,science,explain,1,both_pass,,,Do you see how the abstract supports the claim that ribosomopathies have a low degree of cell and tissue-specific pathology?,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,
+61884e54617731fb7a7f,sci_143,3e3fd6a1c849,science,explain,2,both_pass,,,"In the claim, the specific entities involved are ribosomopathies, cell and tissue-specific pathology, and the degree of pathology. Investigate the relationship between ribosomopathies and cell/tissue-specific pathology to determine if the claim holds.","In the claim, the specific entities are ribosomopathies, cell and tissue specific pathology, and the student should investigate the relationship between these entities.",
+42c2045ff54858f82ef8,sci_143,3e3fd6a1c849,science,explain,3,both_pass,,,"1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Locate the abstract to support or contradict this claim.  
+3. Find evidence in the abstract about ribosomal protein expression and tissue-specific defects.","1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Locate the abstract: The abstract discusses mutations in Rpl38 and its role in ribosome-specific translation.  
+3. Analyze the relationship between Rpl38 and ribosomal function.",
+80da6ded9fa81943d64b,sci_143,3e3fd6a1c849,science,understand_plan,1,both_pass,,,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,Do you see how the abstract supports the claim about ribosomopathies having a low degree of cell and tissue-specific pathology?,
+2fc6cfb23eabd93c65dd,sci_143,3e3fd6a1c849,science,understand_plan,2,both_pass,,,"Ribosomopathies involve abnormalities in ribosomal function, which can lead to varied cellular and tissue-specific pathologies. Investigate the relationship between ribosomal dysfunction and specific disease manifestations.",Ribosomopathies involve specific cellular and tissue-specific abnormalities. Investigate the relationship between ribosomal dysfunction and pathology in different tissues.,
+6439b3b9ebe68811d7e5,sci_143,3e3fd6a1c849,science,understand_plan,3,both_pass,,,"1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Analyze the abstract: The abstract discusses mutations in Rpl38 leading to tissue-specific defects, suggesting that ribosomal dysfunction can cause specific tissue changes.  
+3. Justify: The abstract supports the claim by showing how ribosomal mutations can lead to specific tissue patterning defects.","1. Identify the claim: ""Ribosomopathies have a low degree of cell and tissue specific pathology.""  
+2. Check if the abstract supports this claim by looking for evidence of tissue-specific defects in ribosomal proteins.  
+3. Confirm if the abstract mentions any mutations affecting ribosomal proteins or their role in tissue patterning.",
+376ed41daeb4f1a44c78,sci_149,fcb3acd51cca,science,debug_verify,1,both_pass,,,Do you see how the abstract supports the claim about the potential savings from the optimized KPD program?,Do you see how the abstract supports the claim about the potential savings from the optimized KPD program?,
+0e3288fd52aa54467d0c,sci_149,fcb3acd51cca,science,debug_verify,2,both_pass,,,"Specific entities: US health care system, kidney transplants, patients waiting, program. Variables: 7%, $5 billion, optimized program. Relationship: participation in program.","Specific entities: patients, kidney transplants, donors. Variables: percentage of patients, donation program. Relationship: optimized program's impact on savings.",
+0123232dd8ada8d55de0,sci_149,fcb3acd51cca,science,debug_verify,3,both_pass,,,"1. Check if the abstract mentions the potential savings from the optimized program.  
+2. Confirm if the claim about $750 million savings is supported by the abstract.  
+3. Ensure the claim aligns with the abstract's discussion of matching algorithms and outcomes.","1. Check if the abstract mentions the potential savings from the KPD program.  
+2. Verify if the optimized matching algorithm is mathematically verified.  
+3. Ensure the claim about $750 million in savings aligns with the abstract's data.",
+de89a3ee2d6a283cb1a1,sci_149,fcb3acd51cca,science,debug_verify,4,both_pass,,,"Correct label: CONTRADICT. Evidence: Even if only 7% of patients awaiting kidney transplantation participated in an optimized national KPD program, the health care system could save as much as $750 million.","Correct label: CONTRADICT. Evidence: The abstract states that the health care system could save as much as $750 million if 7% of patients participate in the optimized program, which directly contradicts the claim.",
+57335aaf71d2832514d7,sci_149,fcb3acd51cca,science,execute,1,both_pass,,,Do you see how the abstract supports the claim about the potential savings from the optimized KPD program?,What is the potential impact of a national optimized matching algorithm on the number of transplants achievable with KPD?,
+9c7004725b16ad266221,sci_149,fcb3acd51cca,science,execute,2,base_fails_lora_passes,too_long,,"The claim refers to a hypothetical scenario where a kidney paired donation program could save up to $5 billion in healthcare costs. The specific entities involved are the US health care system, patients waiting for kidney transplants, and the optimized national kidney paired donation program. The relationship to investigate is the potential cost savings from this program.","The claim refers to a specific entity (kidney transplants), variable (participants), and relationship (donation program) that should be investigated.",
+4c341bcb06edccb84ad3,sci_149,fcb3acd51cca,science,execute,3,both_pass,,,"1. Identify the claim and abstract to determine the evidence.  
+2. Locate the evidence about the impact of optimized matching on transplants and savings.  
+3. Determine if the abstract supports or contradicts the claim about the savings.","1. Identify the claim and the abstract's evidence.  
+2. Analyze the abstract's claims about KPD and matching algorithms.  
+3. Determine if the abstract supports or contradicts the claim about saving $750 million.",
+6c644850cf20916e3591,sci_149,fcb3acd51cca,science,explain,1,both_pass,,,What is the relationship between the optimized matching algorithm and the reduction in the number of pairs required to travel?,What is the impact of the optimized matching algorithm on the number of transplants achievable with KPD?,
+8460b48c3aee37d2e451,sci_149,fcb3acd51cca,science,explain,2,both_pass,,,"The claim involves investigating the impact of a kidney donor program on healthcare costs, focusing on the percentage of patients participating in such a program.","In the claim, the specific entities are the US health care system, kidney transplants, and patients. The variables are the percentage of patients participating in the program and the amount saved. The relationship is the impact of the program on saving money.",
+6ac0d13cae7e6fd14bac,sci_149,fcb3acd51cca,science,explain,3,both_pass,,,"1. Identify the claim: The US health care system can save up to $5 billion if 7% of patients participate in the optimized KPD program.  
+2. Analyze the abstract: The abstract shows that a national optimized matching algorithm would save $750 million.  
+3. Confirm the claim based on the abstract's data.","1. Identify the claim: The US health care system can save up to $5 billion if 7% of patients participate in the optimized KPD program.  
+2. Analyze the abstract: The abstract shows that a national optimized matching algorithm would save $750 million.  
+3. Confirm the claim based on the abstract.",
+795b924da6c4e46ad0a2,sci_149,fcb3acd51cca,science,understand_plan,1,both_pass,,,What is the impact of the optimized matching algorithm on the number of transplants achievable with KPD?,What is the impact of the optimized matching algorithm on the number of transplants achievable with KPD?,
+a4550547e2b44caededc,sci_149,fcb3acd51cca,science,understand_plan,2,both_pass,,,The claim refers to a hypothetical scenario where a kidney paired donation program could save up to $5 billion in healthcare costs.,The claim refers to a hypothetical scenario where a kidney paired donation program could save up to $5 billion in healthcare costs.,
+95d1100477025902aff0,sci_149,fcb3acd51cca,science,understand_plan,3,both_pass,,,"1. Analyze the claim and the abstract to determine the impact of the optimized KPD program.  
+2. Compare the abstract's findings with the claim's assertion about saving $750 million.  
+3. Assess whether the abstract supports or contradicts the claim about the program's benefits.","1. Analyze the claim about the US healthcare system saving $5 billion through KPD.  
+2. Compare the abstract's findings with the claim's numbers.  
+3. Determine if the abstract supports or contradicts the claim.",
