@@ -238,8 +238,14 @@ def main():
             "solutions": root / "data/solutions.jsonl",
             "hints": root / args.hints,
         }
-        mismatches = [name for name, path in hash_checks.items()
-                      if summary["source_file_sha256"].get(name) != hashlib.sha256(path.read_bytes()).hexdigest()]
+        mismatches = []
+        for name, path in hash_checks.items():
+            raw = path.read_bytes()
+            expected_sha = summary["source_file_sha256"].get(name)
+            raw_sha = hashlib.sha256(raw).hexdigest()
+            lf_sha = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+            if expected_sha not in {raw_sha, lf_sha}:
+                mismatches.append(name)
         if mismatches:
             result["errors"].append({"check": "prepared_source_hash_mismatch", "files": mismatches})
     if args.prepared_dir:

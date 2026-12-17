@@ -129,3 +129,28 @@ python data/scripts/audit_p3_leakage.py --manifest assist/ft/manifests/qwen3_06b
 2. **Validator vs. semantic quality:** Passing `assist/validator.py` does not imply factual correctness, pedagogical quality, or working code.
 3. **No human evaluation:** Neither P3's 40-task annotation protocol nor P4's hint ratings have independent human-rater results committed.
 4. **External P4 weights:** `results/qwen3_06b_lora_v1/training/adapter/` is stored in external Google Drive (`run_manifest.json` records its file SHA-256 hashes).
+
+---
+
+## 7. Interactive Research Studio UI (Windows CPU)
+
+The `ui/` application provides an interactive workbench built directly on the genuine Python research modules (`sim/`, `rl/`, `assist/`) and recorded `qwen3_06b_lora_v2` Colab artifacts without modifying any frozen data files:
+
+- **Mode 1 — Verified Colab Replay (`Hint & LoRA Lab` & `Benchmarks`):** Replays recorded `final_run_20261204` shards (`4,060` hints across `0/4`–`3/4`), dataset split funnel (`2,950` retained examples), LoRA loss curve (`r=4, alpha=8`, best step `250`), `480` paired evaluations, `46` independent challenges (`NOT MEASURED` for ungraded coding), and `person2_cross_family` metrics.
+- **Mode 2 — Interactive CPU Simulation (`3-Family Studio`):** Executes synchronized Family A, B, and C `ConfiguredEnv` + `KnowledgeEstimator` + policy rollouts side by side, plus the 4-task smoke fixture (`code_001, sci_001, code_002, code_150`) and single-question interactive role-play.
+- **Mode 3 — Live LLM Generation:** Automatically disabled on CPU when local Qwen weights/adapters are absent; cached offline hints are used without substituting another LLM.
+
+**Start the FastAPI backend (Terminal 1, Windows PowerShell):**
+```powershell
+cd C:\Users\Gouri\Cogni\Main_EL
+ui\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ui/backend --host 127.0.0.1 --port 8011
+```
+
+**Start the Vite + React frontend (Terminal 2, Windows PowerShell):**
+```powershell
+cd C:\Users\Gouri\Cogni\Main_EL\ui\frontend
+npm install
+npm run dev -- --port 5173
+```
+
+Then open `http://localhost:5173` in your browser.
