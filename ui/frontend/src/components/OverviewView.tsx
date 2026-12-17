@@ -68,23 +68,17 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
 
         <div className="overview-hero-el opacity-0 flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
-            onClick={() => onNavigate('studio')}
+            onClick={() => onNavigate('tutor')}
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold text-sm shadow-[0_8px_24px_rgba(6,182,212,0.35)] hover:brightness-105 transition-all"
           >
             <span>Launch Interactive Tutor</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button
-            onClick={() => onNavigate('llm')}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white border border-emerald-300 text-emerald-800 font-medium text-sm shadow-sm hover:bg-emerald-50 transition-all"
-          >
-            <span>Hint &amp; LoRA Lab (v2)</span>
-          </button>
-          <button
             onClick={() => onNavigate('benchmarks')}
             className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white border border-slate-300 text-slate-800 font-medium text-sm shadow-sm hover:bg-slate-50 transition-all"
           >
-            <span>View Benchmarks</span>
+            <span>Benchmark Analytics</span>
           </button>
         </div>
       </section>

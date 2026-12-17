@@ -1,4 +1,4 @@
-export type TabId = 'overview' | 'studio' | 'llm' | 'benchmarks';
+export type TabId = 'overview' | 'tutor' | 'benchmarks';
 export type DomainFilter = 'coding' | 'science' | 'mixed';
 export type StudentResponseType = 'clueless' | 'fully_wrong' | 'partially_correct' | 'full_correct';
 
@@ -8,12 +8,9 @@ export interface FamilyConfig {
   description: string;
 }
 
-export interface ProfileConfig {
+export interface BehaviorConfig {
   id: string;
-  name: string;
-  mastery: number;
-  dependence: number;
-  description: string;
+  label: string;
 }
 
 export interface PolicyConfig {
@@ -30,6 +27,21 @@ export interface OperationConfig {
   penalty: number;
 }
 
+export interface ModelBackendStatus {
+  active_backend: 'fine_tuned_qwen' | 'base_qwen' | 'recorded_hint_bank';
+  label: string;
+  live_llm_available: boolean;
+  model_id: string;
+  model_revision: string;
+  experiment_id: string;
+  prompt_version: string;
+  adapter_present: boolean;
+  adapter_path: string | null;
+  endpoint_configured: boolean;
+  local_load_enabled: boolean;
+  load_error: string | null;
+}
+
 export interface StudentExampleItem {
   id: string;
   task_id: string;
@@ -42,14 +54,11 @@ export interface StudentExampleItem {
 
 export interface AppConfig {
   families: FamilyConfig[];
-  profiles: ProfileConfig[];
+  behaviors: BehaviorConfig[];
   policies: PolicyConfig[];
+  default_policy: string;
   operations: OperationConfig[];
-  execution_modes: {
-    colab_replay: boolean;
-    interactive_cpu_sim: boolean;
-    live_llm_available: boolean;
-  };
+  model_status: ModelBackendStatus;
   examples?: StudentExampleItem[];
 }
 
@@ -601,96 +610,63 @@ export interface TutorMessage {
   meta?: Record<string, any>;
 }
 
-export interface TutorLadderPill {
+export interface TutorAssistanceLevelRow {
   level: number;
   label: string;
-  locked: boolean;
   active: boolean;
   completed: boolean;
-}
-
-export interface TutorAssistanceOption {
-  level: number;
-  button_label: string;
-  short: string;
-  enabled: boolean;
   locked: boolean;
-  recommended: boolean;
   lock_reason: string | null;
 }
 
-export interface TutorSnapshot {
-  event_id: string;
-  neutral?: boolean;
-  task_index: number;
-  total_tasks: number;
-  task_id: string | null;
-  domain: 'coding' | 'science' | null;
-  operation: string | null;
-  difficulty: number | null;
-  decision: {
-    policy: string;
-    is_recorded_benchmark_policy: boolean;
-    route: 'HUMAN_FIRST' | 'AI_FIRST';
-    policy_recommended_route?: 'HUMAN_FIRST' | 'AI_FIRST';
-    policy_recommended_level?: number;
-    user_requested_level?: number | null;
-    action_id: number;
-    requested_level: number;
-    capped_level: number;
-    actual_level: number | null;
-    op_cap: number;
-    obs_before: number[];
-    obs_after: number[];
-    state_labels: string[];
-    valid_actions: number[];
-    masked_reasons: Record<string, string>;
-    policy_inspector: PolicyInspectorData;
-    attempt: any;
-  } | null;
-  knowledge: {
-    before: KnowledgeSnapshot;
-    after: KnowledgeSnapshot;
-    coding_before: number;
-    coding_after: number;
-    science_before: number;
-    science_after: number;
-    level_weight_used: number | null;
-    researcher_private: {
-      mastery_before_pct: number;
-      mastery_after_pct: number;
-      dependence_pct: number;
-      transfer_damage_before_pct: number;
-      transfer_damage_after_pct: number;
-    };
+export interface TutorAssistanceReward {
+  current_assistance: {
+    active_level: number | null;
+    active_label: string | null;
+    delivered_levels: number[];
+    op: string | null;
+    op_cap: number | null;
+    levels: TutorAssistanceLevelRow[];
   };
-  hint_pipeline: Record<string, any> | null;
+  why_changed: string[];
   reward: {
+    status: string;
+    latest_task_reward: number | null;
+    cumulative_reward: number;
     progress_term: number;
     takeover_term: number;
     full_assist_term: number;
     transfer_term: number;
-    step_reward: number;
-    cumulative_reward: number;
-  } | null;
-  transfer: {
-    pre_transfer: number;
+    is_recovery_extension: boolean;
+  };
+  assistance_history: Array<{
+    task_num: number;
+    task_id: string;
+    level: number;
+    success: boolean;
+    label: string;
+  }>;
+  learning_progress: {
+    coding: number;
+    science: number;
+  };
+  transfer_result: {
+    assessed: boolean;
+    label: string;
+    pre_transfer: number | null;
     post_transfer: number | null;
-    transfer_gain_pp: number;
+    gain_pp: number | null;
   };
 }
 
 export interface TutorSessionState {
   session_id: string;
   state: string;
-  mode: 'roleplay' | 'auto' | 'replay';
+  active_event_id: string;
   family: 'A' | 'B' | 'C';
   profile: string;
+  behavior_label: string;
   policy: string;
-  is_recorded_benchmark_policy: boolean;
-  seed: number;
-  task_index: number;
-  total_tasks: number;
   current_task: {
     task_id: string;
     domain: 'coding' | 'science';
@@ -698,19 +674,9 @@ export interface TutorSessionState {
     op_cap: number;
     difficulty: number;
   } | null;
-  waiting_for_student_answer: boolean;
-  composer_prompt: string;
-  next_step_label: string;
-  next_step_disabled: boolean;
-  ladder_status: TutorLadderPill[];
-  knowledge_summary: { coding: number; science: number };
-  pre_transfer: number;
-  post_transfer: number | null;
-  cumulative_reward: number;
-  assist_spent: number;
+  can_step: boolean;
+  next_button_label: string;
+  model_status: ModelBackendStatus;
   messages: TutorMessage[];
-  snapshots: Record<string, TutorSnapshot>;
-  active_event_id: string;
-  post_task_archive: HintItem[] | null;
-  family_comparison?: Record<'A' | 'B' | 'C', any>;
+  assistance_reward: TutorAssistanceReward;
 }

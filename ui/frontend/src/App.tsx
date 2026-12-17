@@ -2,15 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { OverviewView } from './components/OverviewView';
 import { InteractiveTutorView } from './components/InteractiveTutorView';
-import { HintLoraLabView } from './components/HintLoraLabView';
 import { BenchmarksView } from './components/BenchmarksView';
-import { AppConfig, BenchmarksResponse, ColabReplayBundle, TabId } from './types';
+import { AppConfig, BenchmarksResponse, TabId } from './types';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [benchmarks, setBenchmarks] = useState<BenchmarksResponse | null>(null);
-  const [replay, setReplay] = useState<ColabReplayBundle | null>(null);
   const [benchLoading, setBenchLoading] = useState(true);
 
   const loadBenchmarks = (refresh = false) => {
@@ -29,11 +27,6 @@ export function App() {
       .catch(() => {});
 
     loadBenchmarks(false);
-
-    fetch('/api/research/colab-replay')
-      .then((r) => r.json())
-      .then((d: ColabReplayBundle) => setReplay(d))
-      .catch(() => {});
   }, []);
 
   return (
@@ -48,15 +41,18 @@ export function App() {
         <Navbar
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          liveLlmAvailable={config?.execution_modes?.live_llm_available ?? false}
+          modelStatus={config?.model_status}
         />
 
         <main>
           {activeTab === 'overview' && <OverviewView onNavigate={setActiveTab} />}
-          {activeTab === 'studio' && <InteractiveTutorView config={config} />}
-          {activeTab === 'llm' && <HintLoraLabView replay={replay} />}
+          {activeTab === 'tutor' && <InteractiveTutorView config={config} />}
           {activeTab === 'benchmarks' && (
-            <BenchmarksView data={benchmarks} loading={benchLoading} onRefresh={() => loadBenchmarks(true)} />
+            <BenchmarksView
+              data={benchmarks}
+              loading={benchLoading}
+              onRefresh={() => loadBenchmarks(true)}
+            />
           )}
         </main>
       </div>

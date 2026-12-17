@@ -42,6 +42,7 @@ from rl.registry import make_policy, reward_for
 from sim.base import OPERATION_LEVEL_CAPS, PROFILES, VALID_OPERATIONS, Learner
 from sim.knowledge import KnowledgeEstimator
 
+from qwen_service import generate_validated_live_hint, get_model_backend_status
 from replay_data import (
     V2_RUN_DIR,
     load_extended_benchmark_artifacts,
@@ -51,34 +52,19 @@ from replay_data import (
 )
 from studio_engine import run_family_trace
 from tutor_engine import (
+    BEHAVIOR_LABELS,
     RECORDED_BENCHMARK_POLICIES,
-    SCENARIO_CATALOG,
     ask_question_in_session,
-    choose_assistance_level,
     create_tutor_session,
     format_tutor_state,
-    handle_followup_in_session,
     infer_operation_from_query,
-    is_followup_guidance_query,
     step_tutor_next,
-    submit_voluntary_attempt,
 )
 
-PROFILE_DESCRIPTIONS: Dict[str, str] = {
-    "novice": "Mastery 0.25 · Dependence 0.25",
-    "intermediate": "Mastery 0.50 · Dependence 0.30",
-    "advanced": "Mastery 0.80 · Dependence 0.10",
-    "hint-dependent": "Mastery 0.45 · Dependence 0.85",
-    "help-avoidant": "Mastery 0.50 · Dependence 0.10",
-    "frustration-prone": "Mastery 0.40 · Dependence 0.35",
-    "answer-copying": "Mastery 0.45 · Dependence 0.90",
-    "strong-independent": "Mastery 0.85 · Dependence 0.05",
-}
-
 FAMILY_DESCRIPTIONS: Dict[str, str] = {
-    "A": "Assistance-sensitive learner: L3-L4 hints add transfer_damage; L<=2 wins grow mastery.",
-    "B": "Transfer-neutral assistance: no direct transfer_damage term; L<=2 wins grow mastery.",
-    "C": "Forgetting & practice: mastery decays 0.985x between attempts and grows +0.045*(1-m) on success.",
+    "A": "Assistance-sensitive learner with transfer damage.",
+    "B": "Learner without a direct assistance-induced transfer penalty.",
+    "C": "Learner modeled through practice-based knowledge improvement and forgetting.",
 }
 
 POLICY_CATALOG: List[Dict[str, Any]] = [
@@ -371,6 +357,11 @@ def _build_hint_payload(
 
     entry = HINTS_V2_BY_KEY.get((task_id, op, level)) or HINTS_V1_BY_KEY.get((task_id, op, level))
     if entry is None:
+        if get_model_backend_status()["live_llm_available"] and level > 0:
+            try:
+                return generate_validated_live_hint(task, op, level, solution=SOLUTIONS_BY_TASK.get(task_id))
+            except Exception:
+                pass
         return {
             "fetched": False,
             "task_id": task_id,
@@ -679,15 +670,17 @@ class InteractiveSessionActionRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
+    ms = get_model_backend_status()
     return {
         "status": "ok",
         "tasks_loaded": len(ALL_TASKS),
         "hints_v1_loaded": len(HINTS_V1_BY_KEY),
         "hints_v2_loaded": len(HINTS_V2_BY_KEY),
+        "model_status": ms,
         "execution_modes": {
             "colab_replay": True,
             "interactive_cpu_sim": True,
-            "live_llm_available": LOCAL_ADAPTER_PRESENT,
+            "live_llm_available": ms["live_llm_available"],
         },
         "examples": STUDENT_EXAMPLE_QUESTIONS,
     }
@@ -695,32 +688,23 @@ def health() -> Dict[str, Any]:
 
 @app.get("/api/config")
 def get_config() -> Dict[str, Any]:
+    ms = get_model_backend_status()
     return {
         "families": [
             {"id": k, "name": f"Family {k}", "description": v}
             for k, v in FAMILY_DESCRIPTIONS.items()
         ],
-        "profiles": [
-            {
-                "id": k,
-                "name": k.replace("-", " ").title(),
-                "mastery": v["mastery"],
-                "dependence": v["dependence"],
-                "description": PROFILE_DESCRIPTIONS.get(k, ""),
-            }
-            for k, v in PROFILES.items()
+        "behaviors": [
+            {"id": k, "label": BEHAVIOR_LABELS.get(k, k.replace("-", " ").title())}
+            for k in PROFILES
         ],
         "policies": POLICY_CATALOG,
+        "default_policy": "rule_adaptive",
         "operations": [
             {"id": op, "cap": OPERATION_LEVEL_CAPS[op], "penalty": OP_PENALTY[op]}
             for op in ("understand_plan", "execute", "debug_verify", "explain")
         ],
-        "levels": DEMO_LEVEL_INFO,
-        "execution_modes": {
-            "colab_replay": True,
-            "interactive_cpu_sim": True,
-            "live_llm_available": LOCAL_ADAPTER_PRESENT,
-        },
+        "model_status": ms,
         "examples": STUDENT_EXAMPLE_QUESTIONS,
     }
 
@@ -1681,17 +1665,7 @@ class TutorStartRequest(BaseModel):
     family: str = Field(default="A", pattern="^(A|B|C)$")
     profile: str = Field(default="novice")
     policy: str = Field(default="rule_adaptive")
-    mode: str = Field(default="roleplay", pattern="^(roleplay|auto|replay)$")
     seed: int = Field(default=42, ge=0, le=100000)
-    session_length: int = Field(default=8, ge=1, le=8)
-    train_episodes: int = Field(default=300, ge=0, le=1000)
-    transfer_repeats: int = Field(default=20, ge=1, le=50)
-    freeze_policy: bool = True
-    task_id: Optional[str] = None
-    operation: Optional[str] = None
-    replay_level: Optional[int] = None
-    compare_families: bool = False
-    domain: Optional[str] = None
 
 
 class TutorAskRequest(BaseModel):
@@ -1704,23 +1678,16 @@ class TutorAskRequest(BaseModel):
 
 class TutorNextRequest(BaseModel):
     session_id: str
+    expected_event_id: Optional[str] = None
     student_answer: Optional[str] = None
     user_label: Optional[str] = None
     self_outcome: Optional[str] = None
 
 
-@app.get("/api/tutor/scenarios")
-def get_tutor_scenarios() -> Dict[str, Any]:
-    return {
-        "scenarios": SCENARIO_CATALOG,
-        "recorded_benchmark_policies": sorted(RECORDED_BENCHMARK_POLICIES),
-    }
-
-
 @app.post("/api/tutor/start")
 def start_tutor(req: TutorStartRequest) -> Dict[str, Any]:
     if req.profile not in PROFILES:
-        raise HTTPException(status_code=400, detail=f"Unknown profile: {req.profile}")
+        raise HTTPException(status_code=400, detail=f"Unknown simulator behavior: {req.profile}")
     valid_policy_ids = {p["id"] for p in POLICY_CATALOG}
     if req.policy not in valid_policy_ids:
         raise HTTPException(status_code=400, detail=f"Unknown policy: {req.policy}")
@@ -1729,50 +1696,13 @@ def start_tutor(req: TutorStartRequest) -> Dict[str, Any]:
         family=req.family,
         profile=req.profile,
         policy_name=req.policy,
-        mode=req.mode,
         seed=req.seed,
-        session_length=req.session_length,
-        train_episodes=req.train_episodes,
-        transfer_repeats=req.transfer_repeats,
-        freeze_policy=req.freeze_policy,
         all_tasks=ALL_TASKS,
         hint_lookup=_build_hint_payload,
         solutions_by_task=SOLUTIONS_BY_TASK,
-        inspect_fn=inspect_llm_generation,
-        task_id=req.task_id,
-        operation=req.operation,
-        replay_level=req.replay_level,
-        compare_families=req.compare_families,
-        domain_filter=req.domain,
     )
     TUTOR_SESSIONS[sess["id"]] = sess
-    res = format_tutor_state(sess)
-
-    # Optional 3-family comparison mode computed via genuine run_family_trace on identical sequence
-    if req.compare_families:
-        comp = {}
-        for fam in ("A", "B", "C"):
-            comp[fam] = run_family_trace(
-                family=fam,
-                profile=req.profile,
-                policy_name=req.policy,
-                tasks_seq=sess["tasks"],
-                all_tasks=ALL_TASKS,
-                seed=req.seed,
-                train_episodes=req.train_episodes,
-                hint_lookup=_build_hint_payload,
-                transfer_repeats=req.transfer_repeats,
-                freeze_policy=req.freeze_policy,
-                forced_op=req.operation,
-            )["summary"]
-        res["family_comparison"] = comp
-
-    return res
-
-
-class TutorChooseLevelRequest(BaseModel):
-    session_id: str
-    level: int = Field(..., ge=0, le=4)
+    return format_tutor_state(sess)
 
 
 @app.post("/api/tutor/ask")
@@ -1781,42 +1711,51 @@ def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
     if not sess:
         raise HTTPException(status_code=404, detail="Tutor session not found.")
 
-    # Natural follow-up questions during active exploration (e.g. "Can you provide more guidance?")
-    if (
-        sess.get("active_task_ctx")
-        and sess["mode"] == "roleplay"
-        and not req.task_id
-        and is_followup_guidance_query(req.question_text)
-    ):
-        state_out = handle_followup_in_session(sess, req.question_text)
-        return {
-            "question_accepted": True,
-            "question_mode": "MODE_A_DATASET_REPLAY",
-            "match_reason": "Follow-up request for current active task.",
-            "tutor_state": state_out,
-        }
-
     match = _match_student_question(req.question_text, domain_hint=req.domain, explicit_task_id=req.task_id)
+    ms = get_model_backend_status()
     if match["mode"] == "MODE_B_CUSTOM_QUESTION":
+        if ms["live_llm_available"]:
+            # Genuine live Qwen custom practice task (separate from frozen benchmark transfer pairs)
+            q_lower = req.question_text.lower()
+            dom = req.domain if req.domain in {"coding", "science"} else (
+                "science" if any(k in q_lower for k in ("claim", "study", "evidence", "trial", "patient", "disease")) else "coding"
+            )
+            op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(
+                req.question_text, list(VALID_OPERATIONS), "execute"
+            )
+            custom_task = {
+                "task_id": f"custom_{uuid.uuid4().hex[:6]}",
+                "domain": dom,
+                "prompt": req.question_text.strip(),
+                "difficulty": 2,
+                "operations": [{"op": op, "label_source": "custom"}],
+                "gold": {"label": "SUPPORT", "evidence": []} if dom == "science" else {"tests": ""},
+                "transfer_task_id": None,
+                "is_custom": True,
+            }
+            state_out = ask_question_in_session(sess, req.question_text.strip(), matched_task=custom_task, op_override=op)
+            return {
+                "question_accepted": True,
+                "question_mode": "MODE_LIVE_QWEN",
+                "match_reason": f"Generated with {ms['label']} (custom practice question).",
+                "model_status": ms,
+                "tutor_state": state_out,
+            }
         return {
             "question_accepted": False,
             "question_mode": "MODE_B_CUSTOM_QUESTION",
-            "live_llm_available": LOCAL_ADAPTER_PRESENT,
-            "reason": match["match_reason"],
+            "model_status": ms,
+            "reason": (
+                "This custom question does not match a recorded dataset task, and no live Qwen adapter/endpoint is currently active. "
+                "Select a related dataset question below or configure QWEN_INFERENCE_ENDPOINT / local adapter weights."
+            ),
             "suggested_tasks": match["suggested_tasks"],
             "tutor_state": format_tutor_state(sess),
         }
 
-    # In interactive exploration mode, if session ended previously, wrap index cleanly for new question
-    env: ConfiguredEnv = sess["env"]
-    if env.current_task_idx >= len(env.tasks):
-        if sess["mode"] == "roleplay":
-            env.current_task_idx = 0
-        else:
-            raise HTTPException(status_code=400, detail="Session completed. Click New Session to ask a new topic.")
-
     matched_task = match["matched_task"]
     task_ops = [o["op"] for o in matched_task.get("operations", [])]
+    env: ConfiguredEnv = sess["env"]
     default_op = env._get_current_operation(matched_task)
     resolved_op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(req.question_text, task_ops, default_op)
 
@@ -1830,35 +1769,9 @@ def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
         "question_accepted": True,
         "question_mode": "MODE_A_DATASET_REPLAY",
         "match_reason": match["match_reason"],
+        "model_status": ms,
         "tutor_state": state_out,
     }
-
-
-@app.post("/api/tutor/choose-level")
-def choose_tutor_level(req: TutorChooseLevelRequest) -> Dict[str, Any]:
-    sess = TUTOR_SESSIONS.get(req.session_id)
-    if not sess:
-        raise HTTPException(status_code=404, detail="Tutor session not found.")
-    try:
-        return choose_assistance_level(sess, req.level)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-
-
-@app.post("/api/tutor/submit-attempt")
-def submit_tutor_attempt(req: TutorNextRequest) -> Dict[str, Any]:
-    sess = TUTOR_SESSIONS.get(req.session_id)
-    if not sess:
-        raise HTTPException(status_code=404, detail="Tutor session not found.")
-    try:
-        return submit_voluntary_attempt(
-            sess,
-            student_answer=req.student_answer or "",
-            user_label=req.user_label,
-            self_outcome=req.self_outcome,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/tutor/next")
@@ -1868,6 +1781,7 @@ def next_tutor_step(req: TutorNextRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail="Tutor session not found.")
     return step_tutor_next(
         sess,
+        expected_event_id=req.expected_event_id,
         student_answer=req.student_answer,
         user_label=req.user_label,
         self_outcome=req.self_outcome,

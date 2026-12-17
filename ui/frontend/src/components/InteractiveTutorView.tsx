@@ -1,108 +1,63 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
+  AlertCircle,
   Bot,
-  ChevronDown,
-  ChevronLeft,
+  CheckCircle2,
   ChevronRight,
-  ChevronUp,
-  Code2,
-  Eye,
-  EyeOff,
-  FlaskConical,
   Lock,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  Pause,
-  Play,
   Plus,
   Send,
-  Settings2,
   Sparkles,
   User,
+  XCircle,
 } from 'lucide-react';
-import {
-  AppConfig,
-  SuggestedTaskItem,
-  TutorAssistanceOption,
-  TutorScenario,
-  TutorSessionState,
-} from '../types';
+import { AppConfig, SuggestedTaskItem, TutorSessionState } from '../types';
 
 interface InteractiveTutorViewProps {
   config: AppConfig | null;
 }
 
-type InspectorTab = 'decision' | 'knowledge' | 'hint_pipeline' | 'reward' | 'transfer';
-
 export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ config }) => {
-  // Left Sidebar Configuration
+  // Left Sidebar Configuration (Strictly Family, Behavior, Policy, New Session)
   const [family, setFamily] = useState<'A' | 'B' | 'C'>('A');
   const [profile, setProfile] = useState<string>('novice');
   const [policy, setPolicy] = useState<string>('rule_adaptive');
-  const [mode, setMode] = useState<'roleplay' | 'auto' | 'replay'>('roleplay');
-  const [compareFamilies, setCompareFamilies] = useState<boolean>(false);
-  const [seed, setSeed] = useState<number>(42);
-  const [sessionLength, setSessionLength] = useState<number>(4);
-  const [trainEpisodes, setTrainEpisodes] = useState<number>(300);
-  const [transferRepeats, setTransferRepeats] = useState<number>(20);
-  const [freezePolicy, setFreezePolicy] = useState<boolean>(true);
-  const [showAdvanced, setShowAdvanced] = useState<boolean>(false);
+  const [leftOpen, setLeftOpen] = useState<boolean>(true);
+  const [rightOpen, setRightOpen] = useState<boolean>(true);
 
-  // Scenario Library
-  const [scenarios, setScenarios] = useState<TutorScenario[]>([]);
-  const [selectedScenarioId, setSelectedScenarioId] = useState<string>('');
-
-  // Session & Composer State
+  // Conversation & Input State
   const [session, setSession] = useState<TutorSessionState | null>(null);
-  const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [questionInput, setQuestionInput] = useState<string>('');
-  const [showVoluntaryAnswer, setShowVoluntaryAnswer] = useState<boolean>(false);
   const [answerInput, setAnswerInput] = useState<string>('');
-  const [scienceLabel, setScienceLabel] = useState<string>('SUPPORT');
-  const [customNotice, setCustomNotice] = useState<{
+  const [showOptionalAnswer, setShowOptionalAnswer] = useState<boolean>(false);
+  const [customSuggestions, setCustomSuggestions] = useState<{
     reason: string;
-    suggestions: SuggestedTaskItem[];
+    items: SuggestedTaskItem[];
   } | null>(null);
-  const [statusHintNote, setStatusHintNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
-  const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Right Research Insights Drawer
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
-  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('decision');
-  const [showPrivateDiag, setShowPrivateDiag] = useState<boolean>(false);
-  const [showFullMatrix, setShowFullMatrix] = useState<boolean>(false);
-  const [showPostTaskArchive, setShowPostTaskArchive] = useState<boolean>(false);
-
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const stepLockRef = useRef<boolean>(false);
 
-  useEffect(() => {
-    fetch('/api/tutor/scenarios')
-      .then((r) => r.json())
-      .then((d) => setScenarios(d.scenarios ?? []))
-      .catch(() => {});
-  }, []);
-
-  const startNewSession = async (overrides?: Partial<{
-    family: 'A' | 'B' | 'C';
-    profile: string;
-    policy: string;
-    mode: 'roleplay' | 'auto' | 'replay';
-    seed: number;
-    sessionLength: number;
-    task_id: string | null;
-    operation: string | null;
-    replay_level: number | null;
-    compare_families: boolean;
-  }>) => {
+  const startNewSession = async (
+    overrides?: Partial<{
+      family: 'A' | 'B' | 'C';
+      profile: string;
+      policy: string;
+    }>
+  ) => {
+    if (stepLockRef.current) return;
+    stepLockRef.current = true;
     setBusy(true);
-    setAutoPlay(false);
     setError(null);
-    setCustomNotice(null);
-    setShowPostTaskArchive(false);
-    setShowVoluntaryAnswer(false);
+    setCustomSuggestions(null);
+    setShowOptionalAnswer(false);
+    setAnswerInput('');
     try {
       const res = await fetch('/api/tutor/start', {
         method: 'POST',
@@ -111,73 +66,39 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
           family: overrides?.family ?? family,
           profile: overrides?.profile ?? profile,
           policy: overrides?.policy ?? policy,
-          mode: overrides?.mode ?? mode,
-          seed: overrides?.seed ?? seed,
-          session_length: overrides?.sessionLength ?? sessionLength,
-          train_episodes: trainEpisodes,
-          transfer_repeats: transferRepeats,
-          freeze_policy: freezePolicy,
-          task_id: overrides?.task_id ?? null,
-          operation: overrides?.operation ?? null,
-          replay_level: overrides?.replay_level ?? null,
-          compare_families: overrides?.compare_families ?? compareFamilies,
+          seed: 42,
         }),
       });
       if (!res.ok) throw new Error(await res.text());
       const data: TutorSessionState = await res.json();
       setSession(data);
-      setSelectedEventId(data.active_event_id);
       setQuestionInput('');
-      setAnswerInput('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start tutor session');
+      setError(err instanceof Error ? err.message : 'Unable to start tutor session.');
     } finally {
       setBusy(false);
+      stepLockRef.current = false;
     }
   };
 
   useEffect(() => {
-    startNewSession({ task_id: null });
+    startNewSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [session?.messages.length, customNotice]);
-
-  const handleSelectScenario = (scId: string) => {
-    setSelectedScenarioId(scId);
-    const sc = scenarios.find((s) => s.id === scId);
-    if (!sc) return;
-    setFamily(sc.family);
-    setProfile(sc.profile);
-    setPolicy(sc.policy);
-    setMode(sc.mode);
-    setSeed(sc.seed);
-    if (sc.session_length) setSessionLength(sc.session_length);
-    if (sc.compare_families !== undefined) setCompareFamilies(sc.compare_families);
-    startNewSession({
-      family: sc.family,
-      profile: sc.profile,
-      policy: sc.policy,
-      mode: sc.mode,
-      seed: sc.seed,
-      sessionLength: sc.session_length ?? sessionLength,
-      task_id: sc.task_id,
-      operation: sc.operation,
-      replay_level: sc.replay_level ?? null,
-      compare_families: sc.compare_families ?? compareFamilies,
-    });
-  };
+  }, [session?.messages.length, customSuggestions]);
 
   const handleAskQuestion = async (overrideText?: string, explicitTaskId?: string) => {
-    if (!session || busy) return;
+    if (!session || stepLockRef.current) return;
     const text = (overrideText ?? questionInput).trim();
     if (!text) return;
+
+    stepLockRef.current = true;
     setBusy(true);
     setError(null);
-    setCustomNotice(null);
-    setStatusHintNote('Matching task and computing policy recommendation...');
+    setCustomSuggestions(null);
     try {
       const res = await fetch('/api/tutor/ask', {
         method: 'POST',
@@ -191,558 +112,363 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
       if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
       if (!data.question_accepted && data.question_mode === 'MODE_B_CUSTOM_QUESTION') {
-        setCustomNotice({
+        setCustomSuggestions({
           reason: data.reason,
-          suggestions: data.suggested_tasks ?? [],
+          items: data.suggested_tasks ?? [],
         });
       } else if (data.tutor_state) {
         setSession(data.tutor_state);
-        setSelectedEventId(data.tutor_state.active_event_id);
         setQuestionInput('');
+        setShowOptionalAnswer(false);
+        setAnswerInput('');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Question failed');
+      setError(err instanceof Error ? err.message : 'Failed to process question.');
     } finally {
-      setStatusHintNote(null);
       setBusy(false);
+      stepLockRef.current = false;
     }
   };
 
-  const handleChooseOption = async (level: number) => {
-    if (!session || busy) return;
-    setBusy(true);
-    setError(null);
-    setStatusHintNote(`Retrieving Level ${level} guidance...`);
-    try {
-      const res = await fetch('/api/tutor/choose-level', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: session.session_id, level }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const nextState: TutorSessionState = await res.json();
-      setSession(nextState);
-      setSelectedEventId(nextState.active_event_id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not retrieve assistance level');
-    } finally {
-      setStatusHintNote(null);
-      setBusy(false);
-    }
-  };
-
-  const handleVoluntarySubmit = async (payload: {
-    student_answer?: string;
-    user_label?: string;
-    self_outcome?: string;
-  }) => {
-    if (!session || busy) return;
-    setBusy(true);
-    setError(null);
-    setStatusHintNote('Recording voluntary attempt and updating KnowledgeEstimator...');
-    try {
-      const res = await fetch('/api/tutor/submit-attempt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: session.session_id,
-          student_answer: payload.student_answer ?? '',
-          user_label: payload.user_label ?? null,
-          self_outcome: payload.self_outcome ?? null,
-        }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const nextState: TutorSessionState = await res.json();
-      setSession(nextState);
-      setSelectedEventId(nextState.active_event_id);
-      setAnswerInput('');
-      setShowVoluntaryAnswer(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submission failed');
-    } finally {
-      setStatusHintNote(null);
-      setBusy(false);
-    }
-  };
-
-  const handleAutoNextStep = async () => {
-    if (!session || busy || session.next_step_disabled) return;
+  const handleNextSimulatorStep = async (optionalAnswer?: string) => {
+    if (!session || !session.can_step || stepLockRef.current) return;
+    stepLockRef.current = true;
     setBusy(true);
     setError(null);
     try {
       const res = await fetch('/api/tutor/next', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: session.session_id }),
+        body: JSON.stringify({
+          session_id: session.session_id,
+          expected_event_id: session.active_event_id,
+          student_answer: optionalAnswer?.trim() ? optionalAnswer.trim() : null,
+        }),
       });
       if (!res.ok) throw new Error(await res.text());
-      const nextState: TutorSessionState = await res.json();
-      setSession(nextState);
-      setSelectedEventId(nextState.active_event_id);
+      const data: TutorSessionState = await res.json();
+      setSession(data);
+      if (optionalAnswer) {
+        setAnswerInput('');
+        setShowOptionalAnswer(false);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Step failed');
-      setAutoPlay(false);
+      setError(err instanceof Error ? err.message : 'Failed to advance simulator step.');
     } finally {
       setBusy(false);
+      stepLockRef.current = false;
     }
   };
 
-  // Optional auto-playback ONLY in Automated Simulator mode
-  useEffect(() => {
-    if (!autoPlay || !session || session.mode !== 'auto' || busy) return;
-    if (session.state === 'SESSION_COMPLETED' || session.state === 'AWAITING_QUESTION') {
-      setAutoPlay(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      handleAutoNextStep();
-    }, 950);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay, session?.state, session?.messages.length, busy]);
+  const families = config?.families ?? [
+    { id: 'A', name: 'Family A', description: 'Assistance-sensitive learner with transfer damage.' },
+    { id: 'B', name: 'Family B', description: 'Learner without a direct assistance-induced transfer penalty.' },
+    { id: 'C', name: 'Family C', description: 'Learner modeled through practice-based knowledge improvement and forgetting.' },
+  ];
 
-  const recordedPolicies = (config?.policies ?? []).filter((p) => p.recorded_in_benchmark !== false);
-  const otherPolicies = (config?.policies ?? []).filter((p) => p.recorded_in_benchmark === false);
+  const behaviors = config?.behaviors ?? [
+    { id: 'novice', label: 'Beginner learner' },
+    { id: 'intermediate', label: 'Intermediate learner' },
+    { id: 'advanced', label: 'Advanced learner' },
+    { id: 'hint-dependent', label: 'Hint-dependent learner' },
+    { id: 'help-avoidant', label: 'Help-avoidant learner' },
+    { id: 'frustration-prone', label: 'Easily frustrated learner' },
+    { id: 'answer-copying', label: 'Answer-copying learner' },
+    { id: 'strong-independent', label: 'Strong independent learner' },
+  ];
 
-  const activeSnap =
-    session?.snapshots[selectedEventId] ||
-    (session ? session.snapshots[session.active_event_id] : null) ||
-    null;
-
-  // Find the latest message index that carries assistance_options so buttons stay below the latest relevant assistant turn
-  const latestOptionsMsgIdx = session
-    ? session.messages.reduce((acc, m, idx) => (m.meta?.assistance_options ? idx : acc), -1)
-    : -1;
+  const policies = config?.policies ?? [];
+  const activeFamDesc = families.find((f) => f.id === family)?.description ?? '';
+  const panel = session?.assistance_reward;
+  const modelStatus = session?.model_status ?? config?.model_status;
 
   return (
-    <div className="pt-20 pb-4 px-3 sm:px-5 max-w-[1440px] mx-auto">
+    <div className="pt-20 pb-4 px-3 sm:px-5 max-w-[1480px] mx-auto">
       <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-6rem)]">
-        {/* LEFT SIDEBAR: Clean Configuration & Scenarios */}
-        <aside className="w-full lg:w-[260px] shrink-0 rounded-2xl border border-slate-200 bg-white/95 shadow-xs p-3.5 flex flex-col gap-3.5 lg:overflow-y-auto">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Configuration
-            </span>
-            <button
-              onClick={() => startNewSession({ task_id: null })}
-              disabled={busy}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-50"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Session</span>
-            </button>
-          </div>
-
-          {/* Simulator Family */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-slate-700 block">
-              Simulator Family
-            </label>
-            <div className="grid grid-cols-3 gap-1">
-              {(['A', 'B', 'C'] as const).map((fam) => (
+        {/* LEFT SIDEBAR: Strictly Configuration Only */}
+        {leftOpen ? (
+          <aside className="w-full lg:w-[250px] shrink-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-sm p-4 flex flex-col justify-between gap-4 lg:overflow-y-auto">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                  Configuration
+                </span>
                 <button
-                  key={fam}
-                  onClick={() => {
-                    setFamily(fam);
-                    startNewSession({ family: fam, task_id: session?.current_task?.task_id ?? null });
-                  }}
-                  className={`py-1.5 rounded-lg text-xs font-mono font-semibold border transition-all ${
-                    family === fam
-                      ? 'bg-cyan-50 border-cyan-500 text-cyan-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                  }`}
+                  onClick={() => setLeftOpen(false)}
+                  title="Collapse Configuration"
+                  className="p-1 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
                 >
-                  Fam {fam}
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-slate-500 leading-snug">
-              {family === 'A'
-                ? 'Assistance-sensitive transfer damage.'
-                : family === 'B'
-                ? 'No direct transfer penalty.'
-                : 'Practice growth & forgetting.'}
-            </p>
-            <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer pt-0.5">
-              <input
-                type="checkbox"
-                checked={compareFamilies}
-                onChange={(e) => {
-                  const next = e.target.checked;
-                  setCompareFamilies(next);
-                  startNewSession({ compare_families: next, task_id: session?.current_task?.task_id ?? null });
-                }}
-                className="rounded border-slate-300 text-cyan-600"
-              />
-              <span>Compare all 3 families</span>
-            </label>
-          </div>
-
-          {/* Learner Profile */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-700 block">
-              Learner Profile
-            </label>
-            <select
-              aria-label="Learner Profile"
-              value={profile}
-              onChange={(e) => {
-                setProfile(e.target.value);
-                startNewSession({ profile: e.target.value, task_id: session?.current_task?.task_id ?? null });
-              }}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800"
-            >
-              {(config?.profiles ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} (M:{p.mastery} D:{p.dependence})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Routing Policy */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-700 block">
-              Routing Policy
-            </label>
-            <select
-              aria-label="Routing Policy"
-              value={policy}
-              onChange={(e) => {
-                setPolicy(e.target.value);
-                startNewSession({ policy: e.target.value, task_id: session?.current_task?.task_id ?? null });
-              }}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800"
-            >
-              <optgroup label="Recorded Benchmark Policies">
-                {recordedPolicies.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </optgroup>
-              {otherPolicies.length > 0 && (
-                <optgroup label="Other Implemented Policies">
-                  {otherPolicies.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
-
-          {/* Execution Mode */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-700 block">
-              Execution Mode
-            </label>
-            <div className="grid grid-cols-1 gap-1">
-              {[
-                { id: 'roleplay', label: 'Interactive Exploration' },
-                { id: 'auto', label: 'Automated Simulator' },
-                { id: 'replay', label: 'Recorded Replay (v2)' },
-              ].map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => {
-                    const nextMode = m.id as typeof mode;
-                    setMode(nextMode);
-                    startNewSession({ mode: nextMode, task_id: nextMode === 'replay' ? 'code_001' : null });
-                  }}
-                  className={`text-left px-2.5 py-1.5 rounded-lg text-xs border transition-all ${
-                    mode === m.id
-                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent font-semibold shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Scenario Library */}
-          <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-700 block">
-              Scenarios ({scenarios.length})
-            </label>
-            <select
-              aria-label="Scenario Library"
-              value={selectedScenarioId}
-              onChange={(e) => handleSelectScenario(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800"
-            >
-              <option value="">Select a saved scenario...</option>
-              {scenarios.map((sc) => (
-                <option key={sc.id} value={sc.id}>
-                  {sc.title} [{sc.provenance === 'colab_replay' ? 'Colab' : 'Demo'}]
-                </option>
-              ))}
-            </select>
-            {selectedScenarioId && (
-              <p className="text-[10px] text-slate-500 leading-snug pt-0.5">
-                {scenarios.find((s) => s.id === selectedScenarioId)?.description}
-              </p>
-            )}
-          </div>
-
-          {/* Expandable Advanced Config */}
-          <div className="border-t border-slate-200 pt-2">
-            <button
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="w-full flex items-center justify-between text-xs font-medium text-slate-600 hover:text-slate-900"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <Settings2 className="w-3.5 h-3.5" />
-                <span>Advanced Config</span>
-              </span>
-              {showAdvanced ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-
-            {showAdvanced && (
-              <div className="mt-2.5 space-y-2 text-[11px] font-mono">
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600">Seed</span>
-                  <input
-                    type="number"
-                    value={seed}
-                    onChange={(e) => setSeed(Number(e.target.value) || 0)}
-                    className="w-20 rounded border border-slate-200 px-2 py-1 text-right bg-slate-50"
-                  />
-                </label>
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600">Session Len</span>
-                  <select
-                    value={sessionLength}
-                    onChange={(e) => setSessionLength(Number(e.target.value))}
-                    className="rounded border border-slate-200 px-2 py-1 bg-slate-50"
-                  >
-                    <option value={4}>4 tasks</option>
-                    <option value={8}>8 tasks</option>
-                  </select>
-                </label>
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600">Train Eps</span>
-                  <select
-                    value={trainEpisodes}
-                    onChange={(e) => setTrainEpisodes(Number(e.target.value))}
-                    className="rounded border border-slate-200 px-2 py-1 bg-slate-50"
-                  >
-                    <option value={0}>0 (Untrained)</option>
-                    <option value={300}>300</option>
-                    <option value={1000}>1000</option>
-                  </select>
-                </label>
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600">Transfer Reps</span>
-                  <input
-                    type="number"
-                    value={transferRepeats}
-                    min={1}
-                    max={50}
-                    onChange={(e) => setTransferRepeats(Number(e.target.value) || 20)}
-                    className="w-20 rounded border border-slate-200 px-2 py-1 text-right bg-slate-50"
-                  />
-                </label>
-                <label className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-slate-600">Frozen Eval</span>
-                  <input
-                    type="checkbox"
-                    checked={freezePolicy}
-                    onChange={(e) => setFreezePolicy(e.target.checked)}
-                  />
-                </label>
-                <button
-                  onClick={() => startNewSession({ task_id: null })}
-                  className="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold"
-                >
-                  Apply &amp; Restart
+                  <PanelLeftClose className="w-4 h-4" />
                 </button>
               </div>
-            )}
-          </div>
-        </aside>
 
-        {/* CENTER CONVERSATIONAL WORKSPACE */}
-        <section className="flex-1 min-w-0 rounded-2xl border border-slate-200 bg-white shadow-xs flex flex-col overflow-hidden">
-          {/* Clean Top Bar (No Confusing L0-L4 Header Buttons) */}
-          <div className="px-5 py-3 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs">
-              <span className="font-semibold text-slate-900">Interactive Tutor</span>
-              <span className="text-slate-300">·</span>
-              {session?.current_task ? (
-                <span className="text-slate-600 font-mono text-[11px]">
-                  {session.current_task.task_id} · {session.current_task.domain} · {session.current_task.operation} (cap L{session.current_task.op_cap})
-                </span>
-              ) : (
-                <span className="text-slate-500 font-mono text-[11px]">
-                  Awaiting question · Family {family} · {profile} · {policy}
-                </span>
-              )}
-              {statusHintNote && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-700 animate-pulse">
-                  <Sparkles className="w-3 h-3" />
-                  <span>{statusHintNote}</span>
-                </span>
-              )}
-            </div>
-
-            <button
-              onClick={() => setDrawerOpen(!drawerOpen)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs text-slate-700 hover:bg-slate-100"
-            >
-              {drawerOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
-              <span>Insights</span>
-            </button>
-          </div>
-
-          {/* Conversation Stream */}
-          <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
-            {session?.messages.map((msg, msgIdx) => {
-              const isSelected = selectedEventId === msg.event_id;
-              const isStudent = msg.role === 'student';
-              const isSystem = msg.role === 'system';
-              const options: TutorAssistanceOption[] | undefined = msg.meta?.assistance_options;
-              const showInteractiveButtons =
-                Boolean(options && options.length > 0) &&
-                msgIdx === latestOptionsMsgIdx &&
-                session.mode === 'roleplay';
-
-              return (
-                <div
-                  key={msg.id}
-                  onClick={() => setSelectedEventId(msg.event_id)}
-                  className={`cursor-pointer ${isStudent ? 'flex justify-end' : 'flex flex-col items-start'}`}
-                >
-                  <div
-                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed border transition-all ${
-                      isStudent
-                        ? 'bg-cyan-50/85 border-cyan-200 text-slate-900'
-                        : isSystem
-                        ? 'bg-slate-50 border-slate-200 text-slate-600 text-xs font-mono'
-                        : 'bg-white border-slate-200 text-slate-800 shadow-xs'
-                    } ${isSelected ? 'ring-2 ring-cyan-400/40' : 'hover:border-slate-300'}`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                        {isStudent ? (
-                          <User className="w-3.5 h-3.5 text-cyan-700" />
-                        ) : isSystem ? (
-                          <Sparkles className="w-3.5 h-3.5 text-slate-500" />
-                        ) : (
-                          <Bot className="w-3.5 h-3.5 text-blue-600" />
-                        )}
-                        <span>{msg.title}</span>
-                      </span>
-
-                      <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400">
-                        {msg.meta?.provenance_label && (
-                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                            {msg.meta.provenance_label}
-                          </span>
-                        )}
-                        {msg.meta?.route && msg.meta?.actual_level !== undefined && (
-                          <span>
-                            Rec: {msg.meta.route} · Delivered L{msg.meta.actual_level}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed break-words">
-                      {msg.text}
-                    </pre>
-
-                    {msg.meta?.grading_note && (
-                      <div className="mt-1.5 text-[11px] font-mono text-slate-500 border-t border-slate-200/70 pt-1">
-                        {msg.meta.grading_note}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Five Clearly Labeled Interactive Assistance Options Directly Below Active Assistant Response */}
-                  {showInteractiveButtons && options && (
-                    <div
-                      onClick={(e) => e.stopPropagation()}
-                      className="mt-2.5 flex flex-wrap gap-2 max-w-[92%]"
-                    >
-                      {options.map((opt) => (
-                        <button
-                          key={opt.level}
-                          type="button"
-                          disabled={busy || opt.locked}
-                          title={opt.lock_reason || `Request ${opt.button_label}`}
-                          onClick={() => handleChooseOption(opt.level)}
-                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all ${
-                            opt.locked
-                              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                              : opt.recommended
-                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent font-semibold shadow-sm hover:brightness-105'
-                              : 'bg-white border-slate-200 text-slate-800 hover:border-cyan-500 hover:bg-cyan-50/50 shadow-xs'
-                          }`}
-                        >
-                          {opt.locked && <Lock className="w-3 h-3 text-slate-400 shrink-0" />}
-                          <span>
-                            {opt.button_label}
-                            {opt.recommended ? ' · Recommended' : ''}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {/* Optional Post-Task Recorded Archive After Completed Task */}
-            {session?.post_task_archive && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 text-xs">
-                <button
-                  onClick={() => setShowPostTaskArchive(!showPostTaskArchive)}
-                  className="w-full flex items-center justify-between font-medium text-slate-700"
-                >
-                  <span>Post-Task Archive: Compare Recorded Hints for Completed Task (L0–L4)</span>
-                  {showPostTaskArchive ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                </button>
-                {showPostTaskArchive && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                    {session.post_task_archive.map((h) => (
-                      <div key={h.level} className="rounded-lg bg-white border border-slate-200 p-2.5 text-[11px]">
-                        <div className="font-mono font-bold text-slate-700 mb-0.5">
-                          L{h.level} ({h.source})
-                        </div>
-                        <pre className="whitespace-pre-wrap font-sans text-slate-600">{h.text}</pre>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Custom Question Notice when Live LLM: Off */}
-            {customNotice && (
-              <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2.5 text-xs text-amber-950">
-                <div className="flex items-start gap-2 font-semibold">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <span>{customNotice.reason}</span>
-                </div>
-                <div className="text-slate-700">
-                  Live Qwen weights are unavailable locally, so unrelated cached hints are never substituted. Select a matching recorded task below:
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {customNotice.suggestions.map((s) => (
+              {/* 1. Simulator Family */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-[#0F172A] block">
+                  Simulator Family
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['A', 'B', 'C'] as const).map((fam) => (
                     <button
-                      key={s.task_id}
-                      onClick={() => handleAskQuestion(s.prompt_preview, s.task_id)}
-                      className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:border-cyan-500 text-left text-[11px] font-mono text-cyan-800"
+                      key={fam}
+                      onClick={() => {
+                        setFamily(fam);
+                        startNewSession({ family: fam });
+                      }}
+                      disabled={busy}
+                      className={`py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                        family === fam
+                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent shadow-sm'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9]'
+                      }`}
                     >
-                      {s.task_id} ({s.domain}): {s.prompt_preview.slice(0, 58)}...
+                      Family {fam}
                     </button>
                   ))}
+                </div>
+                <p className="text-[11px] text-[#64748B] leading-snug">{activeFamDesc}</p>
+              </div>
+
+              {/* 2. Simulator Behavior */}
+              <div className="space-y-1.5">
+                <label htmlFor="sim-behavior-select" className="text-xs font-semibold text-[#0F172A] block">
+                  Simulator Behavior
+                </label>
+                <select
+                  id="sim-behavior-select"
+                  value={profile}
+                  onChange={(e) => {
+                    const nextP = e.target.value;
+                    setProfile(nextP);
+                    startNewSession({ profile: nextP });
+                  }}
+                  disabled={busy}
+                  className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                >
+                  {behaviors.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 3. Routing Policy */}
+              <div className="space-y-1.5">
+                <label htmlFor="routing-policy-select" className="text-xs font-semibold text-[#0F172A] block">
+                  Routing Policy
+                </label>
+                <select
+                  id="routing-policy-select"
+                  value={policy}
+                  onChange={(e) => {
+                    const nextPol = e.target.value;
+                    setPolicy(nextPol);
+                    startNewSession({ policy: nextPol });
+                  }}
+                  disabled={busy}
+                  className="w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                >
+                  {policies.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* 4. New Session */}
+              <button
+                onClick={() => startNewSession()}
+                disabled={busy}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-50 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Session</span>
+              </button>
+            </div>
+
+            {/* Small quiet model-backend indicator */}
+            <div className="pt-3 border-t border-[#E2E8F0] text-[11px] text-[#64748B] flex items-center justify-between">
+              <span>Model Backend</span>
+              <span className="font-medium text-[#0F172A]">
+                {modelStatus?.label ?? 'Recorded hint bank'}
+              </span>
+            </div>
+          </aside>
+        ) : (
+          <div className="shrink-0">
+            <button
+              onClick={() => setLeftOpen(true)}
+              title="Open Configuration"
+              className="p-2.5 rounded-xl border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A] shadow-xs"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* CENTER WORKSPACE: Natural AI Tutor Conversation (~60-65% width) */}
+        <section className="flex-1 min-w-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-sm flex flex-col overflow-hidden">
+          {/* Clean Top Conversation Header */}
+          <div className="px-5 py-3 border-b border-[#E2E8F0] flex items-center justify-between gap-2 bg-[#F8FAFC]/80">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white">
+                <Bot className="w-4 h-4" />
+              </div>
+              <div>
+                <h1 className="text-sm font-semibold text-[#0F172A]">Interactive AI Tutor</h1>
+                <p className="text-[11px] text-[#64748B]">
+                  {session?.current_task
+                    ? `${session.current_task.domain === 'coding' ? 'Coding' : 'Science'} · ${session.current_task.operation.replace('_', ' ')}`
+                    : 'Ready for a question'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {session?.behavior_label && (
+                <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-[#E2E8F0] text-[#475569]">
+                  Family {session.family} · {session.behavior_label}
+                </span>
+              )}
+              {!rightOpen && (
+                <button
+                  onClick={() => setRightOpen(true)}
+                  title="Show Assistance & Reward"
+                  className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#64748B] hover:text-[#0F172A]"
+                >
+                  <PanelRightOpen className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Conversation Scroll Stream */}
+          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5 bg-white">
+            {session?.messages.map((msg) => {
+              const isEvaluator = msg.role === 'student' && !msg.meta?.simulated;
+              const isSimulator = msg.role === 'student' && Boolean(msg.meta?.simulated);
+              const isTutor = msg.role === 'assistant';
+
+              if (isEvaluator) {
+                return (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="max-w-[80%] rounded-2xl rounded-tr-sm px-4 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-xs">
+                      <div className="flex items-center gap-1.5 text-[11px] opacity-90 font-medium mb-1">
+                        <User className="w-3.5 h-3.5" />
+                        <span>{msg.title}</span>
+                      </div>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (isSimulator) {
+                const ok = Boolean(msg.meta?.success);
+                const flags: string[] = Array.isArray(msg.meta?.flags) ? msg.meta.flags : [];
+                return (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="max-w-[82%] rounded-2xl rounded-tr-sm px-4 py-3 bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span className="text-[11px] font-semibold text-[#475569]">
+                          {msg.title}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              ok
+                                ? 'bg-emerald-50 text-[#059669] border border-emerald-200'
+                                : 'bg-rose-50 text-[#DC2626] border border-rose-200'
+                            }`}
+                          >
+                            {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                            {ok ? 'Succeeded' : 'Unsuccessful'}
+                          </span>
+                          {flags.map((flag) => (
+                            <span
+                              key={flag}
+                              className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-50 text-[#D97706] border border-amber-200"
+                            >
+                              {flag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm text-[#0F172A] leading-relaxed whitespace-pre-wrap">
+                        {msg.text}
+                      </p>
+                      <div className="mt-1.5 text-[10px] text-[#64748B]">
+                        Simulator response (modeled learner outcome, not human participant data)
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              if (isTutor) {
+                return (
+                  <div key={msg.id} className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-200 flex items-center justify-center shrink-0 mt-0.5 text-[#0891B2]">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 max-w-[85%] rounded-2xl rounded-tl-sm px-4 py-3.5 bg-[#F8FAFC] border border-[#E2E8F0]">
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-xs font-semibold text-[#0F172A]">{msg.title}</span>
+                        {msg.meta?.provenance && !msg.meta?.neutral && (
+                          <span className="text-[10px] text-[#64748B] font-medium">
+                            {msg.meta.provenance}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-sm text-[#0F172A] leading-relaxed whitespace-pre-wrap">
+                        {msg.text}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return null;
+            })}
+
+            {/* Unmatched custom question clarification without silent hint substitution */}
+            {customSuggestions && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 mt-0.5 text-[#D97706]">
+                  <AlertCircle className="w-4 h-4" />
+                </div>
+                <div className="flex-1 max-w-[88%] rounded-2xl px-4 py-3.5 bg-amber-50/60 border border-amber-200 space-y-2.5">
+                  <p className="text-xs text-[#0F172A] leading-relaxed">{customSuggestions.reason}</p>
+                  {customSuggestions.items.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-semibold text-[#475569]">
+                        Choose a related dataset topic to continue:
+                      </p>
+                      <div className="flex flex-col gap-1.5">
+                        {customSuggestions.items.map((item) => (
+                          <button
+                            key={item.task_id}
+                            onClick={() => handleAskQuestion(item.prompt_preview, item.task_id)}
+                            disabled={busy}
+                            className="text-left px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-cyan-400 hover:bg-cyan-50/40 transition-colors text-xs text-[#0F172A]"
+                          >
+                            <span className="font-semibold text-[#0891B2] uppercase mr-2">
+                              {item.domain}
+                            </span>
+                            <span>{item.prompt_preview}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-[#DC2626]">
                 {error}
               </div>
             )}
@@ -750,442 +476,294 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             <div ref={chatEndRef} />
           </div>
 
-          {/* Persistent Bottom Composer Area */}
-          <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3 space-y-2.5">
-            {/* Automated Simulator Controls (Shown ONLY in Auto Sim Mode) */}
-            {session?.mode === 'auto' && session.state !== 'AWAITING_QUESTION' && (
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
-                <span className="text-xs font-mono text-slate-600">
-                  Automated Simulator ({session.state}) — Autonomous Policy Control
-                </span>
-                <div className="flex items-center gap-2">
-                  {session.state !== 'SESSION_COMPLETED' && (
-                    <>
-                      <button
-                        onClick={() => setAutoPlay(!autoPlay)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                        <span>{autoPlay ? 'Pause Auto' : 'Auto-Run'}</span>
-                      </button>
-                      <button
-                        onClick={() => handleAutoNextStep()}
-                        disabled={busy || session.next_step_disabled}
-                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45"
-                      >
-                        <span>{busy ? 'Processing...' : session.next_step_label}</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </>
+          {/* Bottom Composer & Next Simulator Step Bar */}
+          <div className="px-4 py-3.5 border-t border-[#E2E8F0] bg-[#F8FAFC] space-y-2.5">
+            {session?.can_step && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    onClick={() => handleNextSimulatorStep()}
+                    disabled={busy}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:brightness-105 disabled:opacity-50 transition-all"
+                  >
+                    <span>{busy ? 'Simulating Step...' : 'Next — Simulator Responds'}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+
+                  {session.state === 'AWAITING_SIMULATOR_STEP' && (
+                    <button
+                      onClick={() => setShowOptionalAnswer((v) => !v)}
+                      className="text-xs font-medium text-[#64748B] hover:text-[#0891B2] transition-colors"
+                    >
+                      {showOptionalAnswer ? 'Hide custom answer box' : 'Or type an answer instead'}
+                    </button>
                   )}
                 </div>
-              </div>
-            )}
 
-            {/* Voluntary Answer Submission Drawer (Never Compulsory in Exploration Mode!) */}
-            {showVoluntaryAnswer && session?.current_task && session.mode === 'roleplay' && (
-              <div className="rounded-xl bg-white border border-cyan-300 p-3 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-cyan-800">
-                  <span className="inline-flex items-center gap-1.5">
-                    {session.current_task.domain === 'coding' ? (
-                      <Code2 className="w-3.5 h-3.5" />
-                    ) : (
-                      <FlaskConical className="w-3.5 h-3.5" />
-                    )}
-                    <span>Voluntary Attempt · {session.current_task.task_id}</span>
-                  </span>
-                  <button
-                    onClick={() => setShowVoluntaryAnswer(false)}
-                    className="text-[11px] font-mono text-slate-500 hover:text-slate-800"
-                  >
-                    Close
-                  </button>
-                </div>
-
-                {session.current_task.domain === 'science' && (
-                  <div className="flex items-center gap-2 text-xs font-mono">
-                    <span className="text-slate-600">Claim Verdict:</span>
-                    {['SUPPORT', 'CONTRADICT', 'Uncertain'].map((lbl) => (
-                      <button
-                        key={lbl}
-                        onClick={() => setScienceLabel(lbl)}
-                        className={`px-2.5 py-1 rounded-full border ${
-                          scienceLabel === lbl
-                            ? 'bg-cyan-600 border-cyan-600 text-white font-semibold'
-                            : 'bg-slate-50 border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {lbl}
-                      </button>
-                    ))}
+                {showOptionalAnswer && session.state === 'AWAITING_SIMULATOR_STEP' && (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={answerInput}
+                      onChange={(e) => setAnswerInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && answerInput.trim()) {
+                          e.preventDefault();
+                          handleNextSimulatorStep(answerInput);
+                        }
+                      }}
+                      placeholder="Type your own attempt (optional)..."
+                      className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                    />
+                    <button
+                      onClick={() => handleNextSimulatorStep(answerInput)}
+                      disabled={busy || !answerInput.trim()}
+                      className="px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50"
+                    >
+                      Submit Attempt
+                    </button>
                   </div>
                 )}
-
-                <textarea
-                  rows={session.current_task.domain === 'coding' ? 3 : 2}
-                  value={answerInput}
-                  onChange={(e) => setAnswerInput(e.target.value)}
-                  placeholder={
-                    session.current_task.domain === 'coding'
-                      ? 'Optional: paste your Python attempt here...'
-                      : 'Optional: explain your verdict evidence...'
-                  }
-                  className={`w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-cyan-500 ${
-                    session.current_task.domain === 'coding' ? 'font-mono' : ''
-                  }`}
-                />
-
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {session.current_task.domain === 'science' ? (
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        handleVoluntarySubmit({
-                          student_answer: answerInput || `Claim verdict: ${scienceLabel}`,
-                          user_label: scienceLabel,
-                        })
-                      }
-                      className="px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-xs"
-                    >
-                      Check Claim Verdict
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          handleVoluntarySubmit({
-                            student_answer: answerInput || 'Attempted solution — still need help.',
-                            self_outcome: 'failed',
-                          })
-                        }
-                        className="px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold"
-                      >
-                        Record Unsuccessful Attempt
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          handleVoluntarySubmit({
-                            student_answer: answerInput || 'Completed independently.',
-                            self_outcome: 'succeeded',
-                          })
-                        }
-                        className="px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold shadow-xs"
-                      >
-                        Record Solved Attempt
-                      </button>
-                    </>
-                  )}
-                </div>
               </div>
             )}
 
-            {/* Always-Available Question & Follow-Up Composer */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-slate-500 font-medium">Examples:</span>
-                  <button
-                    onClick={() => handleAskQuestion('Explain counting sort with an example.', 'code_001')}
-                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
-                  >
-                    Explain counting sort
-                  </button>
-                  <button
-                    onClick={() => handleAskQuestion('Can you help me implement counting sort?', 'code_001')}
-                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
-                  >
-                    Implement counting sort
-                  </button>
-                  <button
-                    onClick={() => handleAskQuestion('Verify SciFact claim sci_001', 'sci_001')}
-                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
-                  >
-                    Verify Science (sci_001)
-                  </button>
-                </div>
-
-                {session?.mode === 'roleplay' && session.current_task && (
-                  <button
-                    type="button"
-                    onClick={() => setShowVoluntaryAnswer(!showVoluntaryAnswer)}
-                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-300 hover:border-cyan-500 text-slate-700 font-medium"
-                  >
-                    {showVoluntaryAnswer ? 'Hide Optional Attempt Box' : 'Optional: Submit Your Attempt'}
-                  </button>
-                )}
-              </div>
-
-              <div className="flex gap-2">
-                <textarea
-                  rows={2}
-                  value={questionInput}
-                  onChange={(e) => setQuestionInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleAskQuestion();
-                    }
-                  }}
-                  placeholder={
-                    session?.current_task
-                      ? 'Ask a follow-up (e.g. "Can you provide more guidance?") or a brand new question...'
-                      : 'Ask a coding or science question (e.g. "Explain counting sort with an example.")...'
-                  }
-                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-cyan-500"
-                />
-                <button
-                  disabled={busy || !questionInput.trim()}
-                  onClick={() => handleAskQuestion()}
-                  className="px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45 inline-flex items-center gap-1.5"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Send</span>
-                </button>
-              </div>
-            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleAskQuestion();
+              }}
+              className="flex items-center gap-2"
+            >
+              <input
+                type="text"
+                value={questionInput}
+                onChange={(e) => setQuestionInput(e.target.value)}
+                disabled={busy}
+                placeholder="Ask a coding or science question (e.g., How do I implement counting sort?)..."
+                className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+              />
+              <button
+                type="submit"
+                disabled={busy || !questionInput.trim()}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:brightness-105 disabled:opacity-45 transition-all"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send</span>
+              </button>
+            </form>
           </div>
         </section>
 
-        {/* RIGHT SIDEBAR: Research Insights Panel */}
-        {drawerOpen && (
-          <aside className="w-full lg:w-[330px] shrink-0 rounded-2xl border border-slate-200 bg-white/95 shadow-xs p-3.5 flex flex-col gap-3 lg:overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Research Insights
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                {activeSnap?.neutral ? 'Awaiting question' : activeSnap?.event_id ?? 'Awaiting question'}
-              </span>
+        {/* RIGHT SIDEBAR: Assistance & Reward (Clean, Zero Technical Bloat) */}
+        {rightOpen && (
+          <aside className="w-full lg:w-[310px] shrink-0 rounded-2xl border border-[#E2E8F0] bg-white shadow-sm p-4 flex flex-col gap-4 lg:overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                Assistance &amp; Reward
+              </h2>
+              <button
+                onClick={() => setRightOpen(false)}
+                title="Collapse Assistance & Reward"
+                className="p-1 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9]"
+              >
+                <PanelRightClose className="w-4 h-4" />
+              </button>
             </div>
 
-            {activeSnap?.neutral || !activeSnap?.decision ? (
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
-                <div className="font-semibold text-slate-800">Awaiting question</div>
-                <p className="leading-relaxed">
-                  Routing decisions, recommended assistance, validation checks, and observable knowledge updates appear here once a question is processed.
-                </p>
-                {session && (
-                  <div className="pt-2 border-t border-slate-200 font-mono text-[11px] space-y-1 text-slate-700">
-                    <div>Coding Knowledge: {session.knowledge_summary.coding.toFixed(2)}</div>
-                    <div>Science Knowledge: {session.knowledge_summary.science.toFixed(2)}</div>
-                  </div>
+            {/* SECTION A: Current Assistance */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#0F172A]">Current Assistance</span>
+                {panel?.current_assistance.op_cap !== null && panel?.current_assistance.op_cap !== undefined && (
+                  <span className="text-[11px] font-medium text-[#64748B]">
+                    Cap: L{panel.current_assistance.op_cap}
+                  </span>
                 )}
               </div>
-            ) : (
-              <>
-                {/* Observable Knowledge & Routing Summary */}
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-[10px] text-slate-500">Recommended</div>
-                    <div className="font-mono font-bold text-cyan-800 mt-0.5">
-                      {activeSnap.decision.policy_recommended_route ?? activeSnap.decision.route} · L{activeSnap.decision.policy_recommended_level ?? activeSnap.decision.capped_level}
-                    </div>
+              <div className="space-y-1.5">
+                {(panel?.current_assistance.levels ?? [
+                  { level: 0, label: 'Independent', active: false, completed: false, locked: false, lock_reason: null },
+                  { level: 1, label: 'Reflective cue', active: false, completed: false, locked: false, lock_reason: null },
+                  { level: 2, label: 'Conceptual hint', active: false, completed: false, locked: false, lock_reason: null },
+                  { level: 3, label: 'Partial scaffold', active: false, completed: false, locked: false, lock_reason: null },
+                  { level: 4, label: 'Complete solution', active: false, completed: false, locked: false, lock_reason: null },
+                ]).map((row) => (
+                  <div
+                    key={row.level}
+                    title={row.lock_reason ?? undefined}
+                    className={`flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs transition-all ${
+                      row.active
+                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent font-semibold shadow-xs'
+                        : row.locked
+                        ? 'bg-[#F8FAFC] border-[#E2E8F0] text-[#94A3B8] opacity-75'
+                        : row.completed
+                        ? 'bg-emerald-50 border-emerald-200 text-[#059669] font-medium'
+                        : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]'
+                    }`}
+                  >
+                    <span>
+                      L{row.level} — {row.label}
+                    </span>
+                    {row.locked ? (
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                    ) : row.active ? (
+                      <span className="text-[10px] uppercase tracking-wide opacity-90">Active</span>
+                    ) : row.completed ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    ) : null}
                   </div>
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-                    <div className="text-[10px] text-slate-500">User vs Actual Level</div>
-                    <div className="font-mono font-bold text-slate-900 mt-0.5">
-                      {activeSnap.decision.user_requested_level !== null && activeSnap.decision.user_requested_level !== undefined
-                        ? `User L${activeSnap.decision.user_requested_level} · Del L${activeSnap.decision.actual_level ?? 0}`
-                        : activeSnap.decision.actual_level !== null
-                        ? `Auto · L${activeSnap.decision.actual_level}`
-                        : 'Pending'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-cyan-50/70 border border-cyan-200 p-2.5">
-                    <div className="text-[10px] text-cyan-800">Coding Knowledge</div>
-                    <div className="font-mono font-bold text-slate-900 mt-0.5">
-                      {activeSnap.knowledge.coding_before.toFixed(2)} &rarr; {activeSnap.knowledge.coding_after.toFixed(2)}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-2.5">
-                    <div className="text-[10px] text-purple-800">Science Knowledge</div>
-                    <div className="font-mono font-bold text-slate-900 mt-0.5">
-                      {activeSnap.knowledge.science_before.toFixed(2)} &rarr; {activeSnap.knowledge.science_after.toFixed(2)}
-                    </div>
+                ))}
+              </div>
+            </div>
+
+            {/* SECTION B: Why Assistance Changed */}
+            <div className="space-y-1.5 pt-2 border-t border-[#E2E8F0]">
+              <span className="text-xs font-semibold text-[#0F172A] block">
+                Why Assistance Changed
+              </span>
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 space-y-1">
+                {(panel?.why_changed ?? ['Ask a coding or science question to begin.']).map((line, idx) => (
+                  <p key={idx} className="text-xs text-[#475569] leading-relaxed">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            {/* SECTION C: Reward */}
+            <div className="space-y-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#0F172A]">Reward</span>
+                <span
+                  className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                    panel?.reward.is_recovery_extension
+                      ? 'bg-amber-50 text-[#D97706] border border-amber-200'
+                      : 'bg-[#F1F5F9] text-[#475569]'
+                  }`}
+                >
+                  {panel?.reward.status ?? 'Pending'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5">
+                  <div className="text-[11px] text-[#64748B]">Latest Task</div>
+                  <div className="text-sm font-bold text-[#0F172A] mt-0.5">
+                    {panel?.reward.latest_task_reward !== null && panel?.reward.latest_task_reward !== undefined
+                      ? `${panel.reward.latest_task_reward >= 0 ? '+' : ''}${panel.reward.latest_task_reward.toFixed(3)}`
+                      : 'Pending'}
                   </div>
                 </div>
-
-                {session?.family_comparison && (
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-mono space-y-1">
-                    <div className="font-sans font-bold text-slate-800">3-Family Cross Check</div>
-                    {(['A', 'B', 'C'] as const).map((f) => {
-                      const s = session.family_comparison?.[f];
-                      if (!s) return null;
-                      return (
-                        <div key={f} className="flex justify-between text-slate-700">
-                          <span>Fam {f}:</span>
-                          <span>Imm {s.immediate_success_rate}% · Trans {s.post_transfer}%</span>
-                        </div>
-                      );
-                    })}
+                <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5">
+                  <div className="text-[11px] text-[#64748B]">Cumulative</div>
+                  <div className="text-sm font-bold text-[#0891B2] mt-0.5">
+                    {(panel?.reward.cumulative_reward ?? 0).toFixed(3)}
                   </div>
-                )}
+                </div>
+              </div>
 
-                {/* 5 Inspector Tabs */}
-                <div className="flex flex-wrap gap-1 border-b border-slate-200 pb-2 text-[11px] font-medium">
-                  {[
-                    { id: 'decision', label: 'Decision' },
-                    { id: 'knowledge', label: 'Knowledge' },
-                    { id: 'hint_pipeline', label: 'Hint' },
-                    { id: 'reward', label: 'Reward' },
-                    { id: 'transfer', label: 'Transfer' },
-                  ].map((t) => (
-                    <button
-                      key={t.id}
-                      onClick={() => setInspectorTab(t.id as InspectorTab)}
-                      className={`px-2.5 py-1 rounded-full transition-colors ${
-                        inspectorTab === t.id
-                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 grid grid-cols-2 gap-y-1 text-[11px]">
+                <span className="text-[#64748B]">Success term:</span>
+                <span className="text-right font-mono text-[#0F172A]">
+                  {(panel?.reward.progress_term ?? 0).toFixed(2)}
+                </span>
+                <span className="text-[#64748B]">Assistance penalty:</span>
+                <span className="text-right font-mono text-[#D97706]">
+                  {(panel?.reward.takeover_term ?? 0).toFixed(2)}
+                </span>
+                <span className="text-[#64748B]">Full-assist penalty:</span>
+                <span className="text-right font-mono text-[#DC2626]">
+                  {(panel?.reward.full_assist_term ?? 0).toFixed(2)}
+                </span>
+                <span className="text-[#64748B]">Transfer term:</span>
+                <span className="text-right font-mono text-[#059669]">
+                  {(panel?.reward.transfer_term ?? 0).toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            {/* SECTION D: Assistance History */}
+            <div className="space-y-1.5 pt-2 border-t border-[#E2E8F0]">
+              <span className="text-xs font-semibold text-[#0F172A] block">
+                Assistance History
+              </span>
+              {panel && panel.assistance_history.length > 0 ? (
+                <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
+                  {panel.assistance_history.map((item, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between text-[11px] px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]"
                     >
-                      {t.label}
-                    </button>
+                      <span className="text-[#0F172A]">{item.label}</span>
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          item.success ? 'bg-[#059669]' : 'bg-[#DC2626]'
+                        }`}
+                      />
+                    </div>
                   ))}
                 </div>
+              ) : (
+                <p className="text-xs text-[#64748B]">No completed attempts yet.</p>
+              )}
+            </div>
 
-                <div className="flex-1 text-xs space-y-3 overflow-y-auto pr-0.5">
-                  {inspectorTab === 'decision' && (
-                    <div className="space-y-2.5 font-mono text-[11px]">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                        <div>Policy: <strong>{activeSnap.decision.policy}</strong></div>
-                        <div>Operation: <strong>{activeSnap.operation}</strong> (Cap L{activeSnap.decision.op_cap})</div>
-                        <div>Policy Rec: <strong>{activeSnap.decision.policy_recommended_route} L{activeSnap.decision.policy_recommended_level}</strong></div>
-                        <div>
-                          User Override:{' '}
-                          <strong>
-                            {activeSnap.decision.user_requested_level !== null && activeSnap.decision.user_requested_level !== undefined
-                              ? `Yes (L${activeSnap.decision.user_requested_level})`
-                              : 'None (Policy)'}
-                          </strong>
-                        </div>
-                      </div>
-                      <p className="font-sans text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5">
-                        {activeSnap.decision.policy_inspector.reason}
-                      </p>
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                        <div className="text-[10px] text-slate-500 uppercase">Valid Action Mask (0–9)</div>
-                        <div className="flex flex-wrap gap-1">
-                          {Array.from({ length: 10 }, (_, a) => {
-                            const ok = activeSnap.decision!.valid_actions.includes(a);
-                            return (
-                              <span
-                                key={a}
-                                className={`px-1.5 py-0.5 rounded border text-[10px] ${
-                                  activeSnap.decision!.action_id === a
-                                    ? 'bg-cyan-600 text-white border-cyan-600 font-bold'
-                                    : ok
-                                    ? 'bg-white border-slate-200 text-slate-700'
-                                    : 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                                }`}
-                              >
-                                {a < 5 ? `HF${a}` : `AI${a - 5}`}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {inspectorTab === 'knowledge' && (
-                    <div className="space-y-2.5 text-xs">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 font-mono text-[11px] space-y-1">
-                        <div>Coding K: {activeSnap.knowledge.coding_before.toFixed(3)} &rarr; {activeSnap.knowledge.coding_after.toFixed(3)}</div>
-                        <div>Science K: {activeSnap.knowledge.science_before.toFixed(3)} &rarr; {activeSnap.knowledge.science_after.toFixed(3)}</div>
-                        <div className="text-[10px] text-slate-500 pt-0.5 font-sans">
-                          Updated only when an actual attempt occurs (never on passive hint clicks).
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => setShowFullMatrix(!showFullMatrix)}
-                        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700"
-                      >
-                        <span>Expand 4×2 Domain-Operation Matrix</span>
-                        {showFullMatrix ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      </button>
-
-                      {showFullMatrix && (
-                        <div className="rounded-xl border border-slate-200 bg-white p-2 font-mono text-[10px] space-y-1">
-                          {activeSnap.knowledge.after.matrix.map((row) => (
-                            <div key={row.op} className="grid grid-cols-3 gap-1 py-0.5 border-b border-slate-100 last:border-0">
-                              <span className="truncate text-slate-700">{row.op}</span>
-                              <span className="text-center text-cyan-800">{row.coding.value.toFixed(2)}</span>
-                              <span className="text-center text-purple-800">{row.science.value.toFixed(2)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="pt-1 border-t border-slate-200">
-                        <button
-                          onClick={() => setShowPrivateDiag(!showPrivateDiag)}
-                          className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-mono text-slate-700"
-                        >
-                          <span className="inline-flex items-center gap-1.5">
-                            {showPrivateDiag ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                            <span>Researcher-Only Private State</span>
-                          </span>
-                          <ChevronLeft className={`w-3.5 h-3.5 transition-transform ${showPrivateDiag ? '-rotate-90' : ''}`} />
-                        </button>
-                        {showPrivateDiag && (
-                          <div className="mt-1.5 rounded-lg bg-purple-50 border border-purple-200 p-2.5 text-[11px] font-mono text-purple-950 space-y-1">
-                            <div>Mastery: {activeSnap.knowledge.researcher_private.mastery_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.mastery_after_pct}%</div>
-                            <div>Dependence: {activeSnap.knowledge.researcher_private.dependence_pct}%</div>
-                            <div>Transfer Dmg: {activeSnap.knowledge.researcher_private.transfer_damage_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.transfer_damage_after_pct}%</div>
-                            <div className="text-[10px] text-purple-700 font-sans pt-0.5">
-                              Strictly excluded from RL policy inputs.
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {inspectorTab === 'hint_pipeline' && (
-                    <div className="space-y-2 text-[11px] font-mono">
-                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                        <div>Task: <strong>{activeSnap.task_id}</strong> ({activeSnap.operation})</div>
-                        <div>Source: <strong>{activeSnap.hint_pipeline?.final_hint?.source ?? activeSnap.hint_pipeline?.hint?.source ?? 'n/a'}</strong></div>
-                        <div>Validation: {String(activeSnap.hint_pipeline?.final_hint?.compliant ?? true)} (Leak={String(activeSnap.hint_pipeline?.final_hint?.leakage_flag ?? false)})</div>
-                      </div>
-                      {activeSnap.hint_pipeline?.attempts_trace?.[0]?.user_prompt && (
-                        <div className="rounded-xl bg-white border border-slate-200 p-2.5">
-                          <div className="text-[10px] text-slate-500 uppercase mb-1">v8 Prompt</div>
-                          <pre className="whitespace-pre-wrap text-[10px] text-slate-700 max-h-40 overflow-y-auto">
-                            {activeSnap.hint_pipeline.attempts_trace[0].user_prompt}
-                          </pre>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {inspectorTab === 'reward' && activeSnap.reward && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
-                      <div className="flex justify-between"><span>Progress (+1.0):</span><strong>+{activeSnap.reward.progress_term}</strong></div>
-                      <div className="flex justify-between"><span>Takeover Penalty:</span><strong>{activeSnap.reward.takeover_term}</strong></div>
-                      <div className="flex justify-between"><span>Full L4 Penalty:</span><strong>{activeSnap.reward.full_assist_term}</strong></div>
-                      <div className="flex justify-between"><span>Terminal Transfer:</span><strong>{activeSnap.reward.transfer_term}</strong></div>
-                      <div className="flex justify-between border-t border-slate-200 pt-1.5 text-cyan-800">
-                        <span>Step / Cumulative:</span>
-                        <strong>{activeSnap.reward.step_reward} / {activeSnap.reward.cumulative_reward}</strong>
-                      </div>
-                    </div>
-                  )}
-
-                  {inspectorTab === 'transfer' && (
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
-                      <div className="flex justify-between"><span>Pre-Transfer Baseline:</span><strong>{activeSnap.transfer.pre_transfer}%</strong></div>
-                      <div className="flex justify-between"><span>Post-Transfer Est:</span><strong>{activeSnap.transfer.post_transfer ?? 'Pending'}%</strong></div>
-                      <div className="flex justify-between"><span>Transfer Gain:</span><strong>{activeSnap.transfer.transfer_gain_pp >= 0 ? '+' : ''}{activeSnap.transfer.transfer_gain_pp} pp</strong></div>
-                    </div>
-                  )}
+            {/* SECTION E: Learning Progress (2 clean indicators) */}
+            <div className="space-y-2.5 pt-2 border-t border-[#E2E8F0]">
+              <span className="text-xs font-semibold text-[#0F172A] block">
+                Learning Progress
+              </span>
+              <div className="space-y-2">
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="text-[#475569]">Observable Coding knowledge</span>
+                    <span className="font-mono font-semibold text-[#0F172A]">
+                      {Math.round((panel?.learning_progress.coding ?? 0.5) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-cyan-500 to-blue-600 transition-all duration-300"
+                      style={{ width: `${Math.round((panel?.learning_progress.coding ?? 0.5) * 100)}%` }}
+                    />
+                  </div>
                 </div>
-              </>
-            )}
+                <div>
+                  <div className="flex justify-between text-[11px] mb-1">
+                    <span className="text-[#475569]">Observable Science knowledge</span>
+                    <span className="font-mono font-semibold text-[#0F172A]">
+                      {Math.round((panel?.learning_progress.science ?? 0.5) * 100)}%
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-violet-500 to-purple-600 transition-all duration-300"
+                      style={{ width: `${Math.round((panel?.learning_progress.science ?? 0.5) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION F: Transfer Result */}
+            <div className="space-y-1 pt-2 border-t border-[#E2E8F0]">
+              <span className="text-xs font-semibold text-[#0F172A] block">Transfer Result</span>
+              <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 flex items-center justify-between text-xs">
+                <span className="text-[#475569]">
+                  {panel?.transfer_result.assessed ? panel.transfer_result.label : 'Not assessed yet.'}
+                </span>
+                {panel?.transfer_result.assessed && panel.transfer_result.gain_pp !== null && (
+                  <span
+                    className={`font-mono font-semibold ${
+                      panel.transfer_result.gain_pp >= 0 ? 'text-[#059669]' : 'text-[#DC2626]'
+                    }`}
+                  >
+                    {panel.transfer_result.gain_pp >= 0 ? '+' : ''}
+                    {panel.transfer_result.gain_pp} pp
+                  </span>
+                )}
+              </div>
+            </div>
           </aside>
         )}
       </div>
