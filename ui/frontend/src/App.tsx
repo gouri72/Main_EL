@@ -3,11 +3,12 @@ import { Navbar } from './components/Navbar';
 import { OverviewView } from './components/OverviewView';
 import { InteractiveTutorView } from './components/InteractiveTutorView';
 import { BenchmarksView } from './components/BenchmarksView';
-import { AppConfig, BenchmarksResponse, TabId } from './types';
+import { AppConfig, BenchmarksResponse, ModelBackendStatus, TabId } from './types';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [config, setConfig] = useState<AppConfig | null>(null);
+  const [modelStatus, setModelStatus] = useState<ModelBackendStatus | undefined>();
   const [benchmarks, setBenchmarks] = useState<BenchmarksResponse | null>(null);
   const [benchLoading, setBenchLoading] = useState(true);
 
@@ -23,10 +24,16 @@ export function App() {
   useEffect(() => {
     fetch('/api/config')
       .then((r) => r.json())
-      .then((d: AppConfig) => setConfig(d))
+      .then((d: AppConfig) => { setConfig(d); setModelStatus(d.model_status); })
       .catch(() => {});
 
     loadBenchmarks(false);
+    const refreshModel = () => fetch('/api/health')
+      .then((r) => r.ok ? r.json() : Promise.reject())
+      .then((d) => setModelStatus(d.model_status))
+      .catch(() => {});
+    const timer = window.setInterval(refreshModel, 2500);
+    return () => window.clearInterval(timer);
   }, []);
 
   return (
@@ -41,12 +48,12 @@ export function App() {
         <Navbar
           activeTab={activeTab}
           onTabChange={setActiveTab}
-          modelStatus={config?.model_status}
+          modelStatus={modelStatus ?? config?.model_status}
         />
 
         <main>
           {activeTab === 'overview' && <OverviewView onNavigate={setActiveTab} />}
-          {activeTab === 'tutor' && <InteractiveTutorView config={config} />}
+          {activeTab === 'tutor' && <InteractiveTutorView config={config ? { ...config, model_status: modelStatus ?? config.model_status } : null} />}
           {activeTab === 'benchmarks' && (
             <BenchmarksView
               data={benchmarks}

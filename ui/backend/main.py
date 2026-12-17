@@ -6,6 +6,7 @@ import copy
 import json
 import re
 import sys
+import threading
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -42,7 +43,8 @@ from rl.registry import make_policy, reward_for
 from sim.base import OPERATION_LEVEL_CAPS, PROFILES, VALID_OPERATIONS, Learner
 from sim.knowledge import KnowledgeEstimator
 
-from qwen_service import generate_validated_live_hint, get_model_backend_status
+from qwen_service import (generate_validated_live_hint, get_model_backend_status,
+                          ensure_local_qwen_loaded, ModelUnavailable, HintRejected)
 from replay_data import (
     V2_RUN_DIR,
     load_extended_benchmark_artifacts,
@@ -116,12 +118,11 @@ HANDWRITTEN_BY_KEY: Dict[tuple, str] = {
 REPLAY_BUNDLE = load_v2_replay_bundle()
 EXTENDED_BENCHMARKS = load_extended_benchmark_artifacts()
 
-# Local live Qwen weights exist only if explicitly placed inside v2/v1 adapter dirs
-LOCAL_ADAPTER_PRESENT = (V2_RUN_DIR / "training" / "adapter" / "adapter_config.json").exists()
-
 POLICY_CACHE: Dict[tuple, Any] = {}
 SESSIONS: Dict[str, Dict[str, Any]] = {}
 TUTOR_SESSIONS: Dict[str, Dict[str, Any]] = {}
+# Serialize tutor mutations (including stale Next requests) while the model generates.
+TUTOR_LOCK = threading.RLock()
 
 
 STUDENT_EXAMPLE_QUESTIONS: List[Dict[str, Any]] = [
@@ -357,11 +358,6 @@ def _build_hint_payload(
 
     entry = HINTS_V2_BY_KEY.get((task_id, op, level)) or HINTS_V1_BY_KEY.get((task_id, op, level))
     if entry is None:
-        if get_model_backend_status()["live_llm_available"] and level > 0:
-            try:
-                return generate_validated_live_hint(task, op, level, solution=SOLUTIONS_BY_TASK.get(task_id))
-            except Exception:
-                pass
         return {
             "fetched": False,
             "task_id": task_id,
@@ -400,6 +396,13 @@ def _build_hint_payload(
         "capped_by_op": req_lvl > op_cap,
         "cached_latency_ms": 0,
     }
+
+
+def _build_live_tutor_hint(task: Dict[str, Any], op: str, level: int) -> Dict[str, Any]:
+    """Interactive tutor never reads the archived hint bank at assisted levels."""
+    if level == 0:
+        return _build_hint_payload(task, op, level)
+    return generate_validated_live_hint(task, op, level, solution=SOLUTIONS_BY_TASK.get(task["task_id"]))
 
 
 def _detailed_validation_checks(
@@ -999,7 +1002,7 @@ def _build_14_stage_pipeline(
             "label": "Qwen3-0.6B",
             "status": "recorded",
             "summary": "Batched decoding settings for pinned Qwen/Qwen3-0.6B revision (executed offline on Colab GPU).",
-            "input_data": f"Prompt v{PROMPT_VERSION} messages | Live Local Weights: {LOCAL_ADAPTER_PRESENT}",
+            "input_data": f"Prompt v{PROMPT_VERSION} messages | Live Local Weights: {get_model_backend_status()['live_llm_available']}",
             "output_data": {
                 "model_id": MODEL_ID,
                 "model_revision": MODEL_REVISION,
@@ -1011,7 +1014,7 @@ def _build_14_stage_pipeline(
                 "enable_thinking": False,
                 "batch_size": 8,
                 "shards": 4,
-                "backend_mode": "Verified Colab Replay (Live LLM Off on local Windows CPU)" if not LOCAL_ADAPTER_PRESENT else "Local Adapter Ready",
+                "backend_mode": "Verified Colab Replay (recorded artifact, not live generation)",
             },
             "algorithm": "Left-padded AutoModelForCausalLM.generate(do_sample=True, top_p=0.9, enable_thinking=False).",
             "source_function": "assist/generate_hints.py :: QwenBackend.generate_batch()",
@@ -1234,7 +1237,7 @@ def inspect_llm_generation(
 
     return {
         "execution_mode": "MODE_1_VERIFIED_COLAB_REPLAY",
-        "live_llm_available": LOCAL_ADAPTER_PRESENT,
+        "live_llm_available": get_model_backend_status()["live_llm_available"],
         "model": MODEL_ID,
         "model_revision": MODEL_REVISION,
         "prompt_version": PROMPT_VERSION,
@@ -1390,7 +1393,7 @@ def submit_student_question(req: QuestionSubmitRequest) -> Dict[str, Any]:
         return {
             "question_mode": "MODE_B_CUSTOM_QUESTION",
             "execution_mode": "MODE_3_LIVE_LLM_DISABLED",
-            "live_llm_available": LOCAL_ADAPTER_PRESENT,
+            "live_llm_available": get_model_backend_status()["live_llm_available"],
             "question_text": req.question_text,
             "match_reason": match["match_reason"],
             "confidence": 0.0,
@@ -1486,7 +1489,7 @@ def submit_student_question(req: QuestionSubmitRequest) -> Dict[str, Any]:
     return {
         "question_mode": "MODE_A_DATASET_REPLAY",
         "execution_mode": "MODE_1_AND_2_VERIFIED_REPLAY_AND_CPU_SIM",
-        "live_llm_available": LOCAL_ADAPTER_PRESENT,
+        "live_llm_available": get_model_backend_status()["live_llm_available"],
         "question_text": req.question_text,
         "match_reason": match["match_reason"],
         "confidence": match["confidence"],
@@ -1698,94 +1701,118 @@ def start_tutor(req: TutorStartRequest) -> Dict[str, Any]:
         policy_name=req.policy,
         seed=req.seed,
         all_tasks=ALL_TASKS,
-        hint_lookup=_build_hint_payload,
+        hint_lookup=_build_live_tutor_hint,
         solutions_by_task=SOLUTIONS_BY_TASK,
     )
     TUTOR_SESSIONS[sess["id"]] = sess
     return format_tutor_state(sess)
 
 
+def _tutor_snapshot(sess):
+    # Preserve immutable task and solution dictionaries rather than copying the dataset per turn.
+    return copy.deepcopy(sess, {id(ALL_TASKS): ALL_TASKS, id(SOLUTIONS_BY_TASK): SOLUTIONS_BY_TASK})
+
+
+def _tutor_error(exc):
+    return HTTPException(status_code=503 if isinstance(exc, ModelUnavailable) else 422, detail=str(exc))
+
+
 @app.post("/api/tutor/ask")
 def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
-    sess = TUTOR_SESSIONS.get(req.session_id)
-    if not sess:
-        raise HTTPException(status_code=404, detail="Tutor session not found.")
-
-    match = _match_student_question(req.question_text, domain_hint=req.domain, explicit_task_id=req.task_id)
-    ms = get_model_backend_status()
-    if match["mode"] == "MODE_B_CUSTOM_QUESTION":
-        if ms["live_llm_available"]:
-            # Genuine live Qwen custom practice task (separate from frozen benchmark transfer pairs)
-            q_lower = req.question_text.lower()
+    with TUTOR_LOCK:
+        sess = TUTOR_SESSIONS.get(req.session_id)
+        if not sess:
+            raise HTTPException(status_code=404, detail="Tutor session not found.")
+        try:
+            ensure_local_qwen_loaded()
+        except ModelUnavailable as exc:
+            raise _tutor_error(exc) from exc
+        question = req.question_text.strip()
+        if not question:
+            raise HTTPException(status_code=400, detail="Enter a question.")
+        if sess["state"] in {"AWAITING_SIMULATOR_STEP", "UNAIDED_TRANSFER"}:
+            raise HTTPException(status_code=409, detail="Finish this question using Next, or start a new session.")
+        # Explicit dataset examples retain their genuine paired transfer and gold.
+        # Fuzzy search alone is not permission to replace a new question with a different one.
+        explicit_id = req.task_id
+        if not explicit_id:
+            for example in STUDENT_EXAMPLE_QUESTIONS:
+                if question.casefold() == example["question"].strip().casefold():
+                    explicit_id = example["task_id"]
+                    break
+        if not explicit_id and re.fullmatch(
+            r"(?:can you (?:help me|teach me)|how do i|how to|please)\s+(?:implement|write|code|explain|plan|teach me)?\s*counting sort(?: in python)?[?.]?",
+            question, re.I
+        ):
+            explicit_id = "code_001"
+        if not explicit_id and re.fullmatch(r"counting sort[?.]?", question, re.I):
+            explicit_id = "code_001"
+        if explicit_id and (explicit_id not in ALL_TASKS or explicit_id.endswith("_T")):
+            raise HTTPException(status_code=400, detail="Unknown base dataset task ID.")
+        if not explicit_id:
+            # Exact task text is also a valid explicit reference.
+            exact = next((t["task_id"] for t in BASE_POOL if question == t["prompt"].strip()), None)
+            explicit_id = exact
+        tid = re.search(r"\b(?:code|sci)_\d{3}\b", question.lower())
+        if not explicit_id and tid:
+            explicit_id = tid.group(0)
+            if explicit_id not in ALL_TASKS:
+                raise HTTPException(status_code=400, detail="Unknown base dataset task ID.")
+        dataset = bool(explicit_id)
+        if dataset:
+            task = ALL_TASKS[explicit_id]
+            ops = [o["op"] for o in task.get("operations", [])]
+            op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(
+                question, ops, sess["env"]._get_current_operation(task))
+        else:
             dom = req.domain if req.domain in {"coding", "science"} else (
-                "science" if any(k in q_lower for k in ("claim", "study", "evidence", "trial", "patient", "disease")) else "coding"
+                "science" if re.search(r"\b(claim|study|evidence|trial|patient|disease|science|physics|chemistry|biology|cell|mitochondria|photosynthesis|gravity)\b", question, re.I) else "coding"
             )
             op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(
-                req.question_text, list(VALID_OPERATIONS), "execute"
-            )
-            custom_task = {
-                "task_id": f"custom_{uuid.uuid4().hex[:6]}",
-                "domain": dom,
-                "prompt": req.question_text.strip(),
-                "difficulty": 2,
+                question, list(VALID_OPERATIONS), "execute")
+            task = {
+                "task_id": f"custom_{uuid.uuid4().hex[:6]}", "domain": dom,
+                "prompt": question, "difficulty": 2,
                 "operations": [{"op": op, "label_source": "custom"}],
-                "gold": {"label": "SUPPORT", "evidence": []} if dom == "science" else {"tests": ""},
-                "transfer_task_id": None,
-                "is_custom": True,
+                "gold": {}, "transfer_task_id": None, "is_custom": True,
             }
-            state_out = ask_question_in_session(sess, req.question_text.strip(), matched_task=custom_task, op_override=op)
-            return {
-                "question_accepted": True,
-                "question_mode": "MODE_LIVE_QWEN",
-                "match_reason": f"Generated with {ms['label']} (custom practice question).",
-                "model_status": ms,
-                "tutor_state": state_out,
-            }
+        snapshot = _tutor_snapshot(sess)
+        try:
+            state = ask_question_in_session(sess, question, matched_task=task, op_override=op)
+        except (ModelUnavailable, HintRejected) as exc:
+            sess.clear()
+            sess.update(snapshot)
+            raise _tutor_error(exc) from exc
         return {
-            "question_accepted": False,
-            "question_mode": "MODE_B_CUSTOM_QUESTION",
-            "model_status": ms,
-            "reason": (
-                "This custom question does not match a recorded dataset task, and no live Qwen adapter/endpoint is currently active. "
-                "Select a related dataset question below or configure QWEN_INFERENCE_ENDPOINT / local adapter weights."
+            "question_accepted": True,
+            "question_mode": "MODE_LIVE_QWEN",
+            "match_reason": (
+                f"Dataset task {task['task_id']}; live trained Qwen, recorded paired transfer."
+                if dataset else "Custom practice: live trained Qwen; no verified gold or paired transfer."
             ),
-            "suggested_tasks": match["suggested_tasks"],
-            "tutor_state": format_tutor_state(sess),
+            "model_status": get_model_backend_status(),
+            "tutor_state": state,
         }
-
-    matched_task = match["matched_task"]
-    task_ops = [o["op"] for o in matched_task.get("operations", [])]
-    env: ConfiguredEnv = sess["env"]
-    default_op = env._get_current_operation(matched_task)
-    resolved_op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(req.question_text, task_ops, default_op)
-
-    state_out = ask_question_in_session(
-        sess,
-        req.question_text.strip(),
-        matched_task=matched_task,
-        op_override=resolved_op,
-    )
-    return {
-        "question_accepted": True,
-        "question_mode": "MODE_A_DATASET_REPLAY",
-        "match_reason": match["match_reason"],
-        "model_status": ms,
-        "tutor_state": state_out,
-    }
 
 
 @app.post("/api/tutor/next")
 def next_tutor_step(req: TutorNextRequest) -> Dict[str, Any]:
-    sess = TUTOR_SESSIONS.get(req.session_id)
-    if not sess:
-        raise HTTPException(status_code=404, detail="Tutor session not found.")
-    return step_tutor_next(
-        sess,
-        expected_event_id=req.expected_event_id,
-        student_answer=req.student_answer,
-        user_label=req.user_label,
-        self_outcome=req.self_outcome,
-    )
+    with TUTOR_LOCK:
+        sess = TUTOR_SESSIONS.get(req.session_id)
+        if not sess:
+            raise HTTPException(status_code=404, detail="Tutor session not found.")
+        snapshot = _tutor_snapshot(sess)
+        try:
+            return step_tutor_next(
+                sess, expected_event_id=req.expected_event_id,
+                student_answer=req.student_answer, user_label=req.user_label,
+                self_outcome=req.self_outcome,
+            )
+        except (ModelUnavailable, HintRejected) as exc:
+            # No phantom attempt, reward or level upgrade if no accepted hint exists.
+            sess.clear()
+            sess.update(snapshot)
+            raise _tutor_error(exc) from exc
 
 
 # Keep existing single-question interactive demo endpoints cleanly intact

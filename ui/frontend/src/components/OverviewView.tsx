@@ -148,12 +148,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onNavigate }) => {
             </div>
             <h2 className="text-xl font-bold text-slate-900">Qwen3 Hint Validator</h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Offline <code className="text-emerald-700 font-mono text-xs">Qwen3-0.6B</code> generates 4,060 cached hint ladders screened for length, question form, syntax validity, and n-gram/gold leakage—zero live LLM calls inside RL training or evaluation.
+              The Interactive Tutor runs the original fine-tuned <code className="text-emerald-700 font-mono text-xs">Qwen3-0.6B + LoRA v2</code> locally. Policy-selected hints are validated before delivery; historical RL training and benchmarks remain separate.
             </p>
           </div>
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-mono text-slate-500">
-            <span>4,060 Cached Hints</span>
-            <span className="text-emerald-700 font-semibold">0ms Runtime Lookup</span>
+            <span>4,060 Recorded Hints</span>
+            <span className="text-emerald-700 font-semibold">Live tutor inference</span>
           </div>
         </div>
       </section>

@@ -1,292 +1,211 @@
-"""Genuine Qwen/Qwen3-0.6B + qwen3_06b_lora_v2 adapter integration and outcome presentation helper.
+"""Local CPU inference using only the archived v2 Qwen LoRA checkpoint.
 
-Respects research-integrity rules strictly:
-- Uses MODEL_ID = Qwen/Qwen3-0.6B, MODEL_REVISION = c1899de289a04d12100db370d81485cdf75e47ca.
-- Uses assist/prompts.py (v8), assist/generate_hints.clean, assist/validator.validate, and assist/fallback.fallback_text.
-- Reports the exact active backend honestly ('fine_tuned_qwen' | 'base_qwen' | 'recorded_hint_bank').
-- Never fabricates simulated human data or substitutes unrelated cached hints for custom topics.
+Historical hint banks remain available to research/benchmark endpoints, never
+to the interactive tutor. A missing or rejected model response fails closed.
 """
-
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import threading
-import urllib.error
-import urllib.request
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
-from assist.fallback import fallback_text
 from assist.generate_hints import MODEL_ID, MODEL_REVISION, clean as clean_hint_text, tok_limit
-from assist.prompts import PROMPT_VERSION, SYSTEM, build_user_prompt, feedback_text
+from assist.prompts import PROMPT_VERSION, SYSTEM, build_user_prompt, feedback_text, OP_FOCUS
 from assist.validator import validate as validate_hint
+from sim.base import OPERATION_LEVEL_CAPS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_V2_ADAPTER_DIR = (
-    REPO_ROOT / "results" / "qwen3_06b_lora_v2" / "final_run_20261204" / "training" / "adapter"
-)
+RUN_DIR = REPO_ROOT / "results" / "qwen3_06b_lora_v2" / "final_run_20261204"
+DEFAULT_V2_ADAPTER_DIR = RUN_DIR / "training" / "adapter"
 EXPERIMENT_ID = "qwen3_06b_lora_v2"
-
+_MANIFEST = RUN_DIR / "evaluation" / "run_manifest.json"
+_REQUIRED_FILES = ("adapter_config.json", "adapter_model.safetensors")
 _MODEL_LOCK = threading.Lock()
+_GENERATION_LOCK = threading.Lock()
 _LOADED_RUNTIME: Optional[Dict[str, Any]] = None
-_RUNTIME_LOAD_ATTEMPTED = False
 _RUNTIME_LOAD_ERROR: Optional[str] = None
+_LOADING = False
 
 
-def _adapter_path() -> Optional[Path]:
-    env_path = os.environ.get("QWEN_LORA_ADAPTER_PATH", "").strip()
-    candidates = [Path(env_path)] if env_path else [DEFAULT_V2_ADAPTER_DIR]
-    for p in candidates:
-        if p.exists() and (p / "adapter_config.json").exists():
-            return p
-    return None
+class ModelUnavailable(RuntimeError):
+    """The required trained model could not run."""
 
 
-def _endpoint_url() -> Optional[str]:
-    val = os.environ.get("QWEN_INFERENCE_ENDPOINT", "").strip()
-    return val or None
+class HintRejected(RuntimeError):
+    """No candidate passed the validation contract."""
+
+
+def _adapter_path() -> Path:
+    return Path(os.environ.get("QWEN_LORA_ADAPTER_PATH") or DEFAULT_V2_ADAPTER_DIR).expanduser().resolve()
+
+
+def _enabled() -> bool:
+    return os.environ.get("QWEN_ENABLE_LOCAL_LOAD", "1").lower().strip() in {"1", "true", "yes"}
+
+
+def verify_adapter(path: Path) -> str:
+    """Verify the actual deployed tensor bytes AND configuration against the Colab manifest."""
+    manifest = json.loads(_MANIFEST.read_text(encoding="utf-8"))
+    if (manifest["experiment_id"], manifest["base_model"], manifest["base_model_revision"]) != (
+        EXPERIMENT_ID, MODEL_ID, MODEL_REVISION
+    ):
+        raise ModelUnavailable("Archived model metadata does not match the pinned experiment.")
+    for name in _REQUIRED_FILES:
+        file = path / name
+        if not file.is_file():
+            raise ModelUnavailable(f"Missing {name}. Copy the original v2 training/adapter directory from Drive to {path}.")
+        actual = hashlib.sha256(file.read_bytes()).hexdigest()
+        if actual != manifest["adapter_files_sha256"][name]:
+            raise ModelUnavailable(f"{name} does not match the archived v2 checkpoint SHA-256. Restore the original file.")
+    return manifest["adapter_files_sha256"]["adapter_model.safetensors"]
 
 
 def get_model_backend_status() -> Dict[str, Any]:
-    """Return honest active Qwen backend status without triggering unwanted startup downloads."""
-    endpoint = _endpoint_url()
-    adapter = _adapter_path()
-    endpoint_mode = os.environ.get("QWEN_ENDPOINT_BACKEND_TYPE", "fine_tuned_qwen").strip().lower()
-    local_load_enabled = os.environ.get("QWEN_ENABLE_LOCAL_LOAD", "0").strip() in {"1", "true", "yes"}
-
-    if endpoint:
-        active = "base_qwen" if endpoint_mode == "base_qwen" else "fine_tuned_qwen"
-        return {
-            "active_backend": active,
-            "label": "Base Qwen" if active == "base_qwen" else "Fine-tuned Qwen",
-            "live_llm_available": True,
-            "model_id": MODEL_ID,
-            "model_revision": MODEL_REVISION,
-            "experiment_id": EXPERIMENT_ID,
-            "prompt_version": PROMPT_VERSION,
-            "adapter_present": bool(adapter or active == "fine_tuned_qwen"),
-            "adapter_path": str(adapter) if adapter else None,
-            "endpoint_configured": True,
-            "local_load_enabled": local_load_enabled,
-            "load_error": None,
-        }
-
-    if adapter and local_load_enabled:
-        return {
-            "active_backend": "fine_tuned_qwen",
-            "label": "Fine-tuned Qwen",
-            "live_llm_available": True,
-            "model_id": MODEL_ID,
-            "model_revision": MODEL_REVISION,
-            "experiment_id": EXPERIMENT_ID,
-            "prompt_version": PROMPT_VERSION,
-            "adapter_present": True,
-            "adapter_path": str(adapter),
-            "endpoint_configured": False,
-            "local_load_enabled": True,
-            "load_error": _RUNTIME_LOAD_ERROR,
-        }
-
-    if local_load_enabled:
-        return {
-            "active_backend": "base_qwen",
-            "label": "Base Qwen",
-            "live_llm_available": True,
-            "model_id": MODEL_ID,
-            "model_revision": MODEL_REVISION,
-            "experiment_id": EXPERIMENT_ID,
-            "prompt_version": PROMPT_VERSION,
-            "adapter_present": bool(adapter),
-            "adapter_path": str(adapter) if adapter else None,
-            "endpoint_configured": False,
-            "local_load_enabled": True,
-            "load_error": _RUNTIME_LOAD_ERROR,
-        }
-
+    path = _adapter_path()
+    present = all((path / name).is_file() for name in _REQUIRED_FILES)
+    loaded = _LOADED_RUNTIME is not None
+    label = (
+        "Fine-tuned Qwen · CPU" if loaded else
+        "Loading trained Qwen…" if _LOADING else
+        "Trained Qwen unavailable" if _RUNTIME_LOAD_ERROR or not present or not _enabled() else
+        "Trained Qwen · ready to load"
+    )
     return {
-        "active_backend": "recorded_hint_bank",
-        "label": "Recorded hint bank",
-        "live_llm_available": False,
+        "active_backend": "fine_tuned_qwen" if loaded else "unavailable",
+        "label": label,
+        "live_llm_available": loaded,
         "model_id": MODEL_ID,
         "model_revision": MODEL_REVISION,
         "experiment_id": EXPERIMENT_ID,
         "prompt_version": PROMPT_VERSION,
-        "adapter_present": bool(adapter),
-        "adapter_path": str(adapter) if adapter else None,
+        "adapter_present": present,
+        "adapter_path": str(path),
+        "adapter_sha256": _LOADED_RUNTIME["adapter_sha256"] if loaded else None,
         "endpoint_configured": False,
-        "local_load_enabled": False,
+        "local_load_enabled": _enabled(),
         "load_error": _RUNTIME_LOAD_ERROR,
+        "loading": _LOADING,
     }
 
 
-def _call_remote_qwen(system: str, user: str, max_new_tokens: int, temperature: float) -> str:
-    endpoint = _endpoint_url()
-    if not endpoint:
-        raise RuntimeError("QWEN_INFERENCE_ENDPOINT is not configured.")
-    payload = json.dumps({
-        "model": MODEL_ID,
-        "revision": MODEL_REVISION,
-        "experiment_id": EXPERIMENT_ID,
-        "prompt_version": PROMPT_VERSION,
-        "system": system,
-        "prompt": user,
-        "max_new_tokens": int(max_new_tokens),
-        "temperature": float(max(temperature, 0.01)),
-        "top_p": 0.9,
-        "enable_thinking": False,
-    }).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
-    api_key = os.environ.get("QWEN_INFERENCE_API_KEY", "").strip()
-    if api_key:
-        headers["Authorization"] = f"Bearer {api_key}"
-    req = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
-    timeout = float(os.environ.get("QWEN_ENDPOINT_TIMEOUT", "25"))
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    text = data.get("text") or data.get("generated_text")
-    if not text and isinstance(data.get("choices"), list) and data["choices"]:
-        ch = data["choices"][0]
-        text = (ch.get("message") or {}).get("content") or ch.get("text")
-    if not isinstance(text, str) or not text.strip():
-        raise RuntimeError("Remote Qwen endpoint returned an empty response.")
-    return text.strip()
-
-
-def _ensure_local_qwen_loaded() -> Dict[str, Any]:
-    global _LOADED_RUNTIME, _RUNTIME_LOAD_ATTEMPTED, _RUNTIME_LOAD_ERROR
-    if _LOADED_RUNTIME is not None:
-        return _LOADED_RUNTIME
+def ensure_local_qwen_loaded() -> Dict[str, Any]:
+    global _LOADED_RUNTIME, _RUNTIME_LOAD_ERROR, _LOADING
     with _MODEL_LOCK:
         if _LOADED_RUNTIME is not None:
             return _LOADED_RUNTIME
-        _RUNTIME_LOAD_ATTEMPTED = True
+        _LOADING = True
         try:
+            if not _enabled():
+                raise ModelUnavailable("Local trained Qwen is disabled. Set QWEN_ENABLE_LOCAL_LOAD=1.")
+            adapter = _adapter_path()
+            digest = verify_adapter(adapter)  # before downloading/loading anything
             import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer
+            from peft import PeftModel
 
-            adapter = _adapter_path()
-            tok = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
+            offline = os.environ.get("QWEN_LOCAL_FILES_ONLY", "0").lower() in {"1", "true", "yes"}
+            tok = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION, local_files_only=offline)
             if tok.pad_token is None:
                 tok.pad_token = tok.eos_token
-            model = AutoModelForCausalLM.from_pretrained(
-                MODEL_ID,
-                revision=MODEL_REVISION,
-                torch_dtype=torch.float32,
-                device_map="cpu",
+            base = AutoModelForCausalLM.from_pretrained(
+                MODEL_ID, revision=MODEL_REVISION, torch_dtype=torch.float32,
+                local_files_only=offline, use_safetensors=True,
             )
-            backend_kind = "base_qwen"
-            if adapter is not None:
-                try:
-                    from peft import PeftModel
-                    model = PeftModel.from_pretrained(model, str(adapter))
-                    backend_kind = "fine_tuned_qwen"
-                except ImportError as exc:
-                    _RUNTIME_LOAD_ERROR = f"peft unavailable for LoRA adapter; running Base Qwen ({exc})"
+            model = PeftModel.from_pretrained(base, str(adapter), is_trainable=False)
+            model.to("cpu")
             model.eval()
-            _LOADED_RUNTIME = {"torch": torch, "tok": tok, "model": model, "backend": backend_kind}
+            _LOADED_RUNTIME = {"torch": torch, "tok": tok, "model": model, "adapter_sha256": digest}
+            _RUNTIME_LOAD_ERROR = None
             return _LOADED_RUNTIME
         except Exception as exc:
             _RUNTIME_LOAD_ERROR = str(exc)
-            raise
+            raise ModelUnavailable(f"Cannot load the original trained Qwen on CPU: {exc}") from exc
+        finally:
+            _LOADING = False
 
 
 def _generate_raw_qwen(system: str, user: str, max_new_tokens: int, temperature: float, seed: int = 42) -> str:
-    if _endpoint_url():
-        return _call_remote_qwen(system, user, max_new_tokens=max_new_tokens, temperature=temperature)
-    if os.environ.get("QWEN_ENABLE_LOCAL_LOAD", "0").strip() in {"1", "true", "yes"}:
-        rt = _ensure_local_qwen_loaded()
-        torch = rt["torch"]
-        tok = rt["tok"]
-        model = rt["model"]
+    rt = ensure_local_qwen_loaded()
+    torch, tok, model = rt["torch"], rt["tok"], rt["model"]
+    # Global RNG and model generation must be serialized across HTTP requests.
+    with _GENERATION_LOCK, torch.inference_mode():
         torch.manual_seed(seed)
-        prompt_str = tok.apply_chat_template(
+        prompt = tok.apply_chat_template(
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,
+            tokenize=False, add_generation_prompt=True, enable_thinking=False,
         )
-        ids = tok([prompt_str], return_tensors="pt").to(model.device)
-        with torch.no_grad():
-            out = model.generate(
-                **ids,
-                max_new_tokens=int(max_new_tokens),
-                do_sample=True,
-                temperature=max(float(temperature), 0.01),
-                top_p=0.9,
-                pad_token_id=tok.pad_token_id,
-            )
-        n = ids.input_ids.shape[1]
-        return tok.decode(out[0][n:], skip_special_tokens=True).strip()
-    raise RuntimeError("No live Qwen inference backend is configured or enabled.")
+        ids = tok(prompt, return_tensors="pt").to("cpu")
+        out = model.generate(
+            **ids, max_new_tokens=max_new_tokens, do_sample=True,
+            temperature=temperature, top_p=0.9, pad_token_id=tok.pad_token_id,
+        )
+        return tok.decode(out[0][ids.input_ids.shape[1]:], skip_special_tokens=True).strip()
 
 
-def generate_validated_live_hint(
-    task: Dict[str, Any],
-    op: str,
-    level: int,
-    solution: Optional[str] = None,
-    seed: int = 42,
-) -> Dict[str, Any]:
-    """Generate and validate a hint using assist/prompts.py v8, retry feedback, and fallback."""
-    status = get_model_backend_status()
-    if not status["live_llm_available"]:
-        raise RuntimeError("Live Qwen backend is disabled.")
+def _candidate(task, op, level, solution, feedback):
+    # The dataset path is exactly v8. Custom science has no known gold; never
+    # invent a verdict or reference. The L4 extension is explicitly unverified.
+    if task.get("is_custom") and task["domain"] == "science" and level == 4:
+        return (
+            f"Task:\n{task['prompt']}\n\n{OP_FOCUS[op]}\n"
+            "Give your best complete answer using only the supplied information. "
+            "State uncertainty if evidence is missing. Do not invent evidence. " + feedback
+        )
+    prompt = build_user_prompt(task, op, level, solution=solution, feedback=feedback)
+    if task.get("is_custom") and task["domain"] == "coding" and level == 4:
+        prompt = prompt.replace("based on the reference solution", "based on the task requirements")
+    return prompt
 
-    dom = task.get("domain", "coding")
-    max_toks = tok_limit(level, dom) if level in {1, 2, 3, 4} else 80
+
+def _validate_candidate(task, op, level, text, solution):
+    if task.get("is_custom") and task["domain"] == "science":
+        if level == 4:
+            reasons = [] if text.strip() and "<think>" not in text.lower() else ["empty_or_thinking_trace"]
+            return {"compliance_flag": not reasons, "leakage_flag": False, "reasons": reasons, "leak_why": []}
+        # Test both verdict polarities for leakage, not an invented gold label.
+        checks = [validate_hint({**task, "gold": {"label": label, "evidence": []}}, op, level, text)
+                  for label in ("SUPPORT", "CONTRADICT")]
+        reasons = sorted(set(r for c in checks for r in c["reasons"]))
+        leaks = sorted(set(r for c in checks for r in c["leak_why"]))
+        return {"compliance_flag": not reasons, "leakage_flag": bool(leaks), "reasons": reasons, "leak_why": leaks}
+    return validate_hint(task, op, level, text, solution=solution)
+
+
+def generate_validated_live_hint(task: Dict[str, Any], op: str, level: int,
+                                 solution: Optional[str] = None, seed: int = 42) -> Dict[str, Any]:
+    if op not in OPERATION_LEVEL_CAPS or not 1 <= level <= OPERATION_LEVEL_CAPS[op]:
+        raise ValueError("Live generation requested outside the operation assistance cap.")
+    ensure_local_qwen_loaded()
+    started = time.monotonic()
     feedback = ""
-    temps = [0.3, 0.6, 0.9]
-    last_reasons: List[str] = []
-    last_leak_why: List[str] = []
-
-    for attempt_idx, temp in enumerate(temps):
-        user_prompt = build_user_prompt(task, op, level, solution=solution, feedback=feedback)
-        raw_text = _generate_raw_qwen(
-            SYSTEM,
-            user_prompt,
-            max_new_tokens=max_toks,
-            temperature=temp,
-            seed=seed + attempt_idx,
-        )
-        cleaned = clean_hint_text(raw_text)
-        compliance_ok, leak_flag, reasons, leak_why = validate_hint(task, op, level, cleaned, solution=solution)
-        last_reasons = list(reasons)
-        last_leak_why = list(leak_why)
-        if compliance_ok and not leak_flag:
+    failures = []
+    for attempt_idx, temp in enumerate((0.3, 0.6, 0.9)):
+        prompt = _candidate(task, op, level, solution, feedback)
+        try:
+            raw = _generate_raw_qwen(SYSTEM, prompt, tok_limit(level, task["domain"]), temp, seed + attempt_idx)
+        except Exception as exc:
+            raise ModelUnavailable(f"Trained Qwen generation failed: {exc}") from exc
+        cleaned = clean_hint_text(raw)
+        val = _validate_candidate(task, op, level, cleaned, solution)
+        if val["compliance_flag"] and not val["leakage_flag"]:
             return {
-                "fetched": True,
-                "task_id": task.get("task_id", "custom"),
-                "op": op,
-                "level": level,
-                "source": status["active_backend"],
-                "text": cleaned,
-                "compliant": True,
-                "compliance_flag": True,
-                "leakage_flag": False,
-                "reasons": [],
-                "leak_why": [],
-                "cached_latency_ms": 0,
+                "fetched": True, "task_id": task["task_id"], "op": op, "level": level,
+                "source": "fine_tuned_qwen", "text": cleaned, "compliant": True,
+                **val, "served_fallback": False, "attempts": attempt_idx + 1,
+                "generation_latency_ms": round((time.monotonic() - started) * 1000),
+                "gold_conditioned": bool(level == 4 and not task.get("is_custom")),
+                "gold_verified": False,  # validator is not a semantic correctness grader
+                "custom_unverified": bool(task.get("is_custom")),
+                "adapter_sha256": get_model_backend_status()["adapter_sha256"],
             }
-        feedback = feedback_text(reasons)
-
-    # All 3 attempts failed validation -> deterministic validator fallback from assist/fallback.py
-    fb_text = fallback_text(task, op, level)
-    return {
-        "fetched": True,
-        "task_id": task.get("task_id", "custom"),
-        "op": op,
-        "level": level,
-        "source": "fallback",
-        "text": fb_text,
-        "compliant": False,
-        "compliance_flag": False,
-        "leakage_flag": bool(last_leak_why),
-        "reasons": last_reasons,
-        "leak_why": last_leak_why,
-        "cached_latency_ms": 0,
-    }
+        failures = val["reasons"] + ["LEAK:" + r for r in val["leak_why"]]
+        feedback = feedback_text(failures)
+    raise HintRejected(f"Trained Qwen produced no accepted L{level} hint after three attempts ({', '.join(failures)}). No cached or template hint was delivered.")
 
 
 def _extract_subject_phrase(task: Dict[str, Any]) -> str:

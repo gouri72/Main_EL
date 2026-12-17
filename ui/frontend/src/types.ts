@@ -28,7 +28,7 @@ export interface OperationConfig {
 }
 
 export interface ModelBackendStatus {
-  active_backend: 'fine_tuned_qwen' | 'base_qwen' | 'recorded_hint_bank';
+  active_backend: 'fine_tuned_qwen' | 'unavailable';
   label: string;
   live_llm_available: boolean;
   model_id: string;
@@ -36,6 +36,8 @@ export interface ModelBackendStatus {
   experiment_id: string;
   prompt_version: string;
   adapter_present: boolean;
+  adapter_sha256?: string | null;
+  loading?: boolean;
   adapter_path: string | null;
   endpoint_configured: boolean;
   local_load_enabled: boolean;

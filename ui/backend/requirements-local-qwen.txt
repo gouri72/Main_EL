@@ -1,0 +1,6 @@
+-r requirements.txt
+# CPU torch is installed separately (see README).
+transformers>=4.51.3,<6
+peft>=0.15.2,<1
+accelerate>=1.6,<2
+safetensors>=0.5

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import pytest
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -20,6 +21,19 @@ from sim.base import PROFILES
 
 
 client = TestClient(main.app)
+
+
+@pytest.fixture(autouse=True)
+def isolate_live_model():
+    """API tests exercise routing with isolated test doubles, not real inference."""
+    with patch("main.ensure_local_qwen_loaded"), patch(
+        "main.generate_validated_live_hint",
+        side_effect=lambda task, op, level, **kwargs: {
+            "source": "fine_tuned_qwen", "text": f"Test-only assisted response L{level}",
+            "level": level, "compliance_flag": True, "leakage_flag": False,
+        },
+    ):
+        yield
 
 
 def test_config_exposes_clean_families_behaviors_policies_and_model_status():
@@ -208,35 +222,48 @@ def test_always_none_preserves_benchmark_semantics_without_escalating():
     assert after["assistance_reward"]["assistance_history"][0]["level"] == 0
 
 
-def test_custom_question_behavior_offline_and_with_configured_qwen_endpoint():
+def test_custom_question_requires_local_model_and_never_switches_to_remote():
+    from qwen_service import ModelUnavailable
     st = client.post("/api/tutor/start", json={
-        "family": "C",
-        "profile": "strong-independent",
-        "policy": "linear_q",
-        "seed": 7,
+        "family": "C", "profile": "strong-independent", "policy": "linear_q", "seed": 7,
     }).json()
+    request = {"session_id": st["session_id"],
+               "question_text": "How does mitochondrial ATP synthase spin rotor subunits?",
+               "domain": "science"}
+    # A configured remote endpoint is not an alternative to the archived adapter.
+    with patch.dict(os.environ, {"QWEN_INFERENCE_ENDPOINT": "http://mock-qwen.local/generate"}), patch(
+        "main.ensure_local_qwen_loaded", side_effect=ModelUnavailable("Original adapter missing")
+    ):
+        unavailable = client.post("/api/tutor/ask", json=request)
+    assert unavailable.status_code == 503
+    assert "Original adapter missing" in unavailable.json()["detail"]
+    assert main.TUTOR_SESSIONS[st["session_id"]]["state"] == "SESSION_READY"
 
-    # Offline recorded hint bank must refuse silent substitution for unmatched custom question
-    res_off = client.post("/api/tutor/ask", json={
-        "session_id": st["session_id"],
-        "question_text": "How does mitochondrial ATP synthase spin rotor subunits?",
-        "domain": "science",
-    }).json()
-    assert res_off["question_accepted"] is False
-    assert res_off["question_mode"] == "MODE_B_CUSTOM_QUESTION"
-    assert len(res_off["suggested_tasks"]) >= 1
+    response = client.post("/api/tutor/ask", json=request).json()
+    assert response["question_accepted"] is True
+    assert response["question_mode"] == "MODE_LIVE_QWEN"
+    sess = main.TUTOR_SESSIONS[st["session_id"]]
+    assert sess["active_task_ctx"]["task"]["gold"] == {}
+    assert sess["active_task_ctx"]["task"]["transfer_task_id"] is None
 
-    # When QWEN_INFERENCE_ENDPOINT is configured, live Qwen path executes and runs validator cleanly
-    with patch.dict(os.environ, {"QWEN_INFERENCE_ENDPOINT": "http://mock-qwen.local/generate"}):
-        with patch("qwen_service._call_remote_qwen", return_value="Look closely at rotor subunit binding constraints before checking energy transfer."):
-            res_on = client.post("/api/tutor/ask", json={
-                "session_id": st["session_id"],
-                "question_text": "How does mitochondrial ATP synthase spin rotor subunits?",
-                "domain": "science",
-            }).json()
-    assert res_on["question_accepted"] is True
-    assert res_on["question_mode"] == "MODE_LIVE_QWEN"
-    assert res_on["model_status"]["active_backend"] == "fine_tuned_qwen"
+
+def test_rejected_live_hint_does_not_advance_simulator():
+    from qwen_service import HintRejected
+    start = client.post("/api/tutor/start", json={"policy": "fixed_human_first"}).json()
+    ask = client.post("/api/tutor/ask", json={
+        "session_id": start["session_id"], "question_text": "Implement counting sort", "task_id": "code_001",
+    }).json()["tutor_state"]
+    sess = main.TUTOR_SESSIONS[start["session_id"]]
+    before = sess["attempt_counter"]
+    with patch.object(sess["env"].learner, "attempt", return_value={
+        "success": False, "time": 30, "frustrated": False, "abandoned": False, "copied": False,
+    }), patch("main.generate_validated_live_hint", side_effect=HintRejected("Rejected by validator")):
+        failed = client.post("/api/tutor/next", json={
+            "session_id": start["session_id"], "expected_event_id": ask["active_event_id"]
+        })
+    assert failed.status_code == 422
+    assert sess["attempt_counter"] == before
+    assert sess["active_event_id"] == ask["active_event_id"]
 
 
 def test_benchmarks_and_family_dynamics_preserved():

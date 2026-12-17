@@ -19,7 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onTabChange,
   modelStatus,
 }) => {
-  const statusLabel = modelStatus?.label ?? 'Recorded hint bank';
+  const statusLabel = modelStatus?.label ?? 'Checking trained model…';
   const isLive = Boolean(modelStatus?.live_llm_available);
 
   return (

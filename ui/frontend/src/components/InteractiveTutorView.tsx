@@ -69,7 +69,10 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
           seed: 42,
         }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
+      }
       const data: TutorSessionState = await res.json();
       setSession(data);
       setQuestionInput('');
@@ -109,7 +112,10 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
           task_id: explicitTaskId ?? null,
         }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
+      }
       const data = await res.json();
       if (!data.question_accepted && data.question_mode === 'MODE_B_CUSTOM_QUESTION') {
         setCustomSuggestions({
@@ -130,7 +136,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     }
   };
 
-  const handleNextSimulatorStep = async (optionalAnswer?: string) => {
+  const handleNextSimulatorStep = async (optionalAnswer?: string, selfOutcome?: 'succeeded' | 'failed') => {
     if (!session || !session.can_step || stepLockRef.current) return;
     stepLockRef.current = true;
     setBusy(true);
@@ -143,9 +149,13 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
           session_id: session.session_id,
           expected_event_id: session.active_event_id,
           student_answer: optionalAnswer?.trim() ? optionalAnswer.trim() : null,
+          self_outcome: selfOutcome ?? null,
         }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${res.status})`);
+      }
       const data: TutorSessionState = await res.json();
       setSession(data);
       if (optionalAnswer) {
@@ -180,7 +190,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
   const policies = config?.policies ?? [];
   const activeFamDesc = families.find((f) => f.id === family)?.description ?? '';
   const panel = session?.assistance_reward;
-  const modelStatus = session?.model_status ?? config?.model_status;
+  const modelStatus = config?.model_status ?? session?.model_status;
 
   return (
     <div className="pt-20 pb-4 px-3 sm:px-5 max-w-[1480px] mx-auto">
@@ -292,9 +302,18 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             <div className="pt-3 border-t border-[#E2E8F0] text-[11px] text-[#64748B] flex items-center justify-between">
               <span>Model Backend</span>
               <span className="font-medium text-[#0F172A]">
-                {modelStatus?.label ?? 'Recorded hint bank'}
+                {modelStatus?.label ?? 'Checking trained model…'}
               </span>
             </div>
+            {modelStatus && !modelStatus.adapter_present && (
+              <p className="text-[11px] text-rose-700 leading-snug">
+                Original v2 adapter missing. Copy the trained checkpoint to the configured folder (see README).
+                No substitute model or cached hints will be used.
+              </p>
+            )}
+            {modelStatus?.load_error && (
+              <p className="text-[11px] text-rose-700 leading-snug break-words">{modelStatus.load_error}</p>
+            )}
           </aside>
         ) : (
           <div className="shrink-0">
@@ -486,7 +505,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                     disabled={busy}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:brightness-105 disabled:opacity-50 transition-all"
                   >
-                    <span>{busy ? 'Simulating Step...' : 'Next — Simulator Responds'}</span>
+                    <span>{busy ? 'Running simulator / Qwen…' : 'Next — Simulator Responds'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
 
@@ -501,32 +520,46 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                 </div>
 
                 {showOptionalAnswer && session.state === 'AWAITING_SIMULATOR_STEP' && (
-                  <div className="flex gap-2">
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] text-[#64748B]">Free-form attempts are not automatically graded; mark the outcome yourself.</p>
+                    <div className="flex flex-wrap gap-2">
                     <input
                       type="text"
                       value={answerInput}
                       onChange={(e) => setAnswerInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && answerInput.trim()) {
-                          e.preventDefault();
-                          handleNextSimulatorStep(answerInput);
-                        }
-                      }}
                       placeholder="Type your own attempt (optional)..."
                       className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                     />
                     <button
-                      onClick={() => handleNextSimulatorStep(answerInput)}
+                      onClick={() => handleNextSimulatorStep(answerInput, 'failed')}
                       disabled={busy || !answerInput.trim()}
-                      className="px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9] disabled:opacity-50"
+                      className="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-rose-700 hover:bg-[#F1F5F9] disabled:opacity-50"
                     >
-                      Submit Attempt
+                      Unsuccessful
                     </button>
+                    <button
+                      onClick={() => handleNextSimulatorStep(answerInput, 'succeeded')}
+                      disabled={busy || !answerInput.trim()}
+                      className="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-emerald-700 hover:bg-[#F1F5F9] disabled:opacity-50"
+                    >
+                      Successful
+                    </button>
+                    </div>
                   </div>
                 )}
               </div>
             )}
 
+            {!session?.can_step && !busy && (config?.examples?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {config?.examples?.filter((example) => ['code_001', 'sci_002'].includes(example.task_id)).map((example) => (
+                  <button key={example.id} type="button" onClick={() => handleAskQuestion(example.question, example.task_id)}
+                    className="rounded-full px-2.5 py-1 border border-[#E2E8F0] bg-white text-[11px] text-[#475569] hover:text-[#0891B2]">
+                    {example.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -538,13 +571,13 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                 type="text"
                 value={questionInput}
                 onChange={(e) => setQuestionInput(e.target.value)}
-                disabled={busy}
+                disabled={busy || Boolean(session?.can_step)}
                 placeholder="Ask a coding or science question (e.g., How do I implement counting sort?)..."
                 className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
               />
               <button
                 type="submit"
-                disabled={busy || !questionInput.trim()}
+                disabled={busy || Boolean(session?.can_step) || !questionInput.trim()}
                 className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:brightness-105 disabled:opacity-45 transition-all"
               >
                 <Send className="w-3.5 h-3.5" />

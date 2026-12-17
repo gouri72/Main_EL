@@ -132,25 +132,68 @@ python data/scripts/audit_p3_leakage.py --manifest assist/ft/manifests/qwen3_06b
 
 ---
 
-## 7. Interactive Research Studio UI (Windows CPU)
+## 7. Interactive Tutor — exact trained model on Windows CPU
 
-The `ui/` application provides an interactive workbench built directly on the genuine Python research modules (`sim/`, `rl/`, `assist/`) and recorded `qwen3_06b_lora_v2` Colab artifacts without modifying any frozen data files:
+The interactive tutor uses **only** the original Qwen/Qwen3-0.6B + qwen3_06b_lora_v2 PEFT adapter. The existing white React template, simulator families A/B/C, behavior profiles, routing policies, automatic L0–L4 assistance, reward panel and benchmark analytics remain in place. The policy and learner are Python simulations, not another language model. The notebook's archived benchmark metrics do not change when a live session runs.
 
-- **Mode 1 — Verified Colab Replay (`Hint & LoRA Lab` & `Benchmarks`):** Replays recorded `final_run_20261204` shards (`4,060` hints across `0/4`–`3/4`), dataset split funnel (`2,950` retained examples), LoRA loss curve (`r=4, alpha=8`, best step `250`), `480` paired evaluations, `46` independent challenges (`NOT MEASURED` for ungraded coding), and `person2_cross_family` metrics.
-- **Mode 2 — Interactive CPU Simulation (`3-Family Studio`):** Executes synchronized Family A, B, and C `ConfiguredEnv` + `KnowledgeEstimator` + policy rollouts side by side, plus the 4-task smoke fixture (`code_001, sci_001, code_002, code_150`) and single-question interactive role-play.
-- **Mode 3 — Live LLM Generation:** Automatically disabled on CPU when local Qwen weights/adapters are absent; cached offline hints are used without substituting another LLM.
+### One-time setup (Windows PowerShell)
 
-**Start the FastAPI backend (Terminal 1, Windows PowerShell):**
+Run from your local `Main_EL` checkout after pulling main.
+
+1. In Google Drive, download the **original** folder `HumanFirst-Route/qwen3_06b_lora_v2/training/adapter` (the final exported adapter, not a newly trained model). Extract its contents into:
+
+   `results/qwen3_06b_lora_v2/final_run_20261204/training/adapter/`
+
+   At minimum the directory must contain `adapter_config.json` and `adapter_model.safetensors`. Both are checked against the archived evaluation/run_manifest.json SHA-256 values; changing the files or using v1 is rejected. The original weight hash is `398a13e7a89b631afe2c948762626e465b025fc7bc1d236bffd1cccd9fd8f34c`. The weights are not committed to Git and are not included in this change.
+
+2. Install the backend and CPU PyTorch (no NVIDIA GPU needed). Python 3.11 or 3.12 is recommended; the initial base checkpoint download requires internet and several GB of disk space.
+
 ```powershell
-cd C:\Users\Gouri\Cogni\Main_EL
-ui\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir ui/backend --host 127.0.0.1 --port 8011
+py -3.12 -m venv ui/backend/.venv
+$python = "ui/backend/.venv/Scripts/python.exe"
+& $python -m pip install --upgrade pip
+& $python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+& $python -m pip install -r ui/backend/requirements-local-qwen.txt
 ```
 
-**Start the Vite + React frontend (Terminal 2, Windows PowerShell):**
+3. If the original adapter is stored elsewhere, set its absolute path before starting the backend:
+
 ```powershell
-cd C:\Users\Gouri\Cogni\Main_EL\ui\frontend
-npm install
+$env:QWEN_LORA_ADAPTER_PATH = "C:/path/to/original/training/adapter"
+```
+
+   Otherwise omit this environment variable. Local loading defaults to enabled. To disallow network downloads after the pinned base is cached, set `$env:QWEN_LOCAL_FILES_ONLY = "1"`. No remote inference endpoint, base-only model or recorded hint fallback is used by the interactive tutor.
+
+4. Warm up and validate a **real** model generation before the demo (optional but recommended):
+
+```powershell
+& $python ui/backend/smoke_local_qwen.py
+```
+
+   This checks the adapter, loads the exact pinned base revision, performs a genuine CPU generation and runs the v8 validator. It exits nonzero on failure. The first question in the backend process also loads the model; the model stays in memory for subsequent turns.
+
+### Start the application
+
+Terminal 1 (repository root):
+
+```powershell
+ui/backend/.venv/Scripts/python.exe -m uvicorn main:app --app-dir ui/backend --host 127.0.0.1 --port 8011
+```
+
+Terminal 2:
+
+```powershell
+cd ui/frontend
+npm ci
 npm run dev -- --port 5173
 ```
 
-Then open `http://localhost:5173` in your browser.
+Open http://localhost:5173. Choose a simulator family, behavior and policy, type a question or use a dataset example, then press **Next — Simulator Responds**. Policy and operation caps control the assistance levels; L0 is unaided. A valid assisted response always comes from actual CPU inference with the checked v2 adapter. Three rejected candidates produce an explicit error with no phantom progress or fallback. Finish the matched dataset task and its genuine unaided paired transfer before typing a new question. Custom questions have no verified gold or paired transfer; their outcomes are modeled and their answers are not graded correctness. Science L4 for custom questions uses a separate unverified, gold-hidden prompt rather than inventing a label. Explicit evaluator answers use self-reported correctness, not a syntax-only claim of correctness.
+
+The original benchmark policy is evaluated frozen, while bounded recovery in the interactive UI is a labeled extension; repeated failures reach the maximum permitted level (L4 only for execute), unless the policy withholds help or the learner abandons. The archived results and their assumptions remain unchanged. The v8 validator checks compliance and leakage; it does not establish semantic correctness of all generated answers. CPU latency varies with hardware; do not infer performance from archived GPU results.
+
+Backend model status: `GET /api/health`. A green live status means the verified PEFT model is actually loaded, not merely that a path was configured.
+
+### Tests
+
+With the ordinary backend dependencies installed, `python -m unittest discover -s ui/backend -p test_local_qwen.py -v` exercises the strict adapter/validation and simulator integration contract using isolated test doubles (no model weights required). The separate smoke command above performs real inference.

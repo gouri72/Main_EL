@@ -6,7 +6,6 @@ glitch-free multi-turn adaptive tutoring controller with bounded recovery.
 
 from __future__ import annotations
 
-import ast
 import copy
 import uuid
 from typing import Any, Callable, Dict, List, Optional
@@ -119,19 +118,7 @@ def _evaluate_optional_user_answer(
             "grading_type": "user_supplied",
             "note": "Self-reported interactive outcome.",
         }
-    ans = user_answer.strip()
-    if ans:
-        try:
-            ast.parse(ans)
-            return {
-                "success": True,
-                "grading_type": "syntax_check",
-                "note": "Submitted Python parses cleanly (unit tests not sandbox-executed here).",
-            }
-        except SyntaxError:
-            pass
-    return {"success": False, "grading_type": "user_supplied", "note": "Incomplete response recorded as unsuccessful."}
-
+    return {"success": False, "grading_type": "unverified", "note": "No correctness check is available for free-form answers."}
 
 def _initial_prompt_for_human_first(task: Dict[str, Any], op: str) -> str:
     """Task-grounded conversational prompt for HUMAN_FIRST Level 0 without leaking any solution."""
@@ -305,12 +292,12 @@ def ask_question_in_session(
     if op_override and op_override in VALID_OPERATIONS:
         task_copy["operations"] = [{"op": op_override, "label_source": "inferred"}]
     env.tasks[idx] = task_copy
-    _sync_transfer_tasks(env)
-
-    # Recompute baseline pre_transfer silently on task 0 only if zero attempts have occurred yet
-    if env.attempt_count == 0 and env.learner_attempt_count == 0:
-        env.pre_transfer = env._evaluate_transfer()
-        sess["pre_transfer"] = float(env.pre_transfer or 0.0)
+    pair = sess["all_tasks"].get(task_copy.get("transfer_task_id"))
+    env.transfer_tasks = [pair] if pair else []
+    env.pre_transfer = env._evaluate_transfer() if pair else None
+    sess["pre_transfer"] = float(env.pre_transfer or 0.0)
+    sess["post_transfer"] = None
+    sess["transfer_assessed"] = False
 
     op = env._get_current_operation(task_copy)
     op_cap = env.operation_caps[op]
@@ -346,6 +333,20 @@ def ask_question_in_session(
         "text": question_text.strip(),
         "meta": {"domain": task_copy["domain"], "operation": op, "difficulty": task_copy["difficulty"]},
     })
+
+    if not task_copy.get("is_custom") and question_text.strip() != task_copy["prompt"].strip():
+        sess["messages"].append({
+            "id": f"msg_task_{len(sess['messages'])}", "event_id": ev_id,
+            "role": "assistant", "title": f"Dataset task · {task_copy['task_id']}",
+            "text": task_copy["prompt"], "meta": {"neutral": True},
+        })
+    if task_copy.get("is_custom"):
+        sess["messages"].append({
+            "id": f"msg_custom_{len(sess['messages'])}", "event_id": ev_id,
+            "role": "assistant", "title": "Custom practice",
+            "text": "Live model assistance; no reference answer or paired transfer is available. Outcomes and reward are simulated, not graded factual accuracy.",
+            "meta": {"neutral": True},
+        })
 
     if route == 0:
         current_level = 0
@@ -401,7 +402,9 @@ def ask_question_in_session(
             "level": current_level,
             "op": op,
             "op_cap": op_cap,
-            "provenance": PROVENANCE_LABELS.get(hint_source, "Recorded hint bank"),
+            "provenance": PROVENANCE_LABELS.get(hint_source, "Unavailable") + (
+                " · custom / unverified" if hint_source == "fine_tuned_qwen" and task_copy.get("is_custom") else ""
+            ),
         },
     })
 
@@ -483,10 +486,6 @@ def _finalize_guided_task(
     ev_id = f"evt_done_{ctx['task_num']}_{uuid.uuid4().hex[:6]}"
     if transfer_task:
         prompt_preview = (transfer_task.get("prompt") or "").strip()
-        if transfer_task.get("domain") == "science":
-            prompt_preview = prompt_preview.split("\n\n", 1)[0].strip()
-        elif len(prompt_preview) > 220:
-            prompt_preview = prompt_preview[:217] + "..."
         sess["pending_transfer_ctx"] = {
             "base_task": task,
             "transfer_task": transfer_task,
@@ -600,12 +599,6 @@ def _advance_guided_assistance(
     hint_obj = sess["hint_lookup"](task, op, next_level)
     hint_source = hint_obj.get("source", "qwen")
 
-    # Never emit duplicate identical hint strings inside one recovery sequence
-    if hint_obj["text"] == (ctx.get("delivered_hint") or {}).get("text") and next_level < op_cap:
-        next_level = min(op_cap, next_level + 1)
-        hint_obj = sess["hint_lookup"](task, op, next_level)
-        hint_source = hint_obj.get("source", "qwen")
-
     ctx["current_level"] = next_level
     ctx["delivered_hint"] = hint_obj
     ctx["hint_source"] = hint_source
@@ -623,7 +616,9 @@ def _advance_guided_assistance(
         "meta": {
             "level": next_level,
             "intervention_source": intervention_source,
-            "provenance": PROVENANCE_LABELS.get(hint_source, "Recorded hint bank"),
+            "provenance": PROVENANCE_LABELS.get(hint_source, "Unavailable") + (
+                " · custom / unverified" if hint_source == "fine_tuned_qwen" and task.get("is_custom") else ""
+            ),
         },
     })
     sess["why_changed"] = [reason]
