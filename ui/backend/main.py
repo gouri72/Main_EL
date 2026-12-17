@@ -609,6 +609,21 @@ DEMO_LEVEL_INFO = [
 
 
 app = FastAPI(title="HumanFirst-Route Research Studio API", version="2.0.0")
+
+@app.on_event("startup")
+def warm_tutor_model():
+    # Load verified weights while the evaluator chooses family and policy.
+    # Missing artifacts still fail closed on ask; health remains responsive.
+    status = get_model_backend_status()
+    if not status["adapter_present"] or not status["local_load_enabled"]:
+        return
+    def load():
+        try:
+            ensure_local_qwen_loaded()
+        except ModelUnavailable:
+            pass  # status exposes the load error
+    threading.Thread(target=load, daemon=True, name="qwen-warmup").start()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -1682,8 +1697,8 @@ class TutorAskRequest(BaseModel):
 class TutorNextRequest(BaseModel):
     session_id: str
     expected_event_id: Optional[str] = None
-    student_answer: Optional[str] = None
-    user_label: Optional[str] = None
+    student_answer: Optional[str] = Field(default=None, max_length=6000)
+    user_label: Optional[str] = Field(default=None, max_length=40)
     self_outcome: Optional[str] = None
 
 

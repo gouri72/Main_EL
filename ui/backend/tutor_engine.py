@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import copy
 import uuid
+import time
+import threading
+from collections import OrderedDict
 from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
 from data.loader import draw_session, session_pool, transfer_of
-from qwen_service import get_model_backend_status, verbalize_simulator_outcome
+from qwen_service import get_model_backend_status, generate_student_attempt, grade_student_attempt, HintRejected
 from rl.configured_env import ConfiguredEnv, OP_PENALTY
 from rl.registry import make_policy, reward_for
 from sim.base import OPERATION_LEVEL_CAPS, PROFILES, VALID_OPERATIONS
@@ -22,6 +25,12 @@ from studio_engine import (
     inspect_policy_decision,
     train_fresh_policy,
 )
+
+# Frozen tutor policies are expensive to retrain on every UI reset.
+# Cache only identical configurations; return independent copies.
+_POLICY_CACHE = OrderedDict()
+_POLICY_CACHE_LOCK = threading.Lock()
+
 
 RECORDED_BENCHMARK_POLICIES = {
     "linear_q",
@@ -88,37 +97,43 @@ def infer_operation_from_query(question_text: str, task_ops: List[str], default_
     return default_op if default_op in VALID_OPERATIONS else (task_ops[0] if task_ops else "execute")
 
 
-def _evaluate_optional_user_answer(
-    task: Dict[str, Any],
-    user_answer: str,
-    user_label: Optional[str],
-    self_outcome: Optional[str],
-) -> Dict[str, Any]:
-    """Honestly assess user-supplied optional answers without fabricated semantic grading."""
-    if task["domain"] == "science":
-        gold_label = (task.get("gold") or {}).get("label")
-        if user_label and user_label.upper() in {"SUPPORT", "CONTRADICT"} and gold_label:
-            matched = user_label.upper() == gold_label.upper()
-            return {
-                "success": matched,
-                "grading_type": "label_check",
-                "note": f"Label check: submitted {user_label.upper()}, gold label is {gold_label.upper()}.",
-            }
-        if self_outcome in {"succeeded", "failed"}:
-            return {
-                "success": self_outcome == "succeeded",
-                "grading_type": "user_supplied",
-                "note": "Self-reported interactive outcome.",
-            }
-        return {"success": False, "grading_type": "user_supplied", "note": "No gold verdict verified."}
+def _record_graded_attempt(learner, level, success, sampled=None, seconds=0.0):
+    """UI-only observed-answer transition; retain benchmark family equations."""
+    learner._attempts += 1
+    if learner.family == "C" and learner._attempts > 1:
+        learner._mastery *= 0.985
+    if learner.family == "A" and level >= 3:
+        learner._transfer_damage += 0.025 * (level - 2)
+        if level == 4:
+            learner._transfer_damage += 0.025 * learner._dependence
+    if success:
+        if learner.family == "C":
+            learner._mastery += 0.045 * (1.0 - learner._mastery)
+        elif level <= 2:
+            learner._mastery += 0.025 * (1.0 - learner._mastery)
+    learner._mastery = max(0.01, min(0.99, learner._mastery))
+    simulated = sampled is not None
+    frustrated = simulated and learner.profile == "frustration-prone" and not success and level <= 1
+    abandoned = bool(frustrated and learner.rng.random() < 0.15)
+    duration = sampled["time"] if simulated else max(0.0, seconds)
+    learner._last_attempt_time = duration
+    return {"success": bool(success), "time": duration, "frustrated": bool(frustrated),
+            "abandoned": abandoned, "copied": bool(simulated and level == 4 and success)}
 
-    if self_outcome in {"succeeded", "failed"}:
-        return {
-            "success": self_outcome == "succeeded",
-            "grading_type": "user_supplied",
-            "note": "Self-reported interactive outcome.",
-        }
-    return {"success": False, "grading_type": "unverified", "note": "No correctness check is available for free-form answers."}
+
+def _answer_and_grade(sess, task, op, level, hint, user_answer=None, sampled=None):
+    """Grade natural input or a concrete Qwen-generated student attempt."""
+    start = time.monotonic()
+    if user_answer is None:
+        seed = sess["seed"] + sess["attempt_counter"] * 97
+        answer = generate_student_attempt(task, op, level, hint, sess["profile"], sess["family"],
+                                          bool(sampled["success"]), seed=seed)
+    else:
+        answer = user_answer
+    generation_ms = round((time.monotonic() - start) * 1000)
+    grade = grade_student_attempt(task, op, answer, sess["solutions_by_task"].get(task["task_id"]))
+    return answer, grade, generation_ms
+
 
 def _initial_prompt_for_human_first(task: Dict[str, Any], op: str) -> str:
     """Task-grounded conversational prompt for HUMAN_FIRST Level 0 without leaking any solution."""
@@ -193,15 +208,26 @@ def create_tutor_session(
     pool_rng = np.random.default_rng(np.random.SeedSequence([seed, 2026]))
     tasks_seq = draw_session(session_pool(all_tasks), pool_rng, n=8)
 
-    pol = train_fresh_policy(
-        family=family,
-        profile=profile,
-        policy_name=policy_name,
-        all_tasks=all_tasks,
-        train_episodes=train_episodes if freeze_policy else 0,
-        seed=seed,
-        pool=session_pool(all_tasks),
-    )
+    def train():
+        return train_fresh_policy(
+            family=family, profile=profile, policy_name=policy_name,
+            all_tasks=all_tasks, train_episodes=train_episodes if freeze_policy else 0,
+            seed=seed, pool=session_pool(all_tasks),
+        )
+    if freeze_policy:
+        # Include immutable dataset identity and all training parameters.
+        cache_key = (id(all_tasks), family, profile, policy_name, train_episodes, seed)
+        with _POLICY_CACHE_LOCK:
+            entry = _POLICY_CACHE.get(cache_key)
+            if entry is None or entry[0] is not all_tasks:
+                entry = (all_tasks, train())
+                _POLICY_CACHE[cache_key] = entry
+                if len(_POLICY_CACHE) > 16:
+                    _POLICY_CACHE.popitem(last=False)
+            _POLICY_CACHE.move_to_end(cache_key)
+            pol = copy.deepcopy(entry[1])
+    else:
+        pol = train()
     if not freeze_policy and hasattr(pol, "unfreeze"):
         pol.unfreeze()
 
@@ -344,7 +370,7 @@ def ask_question_in_session(
         sess["messages"].append({
             "id": f"msg_custom_{len(sess['messages'])}", "event_id": ev_id,
             "role": "assistant", "title": "Custom practice",
-            "text": "Live model assistance; no reference answer or paired transfer is available. Outcomes and reward are simulated, not graded factual accuracy.",
+            "text": "Live model assistance and automatic model-assisted grading. Custom questions have no recorded reference answer or paired transfer; grades are estimates, not verified factual accuracy.",
             "meta": {"neutral": True},
         })
 
@@ -386,6 +412,7 @@ def ask_question_in_session(
         "hint_source": hint_source,
         "delivered_levels": [current_level],
         "attempt_results": [],
+        "attempt_started": time.monotonic(),
         "escalation_count": 0,
         "max_escalation_budget": op_cap + 1,
         "recovery_used": False,
@@ -405,6 +432,7 @@ def ask_question_in_session(
             "provenance": PROVENANCE_LABELS.get(hint_source, "Unavailable") + (
                 " · custom / unverified" if hint_source == "fine_tuned_qwen" and task_copy.get("is_custom") else ""
             ),
+            "generation_latency_ms": (delivered_hint or {}).get("generation_latency_ms"),
         },
     })
 
@@ -596,7 +624,9 @@ def _advance_guided_assistance(
         else:
             reason = f"Bounded recovery stepped up to Level {next_level} ({LEVEL_LABELS[next_level]}) after repeated unsuccessful attempts."
 
-    hint_obj = sess["hint_lookup"](task, op, next_level)
+    # Personalize the live hint to the actual attempt; keep the original task for validation.
+    hint_task = {**task, "learner_attempt": res.get("answer", "")}
+    hint_obj = sess["hint_lookup"](hint_task, op, next_level)
     hint_source = hint_obj.get("source", "qwen")
 
     ctx["current_level"] = next_level
@@ -604,6 +634,7 @@ def _advance_guided_assistance(
     ctx["hint_source"] = hint_source
     ctx["delivered_levels"].append(next_level)
     ctx["escalation_count"] += 1
+    ctx["attempt_started"] = time.monotonic()
 
     ev_id = f"evt_assist_{ctx['task_num']}_L{next_level}_{uuid.uuid4().hex[:6]}"
     title_prefix = "AI Tutor · Bounded Recovery" if intervention_source == "recovery_controller" else "AI Tutor"
@@ -619,6 +650,7 @@ def _advance_guided_assistance(
             "provenance": PROVENANCE_LABELS.get(hint_source, "Unavailable") + (
                 " · custom / unverified" if hint_source == "fine_tuned_qwen" and task.get("is_custom") else ""
             ),
+            "generation_latency_ms": hint_obj.get("generation_latency_ms"),
         },
     })
     sess["why_changed"] = [reason]
@@ -650,78 +682,37 @@ def step_tutor_next(
         lvl = int(ctx["current_level"])
         hint_text = (ctx.get("delivered_hint") or {}).get("text") if lvl > 0 else None
 
-        if (student_answer and student_answer.strip()) or user_label or self_outcome:
-            eval_r = _evaluate_optional_user_answer(task, student_answer or "", user_label, self_outcome)
-            env.learner._attempts += 1
-            if env.learner.family == "C" and env.learner._attempts > 1:
-                env.learner._mastery *= 0.985
-            if env.learner.family == "A" and lvl >= 3:
-                env.learner._transfer_damage += 0.025 * (lvl - 2)
-                if lvl == 4:
-                    env.learner._transfer_damage += 0.025 * env.learner._dependence
-            if eval_r["success"]:
-                if env.learner.family == "C":
-                    env.learner._mastery += 0.045 * (1.0 - env.learner._mastery)
-                elif lvl <= 2:
-                    env.learner._mastery += 0.025 * (1.0 - env.learner._mastery)
-            env.learner._mastery = max(0.01, min(0.99, env.learner._mastery))
-            env.estimator.update(domain=task["domain"], operation=op, success=bool(eval_r["success"]), level=lvl)
-            res = {
-                "success": bool(eval_r["success"]),
-                "time": 32.0,
-                "frustrated": False,
-                "abandoned": False,
-                "copied": bool(lvl == 4 and eval_r["success"]),
-            }
-            sess["attempt_counter"] += 1
-            sess["messages"].append({
-                "id": f"msg_u_{len(sess['messages'])}",
-                "event_id": sess["active_event_id"],
-                "role": "student",
-                "title": f"Evaluator Answer (L{lvl})",
-                "text": (student_answer or f"Claim verdict: {user_label}").strip(),
-                "meta": {"success": res["success"], "simulated": False},
-            })
-        else:
-            # Genuine modeled simulator attempt via sim/base.py
-            res = env.learner.attempt(task, op, lvl, hint=hint_text)
-            env.estimator.update(domain=task["domain"], operation=op, success=bool(res["success"]), level=lvl)
-            sol = sess["solutions_by_task"].get(task["task_id"])
-            dialogue = verbalize_simulator_outcome(
-                task=task,
-                op=op,
-                level=lvl,
-                outcome=res,
-                profile=sess["profile"],
-                family=sess["family"],
-                solution=sol,
-            )
-            sess["attempt_counter"] += 1
-            flags = []
-            if res["frustrated"]:
-                flags.append("Frustrated")
-            if res["abandoned"]:
-                flags.append("Abandoned")
-            if res["copied"]:
-                flags.append("Copied L4")
-            sess["messages"].append({
-                "id": f"msg_sim_{len(sess['messages'])}",
-                "event_id": sess["active_event_id"],
-                "role": "student",
-                "title": f"Simulated Student · {BEHAVIOR_LABELS.get(sess['profile'], sess['profile'])}",
-                "text": dialogue["text"],
-                "meta": {
-                    "simulated": True,
-                    "dialogue_source": dialogue["dialogue_source"],
-                    "level": lvl,
-                    "success": bool(res["success"]),
-                    "frustrated": bool(res["frustrated"]),
-                    "abandoned": bool(res["abandoned"]),
-                    "copied": bool(res["copied"]),
-                    "flags": flags,
-                    "time_s": res["time"],
-                },
-            })
+        if self_outcome:
+            raise HintRejected("Submit the answer text; correctness is determined automatically.")
+        submitted = (student_answer or user_label or "").strip() or None
+        sampled = None
+        elapsed = time.monotonic() - ctx.get("attempt_started", time.monotonic())
+        if submitted is None:
+            # Preview modeled behavior without mutating mastery/damage.
+            shadow = copy.deepcopy(env.learner)
+            sampled = shadow.attempt(task, op, lvl, hint=hint_text)
+        answer, grade, generation_ms = _answer_and_grade(sess, task, op, lvl, hint_text, submitted, sampled)
+        if sampled is not None:
+            env.learner.rng.setstate(shadow.rng.getstate())
+        res = _record_graded_attempt(env.learner, lvl, grade["success"], sampled, elapsed)
+        res["answer"] = answer
+        res["grade"] = grade
+        env.estimator.update(domain=task["domain"], operation=op, success=res["success"], level=lvl)
+        sess["attempt_counter"] += 1
+        flags = [name for key, name in (("frustrated", "Frustrated"), ("abandoned", "Abandoned"),
+                                       ("copied", "Assisted L4")) if res[key]]
+        sess["messages"].append({
+            "id": f"msg_attempt_{len(sess['messages'])}",
+            "event_id": sess["active_event_id"],
+            "role": "student",
+            "title": f"Simulated Student · {BEHAVIOR_LABELS.get(sess['profile'], sess['profile'])}" if sampled is not None else f"Evaluator Answer (L{lvl})",
+            "text": answer,
+            "meta": {"simulated": sampled is not None, "level": lvl, "success": res["success"],
+                     "frustrated": res["frustrated"], "abandoned": res["abandoned"], "copied": res["copied"],
+                     "flags": flags, "time_s": res["time"], "grade": grade,
+                     "answer_generation_ms": generation_ms,
+                     "dialogue_source": "fine_tuned_qwen_student" if sampled is not None else "evaluator_input"},
+        })
 
         ctx["attempt_results"].append(res)
         sess["assistance_history"].append({
@@ -749,8 +740,17 @@ def step_tutor_next(
         if not pt:
             return format_tutor_state(sess)
         tr_task = pt["transfer_task"]
-        # Run single visible unaided transfer sample + low-variance environment transfer evaluation
-        single_tr = env.learner.transfer(tr_task)
+        # Grade a concrete unaided answer, separately from the modeled transfer estimate.
+        if self_outcome:
+            raise HintRejected("Submit the answer text; correctness is determined automatically.")
+        submitted = (student_answer or user_label or "").strip() or None
+        shadow = copy.deepcopy(env.learner)
+        sampled = shadow.transfer(tr_task) if submitted is None else None
+        answer, grade, generation_ms = _answer_and_grade(sess, tr_task, pt["op"], 0, None, submitted, sampled)
+        if sampled is not None:
+            env.learner.rng.setstate(shadow.rng.getstate())
+        single_tr = {"success": grade["success"]}
+        sess["attempt_counter"] += 1
         env.estimator.update(
             domain=tr_task["domain"],
             operation=pt["op"],
@@ -773,26 +773,20 @@ def step_tutor_next(
             latest["latest_task_reward"] = round(float(latest["latest_task_reward"]) + trans_term, 4)
         sess["latest_reward"] = latest
 
-        dialogue = verbalize_simulator_outcome(
-            task=tr_task,
-            op=pt["op"],
-            level=0,
-            outcome={"success": single_tr["success"], "frustrated": False, "abandoned": False, "copied": False},
-            profile=sess["profile"],
-            family=sess["family"],
-        )
         ev_id = f"evt_transfer_done_{pt['task_num']}_{uuid.uuid4().hex[:6]}"
         sess["messages"].append({
             "id": f"msg_tr_sim_{len(sess['messages'])}",
             "event_id": ev_id,
             "role": "student",
-            "title": "Simulated Student · Unaided Transfer",
-            "text": dialogue["text"],
+            "title": "Simulated Student · Unaided Transfer" if sampled is not None else "Evaluator Answer · Unaided Transfer",
+            "text": answer,
             "meta": {
-                "simulated": True,
+                "simulated": sampled is not None,
                 "unaided": True,
                 "level": 0,
                 "success": bool(single_tr["success"]),
+                "grade": grade,
+                "answer_generation_ms": generation_ms,
             },
         })
         gain_pp = round((float(post_t) - pre_t) * 100.0, 1)
@@ -803,7 +797,7 @@ def step_tutor_next(
             "title": "AI Tutor · Unaided Transfer Result",
             "text": (
                 f"Unaided transfer sample: {'Succeeded' if single_tr['success'] else 'Unsuccessful'}. "
-                f"Evaluated transfer mastery moved from {round(pre_t * 100.0, 1)}% to {round(float(post_t) * 100.0, 1)}% "
+                f"Modeled transfer estimate moved from {round(pre_t * 100.0, 1)}% to {round(float(post_t) * 100.0, 1)}% "
                 f"({'+' if gain_pp >= 0 else ''}{gain_pp} pp). Ask another question whenever you'd like to continue."
             ),
             "meta": {"transfer_summary": True},

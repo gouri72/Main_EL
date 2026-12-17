@@ -107,7 +107,11 @@ class LocalQwenTests(unittest.TestCase):
         # Force failed attempts in this test only. Production invokes the real family behavior.
         for family in ("A", "B", "C"):
             levels.clear()
-            with patch.object(qwen, "ensure_local_qwen_loaded"):
+            with patch.object(qwen, "ensure_local_qwen_loaded"), patch(
+                "tutor_engine.generate_student_attempt", return_value="I count every element only once, ignoring repeated values."
+            ), patch("tutor_engine.grade_student_attempt", return_value={
+                "success": False, "grading_type": "test", "note": "Test-only incorrect attempt", "grading_latency_ms": 0,
+            }):
                 sess = create_tutor_session(family, "novice", "rule_adaptive", 42, tasks, lookup, {},
                                              train_episodes=1, transfer_repeats=3)
                 state = ask_question_in_session(sess, task["prompt"], task, "execute")
@@ -128,6 +132,54 @@ class LocalQwenTests(unittest.TestCase):
                 self.assertEqual(levels, previous)  # no model call at L0 transfer
                 duplicate = step_tutor_next(sess, ev)
                 self.assertEqual(final["active_event_id"], duplicate["active_event_id"])
+
+    def test_automatic_grade_uses_content_not_self_report(self):
+        science = {**TASK, "domain": "science", "gold": {"label": "SUPPORT"}}
+        self.assertTrue(qwen.grade_student_attempt(science, "execute", "SUPPORT: the evidence agrees.")["success"])
+        self.assertFalse(qwen.grade_student_attempt(science, "execute", "CONTRADICT")["success"])
+        ref = "def sort(xs):\n    return sorted(xs)"
+        self.assertEqual(qwen.grade_student_attempt(TASK, "execute", ref, ref)["grading_type"], "reference_match")
+        self.assertFalse(qwen.grade_student_attempt(TASK, "execute", "def broken(:")["success"])
+        with patch.object(qwen, "_judge_choice", side_effect=["A", "B", "C"]) as judge:
+            self.assertTrue(qwen.grade_student_attempt(TASK, "explain", "Count occurrences and reconstruct the list.")["success"])
+            self.assertFalse(qwen.grade_student_attempt(TASK, "explain", "I succeeded.")["success"])
+            with self.assertRaises(qwen.HintRejected):
+                qwen.grade_student_attempt(TASK, "explain", "Unknown.")
+            self.assertIn("I succeeded.", judge.call_args_list[1].args[1])
+
+    def test_actual_grade_overrides_sample_and_manual_answer_can_be_graded(self):
+        tasks = {}
+        for n in range(8):
+            tid = f"code_{n}"
+            item = {**TASK, "task_id": tid, "difficulty": n % 3 + 1, "transfer_task_id": tid + "_T"}
+            tasks[tid] = item
+            tasks[tid + "_T"] = {**item, "task_id": tid + "_T", "transfer_task_id": None}
+        task = tasks["code_2"]
+        hints = []
+        def lookup(t, op, lv):
+            hints.append(t.get("learner_attempt"))
+            return {"source": "fine_tuned_qwen", "text": VALID_L2, "level": lv}
+
+        sess = create_tutor_session("A", "advanced", "rule_adaptive", 42, tasks, lookup, {}, train_episodes=1)
+        state = ask_question_in_session(sess, task["prompt"], task, "execute")
+        with patch.object(sess["env"].learner, "attempt", return_value={
+            "success": True, "time": 30, "frustrated": False, "abandoned": False, "copied": False,
+        }), patch("tutor_engine.generate_student_attempt", return_value="I discard duplicates."), patch(
+            "tutor_engine.grade_student_attempt", return_value={"success": False, "grading_type": "test", "note": "Incorrect", "grading_latency_ms": 0}
+        ):
+            state = step_tutor_next(sess, state["active_event_id"])
+        attempted = next(m for m in state["messages"] if m["text"] == "I discard duplicates.")
+        self.assertFalse(attempted["meta"]["success"])
+        self.assertEqual(hints[-1], "I discard duplicates.")
+        self.assertEqual(state["state"], "AWAITING_SIMULATOR_STEP")
+        with patch("tutor_engine.grade_student_attempt", return_value={
+            "success": True, "grading_type": "test", "note": "Correct", "grading_latency_ms": 0,
+        }) as grader, patch("tutor_engine.generate_student_attempt") as generator:
+            state = step_tutor_next(sess, state["active_event_id"], student_answer="Count every occurrence.")
+            grader.assert_called_once()
+            self.assertIn("Count every occurrence.", grader.call_args.args)
+            generator.assert_not_called()
+        self.assertEqual(state["state"], "UNAIDED_TRANSFER")
 
 
 if __name__ == "__main__":

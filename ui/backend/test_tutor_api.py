@@ -27,6 +27,10 @@ client = TestClient(main.app)
 def isolate_live_model():
     """API tests exercise routing with isolated test doubles, not real inference."""
     with patch("main.ensure_local_qwen_loaded"), patch(
+        "tutor_engine.generate_student_attempt", return_value="Test-only incomplete code attempt."
+    ), patch("tutor_engine.grade_student_attempt", return_value={
+        "success": False, "grading_type": "test", "note": "Test-only incorrect attempt", "grading_latency_ms": 0,
+    }), patch(
         "main.generate_validated_live_hint",
         side_effect=lambda task, op, level, **kwargs: {
             "source": "fine_tuned_qwen", "text": f"Test-only assisted response L{level}",

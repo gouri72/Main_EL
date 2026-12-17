@@ -136,7 +136,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     }
   };
 
-  const handleNextSimulatorStep = async (optionalAnswer?: string, selfOutcome?: 'succeeded' | 'failed') => {
+  const handleNextSimulatorStep = async (optionalAnswer?: string) => {
     if (!session || !session.can_step || stepLockRef.current) return;
     stepLockRef.current = true;
     setBusy(true);
@@ -149,7 +149,6 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
           session_id: session.session_id,
           expected_event_id: session.active_event_id,
           student_answer: optionalAnswer?.trim() ? optionalAnswer.trim() : null,
-          self_outcome: selfOutcome ?? null,
         }),
       });
       if (!res.ok) {
@@ -378,7 +377,14 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                         <User className="w-3.5 h-3.5" />
                         <span>{msg.title}</span>
                       </div>
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{msg.text}</p>
+                      {msg.meta?.grade && (
+                        <div className="mt-2 border-t border-white/30 pt-2 text-[11px]">
+                          <strong>{msg.meta.grade.success ? 'Correct' : 'Incorrect / incomplete'}</strong> · {msg.meta.grade.grading_type.replace(/_/g, ' ')}
+                          <p>{msg.meta.grade.note}</p>
+                          <p>Grading: {(msg.meta.grade.grading_latency_ms / 1000).toFixed(2)}s</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -403,7 +409,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                             }`}
                           >
                             {ok ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-                            {ok ? 'Succeeded' : 'Unsuccessful'}
+                            {ok ? 'Correct' : 'Incorrect / incomplete'}
                           </span>
                           {flags.map((flag) => (
                             <span
@@ -419,8 +425,15 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                         {msg.text}
                       </p>
                       <div className="mt-1.5 text-[10px] text-[#64748B]">
-                        Simulator response (modeled learner outcome, not human participant data)
+                        Synthetic student attempt · trained Qwen, not human participant data
                       </div>
+                      {msg.meta?.grade && (
+                        <div className="mt-2 border-t border-[#E2E8F0] pt-2 text-[11px] text-[#475569]">
+                          <strong>Automatic grade · {msg.meta.grade.grading_type.replace(/_/g, ' ')}</strong>
+                          <p>{msg.meta.grade.note}</p>
+                          <p>Answer: {((msg.meta.answer_generation_ms ?? 0) / 1000).toFixed(2)}s · Grading: {(msg.meta.grade.grading_latency_ms / 1000).toFixed(2)}s</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -444,6 +457,9 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                       <div className="text-sm text-[#0F172A] leading-relaxed whitespace-pre-wrap">
                         {msg.text}
                       </div>
+                      {typeof msg.meta?.generation_latency_ms === 'number' && (
+                        <div className="mt-1.5 text-[10px] text-[#64748B]">Hint generation: {(msg.meta.generation_latency_ms / 1000).toFixed(2)}s</div>
+                      )}
                     </div>
                   </div>
                 );
@@ -505,11 +521,11 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                     disabled={busy}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs sm:text-sm font-semibold shadow-sm hover:brightness-105 disabled:opacity-50 transition-all"
                   >
-                    <span>{busy ? 'Running simulator / Qwen…' : 'Next — Simulator Responds'}</span>
+                    <span>{busy ? 'Generating / grading / routing…' : 'Next — Simulator Responds'}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
 
-                  {session.state === 'AWAITING_SIMULATOR_STEP' && (
+                  {['AWAITING_SIMULATOR_STEP', 'UNAIDED_TRANSFER'].includes(session.state) && (
                     <button
                       onClick={() => setShowOptionalAnswer((v) => !v)}
                       className="text-xs font-medium text-[#64748B] hover:text-[#0891B2] transition-colors"
@@ -519,30 +535,24 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                   )}
                 </div>
 
-                {showOptionalAnswer && session.state === 'AWAITING_SIMULATOR_STEP' && (
+                {showOptionalAnswer && ['AWAITING_SIMULATOR_STEP', 'UNAIDED_TRANSFER'].includes(session.state) && (
                   <div className="space-y-1.5">
-                    <p className="text-[11px] text-[#64748B]">Free-form attempts are not automatically graded; mark the outcome yourself.</p>
-                    <div className="flex flex-wrap gap-2">
-                    <input
-                      type="text"
+                    <p className="text-[11px] text-[#64748B]">Your answer is graded automatically. Open-ended grades are model-assisted; code is not executed.</p>
+                    <div className="flex flex-wrap gap-2 items-end">
+                    <textarea
                       value={answerInput}
                       onChange={(e) => setAnswerInput(e.target.value)}
-                      placeholder="Type your own attempt (optional)..."
-                      className="flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
+                      placeholder="Write your answer, reasoning or code..."
+                      rows={3}
+                      maxLength={6000}
+                      className="flex-1 min-w-[180px] rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-cyan-500/30 resize-y"
                     />
                     <button
-                      onClick={() => handleNextSimulatorStep(answerInput, 'failed')}
+                      onClick={() => handleNextSimulatorStep(answerInput)}
                       disabled={busy || !answerInput.trim()}
-                      className="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-rose-700 hover:bg-[#F1F5F9] disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold disabled:opacity-50"
                     >
-                      Unsuccessful
-                    </button>
-                    <button
-                      onClick={() => handleNextSimulatorStep(answerInput, 'succeeded')}
-                      disabled={busy || !answerInput.trim()}
-                      className="px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-xs font-semibold text-emerald-700 hover:bg-[#F1F5F9] disabled:opacity-50"
-                    >
-                      Successful
+                      Submit & grade
                     </button>
                     </div>
                   </div>
