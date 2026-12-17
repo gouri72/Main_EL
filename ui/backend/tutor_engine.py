@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
 
+from answer_rubrics import sort_definition_topic
 from data.loader import draw_session, session_pool, transfer_of
 from qwen_service import get_model_backend_status, generate_student_attempt, grade_student_attempt, HintRejected
 from rl.configured_env import ConfiguredEnv, OP_PENALTY
@@ -83,7 +84,7 @@ def infer_operation_from_query(question_text: str, task_ops: List[str], default_
     if any(w in q for w in ("debug", "fix", "error", "bug", "mistake", "broken")):
         if "debug_verify" in task_ops:
             return "debug_verify"
-    if any(w in q for w in ("explain", "why does", "how does", "intuition", "concept behind")):
+    if sort_definition_topic(q) or any(w in q for w in ("explain", "what is", "what are", "define", "describe", "why does", "how does", "intuition", "concept behind")):
         if "explain" in task_ops:
             return "explain"
     if any(w in q for w in ("plan", "approach", "outline", "understand")):

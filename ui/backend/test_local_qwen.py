@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import qwen_service as qwen
-from tutor_engine import create_tutor_session, ask_question_in_session, step_tutor_next
+from tutor_engine import create_tutor_session, ask_question_in_session, step_tutor_next, infer_operation_from_query
 
 TASK = {
     "task_id": "code_test", "domain": "coding", "difficulty": 3,
@@ -146,6 +146,60 @@ class LocalQwenTests(unittest.TestCase):
             with self.assertRaises(qwen.HintRejected):
                 qwen.grade_student_attempt(TASK, "explain", "Unknown.")
             self.assertIn("I succeeded.", judge.call_args_list[1].args[1])
+
+    def test_same_answer_cannot_pass_bubble_and_selection_sort(self):
+        bubble = {**TASK, "is_custom": True, "prompt": "What is bubble sort?"}
+        selection = {**TASK, "is_custom": True, "prompt": "selection sort"}
+        bubble_answer = "Compare adjacent elements, swap out-of-order pairs, and repeat passes until sorted."
+        selection_answer = "Repeatedly find the smallest element in the unsorted part and swap it with the first unsorted element."
+        with patch.object(qwen, "_judge_choice", return_value="A") as judge:
+            for task, answer, expected in (
+                (bubble, bubble_answer, True),
+                (selection, bubble_answer, False),
+                (selection, selection_answer, True),
+                (bubble, selection_answer, False),
+                (bubble, "Bubble sort sorts the array.", False),
+                (selection, "Selection sort is a sorting algorithm.", False),
+                (bubble, "Repeatedly compare adjacent elements but never swap them.", False),
+                (selection, "Bubble sort repeatedly compares adjacent elements and swaps them if needed.", False),
+                (bubble, "Repeatedly exchange neighbouring items if they are in the wrong order.", True),
+                (selection, "Repeatedly pick the minimum remaining item and place it at the front.", True),
+            ):
+                with self.subTest(question=task["prompt"], answer=answer):
+                    grade = qwen.grade_student_attempt(task, "explain", answer)
+                    self.assertEqual(grade["success"], expected)
+                    self.assertEqual(grade["grading_type"], "concept_rubric")
+            judge.assert_not_called()
+
+    def test_sort_question_operation_and_rubric_scope(self):
+        ops = ["explain", "execute", "understand_plan", "debug_verify"]
+        for question in ("What is bubble sort?", "Selection sort", "Explain how bubble sort works."):
+            self.assertEqual(infer_operation_from_query(question, ops, "execute"), "explain")
+        self.assertEqual(infer_operation_from_query("Implement selection sort", ops, "explain"), "execute")
+        from answer_rubrics import sort_definition_topic
+        for question in ("Implement bubble sort", "What is the time complexity of selection sort?",
+                         "Compare bubble sort and selection sort", "Explain selection sort with an example"):
+            self.assertIsNone(sort_definition_topic(question))
+
+    def test_new_question_grades_against_current_task_not_previous_answer(self):
+        tasks = {}
+        for n in range(8):
+            tid = f"code_{n}"
+            tasks[tid] = {**TASK, "task_id": tid, "transfer_task_id": tid + "_T"}
+            tasks[tid + "_T"] = {**TASK, "task_id": tid + "_T", "transfer_task_id": None}
+        def lookup(t, op, lv):
+            return {"source": "fine_tuned_qwen", "text": VALID_L2, "level": lv}
+        sess = create_tutor_session("A", "novice", "rule_adaptive", 42, tasks, lookup, {}, train_episodes=1)
+        answer = "Repeatedly compare adjacent elements and swap those in the wrong order."
+        for topic, expected in (("bubble", True), ("selection", False)):
+            task = {**TASK, "task_id": "custom_" + topic, "is_custom": True,
+                    "prompt": f"What is {topic} sort?", "transfer_task_id": None}
+            state = ask_question_in_session(sess, task["prompt"], task, "explain")
+            with patch.object(qwen, "_judge_choice", return_value="A") as judge:
+                state = step_tutor_next(sess, state["active_event_id"], student_answer=answer)
+                judge.assert_not_called()
+            msg = [m for m in state["messages"] if m["text"] == answer][-1]
+            self.assertEqual(msg["meta"]["grade"]["success"], expected)
 
     def test_actual_grade_overrides_sample_and_manual_answer_can_be_graded(self):
         tasks = {}
