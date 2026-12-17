@@ -36,11 +36,13 @@ export function App() {
       .catch(() => {});
   }, []);
 
-  const isDark = activeTab === 'benchmarks';
-
   return (
-    <div className={`min-h-screen relative overflow-x-hidden ${isDark ? 'bg-[#0b1120] text-slate-100' : 'bg-white text-slate-900'}`}>
-      {!isDark && <div className="fixed inset-0 bg-dashed-grid pointer-events-none" />}
+    <div
+      className={`min-h-screen text-[#0F172A] relative overflow-x-hidden ${
+        activeTab === 'benchmarks' ? 'bg-[#F8FAFC]' : 'bg-white'
+      }`}
+    >
+      <div className="fixed inset-0 bg-dashed-grid pointer-events-none" />
 
       <div className="relative z-10">
         <Navbar

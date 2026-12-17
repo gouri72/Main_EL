@@ -24,6 +24,7 @@ import {
 import {
   AppConfig,
   SuggestedTaskItem,
+  TutorAssistanceOption,
   TutorScenario,
   TutorSessionState,
 } from '../types';
@@ -35,7 +36,7 @@ interface InteractiveTutorViewProps {
 type InspectorTab = 'decision' | 'knowledge' | 'hint_pipeline' | 'reward' | 'transfer';
 
 export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ config }) => {
-  // Left Sidebar Config
+  // Left Sidebar Configuration
   const [family, setFamily] = useState<'A' | 'B' | 'C'>('A');
   const [profile, setProfile] = useState<string>('novice');
   const [policy, setPolicy] = useState<string>('rule_adaptive');
@@ -56,6 +57,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
   const [session, setSession] = useState<TutorSessionState | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [questionInput, setQuestionInput] = useState<string>('');
+  const [showVoluntaryAnswer, setShowVoluntaryAnswer] = useState<boolean>(false);
   const [answerInput, setAnswerInput] = useState<string>('');
   const [scienceLabel, setScienceLabel] = useState<string>('SUPPORT');
   const [customNotice, setCustomNotice] = useState<{
@@ -75,7 +77,6 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
   const [showPostTaskArchive, setShowPostTaskArchive] = useState<boolean>(false);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const answerRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     fetch('/api/tutor/scenarios')
@@ -101,6 +102,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     setError(null);
     setCustomNotice(null);
     setShowPostTaskArchive(false);
+    setShowVoluntaryAnswer(false);
     try {
       const res = await fetch('/api/tutor/start', {
         method: 'POST',
@@ -143,12 +145,6 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [session?.messages.length, customNotice]);
 
-  useEffect(() => {
-    if (session?.waiting_for_student_answer) {
-      answerRef.current?.focus();
-    }
-  }, [session?.waiting_for_student_answer]);
-
   const handleSelectScenario = (scId: string) => {
     setSelectedScenarioId(scId);
     const sc = scenarios.find((s) => s.id === scId);
@@ -181,7 +177,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     setBusy(true);
     setError(null);
     setCustomNotice(null);
-    setStatusHintNote('Matching task and computing policy route...');
+    setStatusHintNote('Matching task and computing policy recommendation...');
     try {
       const res = await fetch('/api/tutor/ask', {
         method: 'POST',
@@ -212,44 +208,81 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     }
   };
 
-  const handleNextStep = async (submitPayload?: {
+  const handleChooseOption = async (level: number) => {
+    if (!session || busy) return;
+    setBusy(true);
+    setError(null);
+    setStatusHintNote(`Retrieving Level ${level} guidance...`);
+    try {
+      const res = await fetch('/api/tutor/choose-level', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: session.session_id, level }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const nextState: TutorSessionState = await res.json();
+      setSession(nextState);
+      setSelectedEventId(nextState.active_event_id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not retrieve assistance level');
+    } finally {
+      setStatusHintNote(null);
+      setBusy(false);
+    }
+  };
+
+  const handleVoluntarySubmit = async (payload: {
     student_answer?: string;
     user_label?: string;
     self_outcome?: string;
   }) => {
     if (!session || busy) return;
-    // Prevent duplicate Next Step while waiting for mandatory student input
-    if (session.next_step_disabled && !submitPayload) return;
     setBusy(true);
     setError(null);
-    setStatusHintNote(
-      session.state === 'AWAITING_INDEPENDENT_ATTEMPT' || session.state === 'AWAITING_ASSISTED_ATTEMPT'
-        ? 'Retrieving validated guidance & updating KnowledgeEstimator...'
-        : 'Advancing session...'
-    );
+    setStatusHintNote('Recording voluntary attempt and updating KnowledgeEstimator...');
     try {
-      const res = await fetch('/api/tutor/next', {
+      const res = await fetch('/api/tutor/submit-attempt', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           session_id: session.session_id,
-          student_answer: submitPayload?.student_answer ?? null,
-          user_label: submitPayload?.user_label ?? null,
-          self_outcome: submitPayload?.self_outcome ?? null,
+          student_answer: payload.student_answer ?? '',
+          user_label: payload.user_label ?? null,
+          self_outcome: payload.self_outcome ?? null,
         }),
       });
       if (!res.ok) throw new Error(await res.text());
       const nextState: TutorSessionState = await res.json();
       setSession(nextState);
       setSelectedEventId(nextState.active_event_id);
-      if (submitPayload) {
-        setAnswerInput('');
-      }
+      setAnswerInput('');
+      setShowVoluntaryAnswer(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Submission failed');
+    } finally {
+      setStatusHintNote(null);
+      setBusy(false);
+    }
+  };
+
+  const handleAutoNextStep = async () => {
+    if (!session || busy || session.next_step_disabled) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/tutor/next', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: session.session_id }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const nextState: TutorSessionState = await res.json();
+      setSession(nextState);
+      setSelectedEventId(nextState.active_event_id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Step failed');
       setAutoPlay(false);
     } finally {
-      setStatusHintNote(null);
       setBusy(false);
     }
   };
@@ -262,7 +295,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
       return;
     }
     const timer = setTimeout(() => {
-      handleNextStep();
+      handleAutoNextStep();
     }, 950);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -276,14 +309,19 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
     (session ? session.snapshots[session.active_event_id] : null) ||
     null;
 
+  // Find the latest message index that carries assistance_options so buttons stay below the latest relevant assistant turn
+  const latestOptionsMsgIdx = session
+    ? session.messages.reduce((acc, m, idx) => (m.meta?.assistance_options ? idx : acc), -1)
+    : -1;
+
   return (
     <div className="pt-20 pb-4 px-3 sm:px-5 max-w-[1440px] mx-auto">
       <div className="flex flex-col lg:flex-row gap-4 lg:h-[calc(100vh-6rem)]">
-        {/* LEFT SIDEBAR: 256px Configuration & Scenario Library */}
+        {/* LEFT SIDEBAR: Clean Configuration & Scenarios */}
         <aside className="w-full lg:w-[260px] shrink-0 rounded-2xl border border-slate-200 bg-white/95 shadow-xs p-3.5 flex flex-col gap-3.5 lg:overflow-y-auto">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Tutor Setup
+              Configuration
             </span>
             <button
               onClick={() => startNewSession({ task_id: null })}
@@ -295,7 +333,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             </button>
           </div>
 
-          {/* A. Simulator Family */}
+          {/* Simulator Family */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-semibold text-slate-700 block">
               Simulator Family
@@ -322,8 +360,8 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
               {family === 'A'
                 ? 'Assistance-sensitive transfer damage.'
                 : family === 'B'
-                ? 'No direct transfer penalty from hints.'
-                : 'Practice mastery growth & forgetting decay.'}
+                ? 'No direct transfer penalty.'
+                : 'Practice growth & forgetting.'}
             </p>
             <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer pt-0.5">
               <input
@@ -340,10 +378,10 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             </label>
           </div>
 
-          {/* B. Learner Profile */}
+          {/* Learner Profile */}
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-slate-700 block">
-              Learner Profile (sim/base.py)
+              Learner Profile
             </label>
             <select
               aria-label="Learner Profile"
@@ -362,10 +400,10 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             </select>
           </div>
 
-          {/* C. Routing Policy */}
+          {/* Routing Policy */}
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-slate-700 block">
-              Routing Policy (rl/registry.py)
+              Routing Policy
             </label>
             <select
               aria-label="Routing Policy"
@@ -378,31 +416,27 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             >
               <optgroup label="Recorded Benchmark Policies">
                 {recordedPolicies.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
+                  <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </optgroup>
               {otherPolicies.length > 0 && (
                 <optgroup label="Other Implemented Policies">
                   {otherPolicies.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
+                    <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </optgroup>
               )}
             </select>
           </div>
 
-          {/* D. Execution Mode */}
+          {/* Execution Mode */}
           <div className="space-y-1">
             <label className="text-[11px] font-semibold text-slate-700 block">
               Execution Mode
             </label>
             <div className="grid grid-cols-1 gap-1">
               {[
-                { id: 'roleplay', label: 'Interactive Role-Play' },
+                { id: 'roleplay', label: 'Interactive Exploration' },
                 { id: 'auto', label: 'Automated Simulator' },
                 { id: 'replay', label: 'Recorded Replay (v2)' },
               ].map((m) => (
@@ -415,7 +449,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                   }}
                   className={`text-left px-2.5 py-1.5 rounded-lg text-xs border transition-all ${
                     mode === m.id
-                      ? 'bg-slate-900 text-white border-slate-900 font-semibold'
+                      ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent font-semibold shadow-xs'
                       : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
@@ -436,7 +470,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
               onChange={(e) => handleSelectScenario(e.target.value)}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-800"
             >
-              <option value="">Choose a reproducible scenario...</option>
+              <option value="">Select a saved scenario...</option>
               {scenarios.map((sc) => (
                 <option key={sc.id} value={sc.id}>
                   {sc.title} [{sc.provenance === 'colab_replay' ? 'Colab' : 'Demo'}]
@@ -450,7 +484,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             )}
           </div>
 
-          {/* E. Expandable Advanced Configuration */}
+          {/* Expandable Advanced Config */}
           <div className="border-t border-slate-200 pt-2">
             <button
               onClick={() => setShowAdvanced(!showAdvanced)}
@@ -529,15 +563,18 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
 
         {/* CENTER CONVERSATIONAL WORKSPACE */}
         <section className="flex-1 min-w-0 rounded-2xl border border-slate-200 bg-white shadow-xs flex flex-col overflow-hidden">
-          {/* Compact Top Status & L0-L4 Progression Strip */}
-          <div className="px-5 py-3 border-b border-slate-200/80 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          {/* Clean Top Bar (No Confusing L0-L4 Header Buttons) */}
+          <div className="px-5 py-3 border-b border-slate-200/80 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs">
-              <span className="font-semibold text-slate-900">
-                Interactive Tutor
-              </span>
-              {session && (
+              <span className="font-semibold text-slate-900">Interactive Tutor</span>
+              <span className="text-slate-300">·</span>
+              {session?.current_task ? (
+                <span className="text-slate-600 font-mono text-[11px]">
+                  {session.current_task.task_id} · {session.current_task.domain} · {session.current_task.operation} (cap L{session.current_task.op_cap})
+                </span>
+              ) : (
                 <span className="text-slate-500 font-mono text-[11px]">
-                  Fam {session.family} · {session.profile} · {session.policy} · Task {Math.min(session.task_index + 1, session.total_tasks)}/{session.total_tasks}
+                  Awaiting question · Family {family} · {profile} · {policy}
                 </span>
               )}
               {statusHintNote && (
@@ -548,74 +585,43 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Compact L0-L4 Assistance Progression Indicator */}
-              {session && (
-                <div className="flex items-center gap-1 font-mono text-[10px]" title="Actual assistance progression & op cap">
-                  {session.ladder_status.map((st) => (
-                    <span
-                      key={st.level}
-                      className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border ${
-                        st.locked
-                          ? 'bg-slate-100 border-slate-200 text-slate-400'
-                          : st.active
-                          ? 'bg-cyan-600 border-cyan-600 text-white font-bold'
-                          : st.completed
-                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                          : 'bg-white border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <span>L{st.level}</span>
-                      {st.locked ? (
-                        <Lock className="w-2.5 h-2.5" />
-                      ) : st.active ? (
-                        <span>●</span>
-                      ) : st.completed ? (
-                        <span>✓</span>
-                      ) : (
-                        <span>○</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <button
-                onClick={() => setDrawerOpen(!drawerOpen)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs text-slate-700 hover:bg-slate-100"
-                title={drawerOpen ? 'Hide Research Insights' : 'Show Research Insights'}
-              >
-                {drawerOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">Insights</span>
-              </button>
-            </div>
+            <button
+              onClick={() => setDrawerOpen(!drawerOpen)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-slate-200 bg-white text-xs text-slate-700 hover:bg-slate-100"
+            >
+              {drawerOpen ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
+              <span>Insights</span>
+            </button>
           </div>
 
-          {/* Scrollable Conversation Stream */}
-          <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
-            {session?.messages.map((msg) => {
+          {/* Conversation Stream */}
+          <div className="flex-1 overflow-y-auto px-5 py-6 space-y-5">
+            {session?.messages.map((msg, msgIdx) => {
               const isSelected = selectedEventId === msg.event_id;
               const isStudent = msg.role === 'student';
               const isSystem = msg.role === 'system';
+              const options: TutorAssistanceOption[] | undefined = msg.meta?.assistance_options;
+              const showInteractiveButtons =
+                Boolean(options && options.length > 0) &&
+                msgIdx === latestOptionsMsgIdx &&
+                session.mode === 'roleplay';
 
               return (
                 <div
                   key={msg.id}
                   onClick={() => setSelectedEventId(msg.event_id)}
-                  className={`cursor-pointer transition-all ${
-                    isStudent ? 'flex justify-end' : 'flex justify-start'
-                  }`}
+                  className={`cursor-pointer ${isStudent ? 'flex justify-end' : 'flex flex-col items-start'}`}
                 >
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed border transition-all ${
+                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed border transition-all ${
                       isStudent
                         ? 'bg-cyan-50/85 border-cyan-200 text-slate-900'
                         : isSystem
                         ? 'bg-slate-50 border-slate-200 text-slate-600 text-xs font-mono'
                         : 'bg-white border-slate-200 text-slate-800 shadow-xs'
-                    } ${isSelected ? 'ring-2 ring-cyan-400/50' : 'hover:border-slate-300'}`}
+                    } ${isSelected ? 'ring-2 ring-cyan-400/40' : 'hover:border-slate-300'}`}
                   >
-                    <div className="flex items-center justify-between gap-3 mb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
                         {isStudent ? (
                           <User className="w-3.5 h-3.5 text-cyan-700" />
@@ -626,26 +632,67 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                         )}
                         <span>{msg.title}</span>
                       </span>
-                      {msg.meta?.route && (
-                        <span className="text-[10px] font-mono text-slate-400">
-                          {msg.meta.route} · L{msg.meta.actual_level ?? 0}
-                        </span>
-                      )}
+
+                      <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400">
+                        {msg.meta?.provenance_label && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                            {msg.meta.provenance_label}
+                          </span>
+                        )}
+                        {msg.meta?.route && msg.meta?.actual_level !== undefined && (
+                          <span>
+                            Rec: {msg.meta.route} · Delivered L{msg.meta.actual_level}
+                          </span>
+                        )}
+                      </div>
                     </div>
+
                     <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed break-words">
                       {msg.text}
                     </pre>
+
                     {msg.meta?.grading_note && (
                       <div className="mt-1.5 text-[11px] font-mono text-slate-500 border-t border-slate-200/70 pt-1">
                         {msg.meta.grading_note}
                       </div>
                     )}
                   </div>
+
+                  {/* Five Clearly Labeled Interactive Assistance Options Directly Below Active Assistant Response */}
+                  {showInteractiveButtons && options && (
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-2.5 flex flex-wrap gap-2 max-w-[92%]"
+                    >
+                      {options.map((opt) => (
+                        <button
+                          key={opt.level}
+                          type="button"
+                          disabled={busy || opt.locked}
+                          title={opt.lock_reason || `Request ${opt.button_label}`}
+                          onClick={() => handleChooseOption(opt.level)}
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border transition-all ${
+                            opt.locked
+                              ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
+                              : opt.recommended
+                              ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white border-transparent font-semibold shadow-sm hover:brightness-105'
+                              : 'bg-white border-slate-200 text-slate-800 hover:border-cyan-500 hover:bg-cyan-50/50 shadow-xs'
+                          }`}
+                        >
+                          {opt.locked && <Lock className="w-3 h-3 text-slate-400 shrink-0" />}
+                          <span>
+                            {opt.button_label}
+                            {opt.recommended ? ' · Recommended' : ''}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })}
 
-            {/* Optional Post-Task Recorded Hint Comparison ONLY after TASK_COMPLETED / SESSION_COMPLETED */}
+            {/* Optional Post-Task Recorded Archive After Completed Task */}
             {session?.post_task_archive && (
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2 text-xs">
                 <button
@@ -670,7 +717,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
               </div>
             )}
 
-            {/* Custom Unmatched Question Notice when Live LLM: Off */}
+            {/* Custom Question Notice when Live LLM: Off */}
             {customNotice && (
               <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2.5 text-xs text-amber-950">
                 <div className="flex items-start gap-2 font-semibold">
@@ -678,7 +725,7 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                   <span>{customNotice.reason}</span>
                 </div>
                 <div className="text-slate-700">
-                  Live Qwen weights are unavailable locally, so unrelated cached hints are never substituted. Select a related recorded task below:
+                  Live Qwen weights are unavailable locally, so unrelated cached hints are never substituted. Select a matching recorded task below:
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {customNotice.suggestions.map((s) => (
@@ -703,86 +750,41 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
             <div ref={chatEndRef} />
           </div>
 
-          {/* Bottom Interactive Action Bar & Composer */}
+          {/* Persistent Bottom Composer Area */}
           <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3 space-y-2.5">
-            {/* Next Step Bar + Automated Playback */}
-            {session && session.state !== 'AWAITING_QUESTION' && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Automated Simulator Controls (Shown ONLY in Auto Sim Mode) */}
+            {session?.mode === 'auto' && session.state !== 'AWAITING_QUESTION' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-200/80">
                 <span className="text-xs font-mono text-slate-600">
-                  {session.composer_prompt || `State: ${session.state}`}
+                  Automated Simulator ({session.state}) — Autonomous Policy Control
                 </span>
                 <div className="flex items-center gap-2">
-                  {session.mode === 'auto' && session.state !== 'SESSION_COMPLETED' && (
-                    <button
-                      onClick={() => setAutoPlay(!autoPlay)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100"
-                    >
-                      {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                      <span>{autoPlay ? 'Pause Auto' : 'Auto-Run'}</span>
-                    </button>
-                  )}
-
                   {session.state !== 'SESSION_COMPLETED' && (
-                    <button
-                      onClick={() => handleNextStep()}
-                      disabled={busy || session.next_step_disabled}
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45"
-                    >
-                      <span>{busy ? 'Processing...' : session.next_step_label}</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                    <>
+                      <button
+                        onClick={() => setAutoPlay(!autoPlay)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        {autoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                        <span>{autoPlay ? 'Pause Auto' : 'Auto-Run'}</span>
+                      </button>
+                      <button
+                        onClick={() => handleAutoNextStep()}
+                        disabled={busy || session.next_step_disabled}
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45"
+                      >
+                        <span>{busy ? 'Processing...' : session.next_step_label}</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Case 1: Asking initial or follow-up question */}
-            {session?.state === 'AWAITING_QUESTION' && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  <span className="text-slate-500 font-medium self-center">Try asking:</span>
-                  <button
-                    onClick={() => handleAskQuestion('Can you help me implement counting sort?', 'code_001')}
-                    className="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
-                  >
-                    &ldquo;Can you help me implement counting sort?&rdquo;
-                  </button>
-                  <button
-                    onClick={() => handleAskQuestion('Verify SciFact claim sci_001', 'sci_001')}
-                    className="px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
-                  >
-                    Verify Science Claim (sci_001)
-                  </button>
-                </div>
-                <div className="flex gap-2">
-                  <textarea
-                    rows={2}
-                    value={questionInput}
-                    onChange={(e) => setQuestionInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleAskQuestion();
-                      }
-                    }}
-                    placeholder="Ask a Coding or Science question..."
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-cyan-500"
-                  />
-                  <button
-                    disabled={busy || !questionInput.trim()}
-                    onClick={() => handleAskQuestion()}
-                    className="px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45 inline-flex items-center gap-1.5"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Case 2: Mandatory Student Answer Composer (Role-Play Mode) */}
-            {session?.waiting_for_student_answer && session.mode === 'roleplay' && (
-              <div className="rounded-xl bg-white border-2 border-cyan-400 p-3 space-y-2.5">
+            {/* Voluntary Answer Submission Drawer (Never Compulsory in Exploration Mode!) */}
+            {showVoluntaryAnswer && session?.current_task && session.mode === 'roleplay' && (
+              <div className="rounded-xl bg-white border border-cyan-300 p-3 space-y-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold text-cyan-800">
                   <span className="inline-flex items-center gap-1.5">
                     {session.current_task.domain === 'coding' ? (
@@ -790,11 +792,14 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                     ) : (
                       <FlaskConical className="w-3.5 h-3.5" />
                     )}
-                    <span>{session.composer_prompt}</span>
+                    <span>Voluntary Attempt · {session.current_task.task_id}</span>
                   </span>
-                  <span className="font-mono text-[10px] text-slate-500">
-                    {session.current_task.domain === 'coding' ? 'Python AST checked · Self-report outcome' : 'Claim label checked honestly'}
-                  </span>
+                  <button
+                    onClick={() => setShowVoluntaryAnswer(false)}
+                    className="text-[11px] font-mono text-slate-500 hover:text-slate-800"
+                  >
+                    Close
+                  </button>
                 </div>
 
                 {session.current_task.domain === 'science' && (
@@ -817,14 +822,13 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                 )}
 
                 <textarea
-                  ref={answerRef}
                   rows={session.current_task.domain === 'coding' ? 3 : 2}
                   value={answerInput}
                   onChange={(e) => setAnswerInput(e.target.value)}
                   placeholder={
                     session.current_task.domain === 'coding'
-                      ? 'Write your Python solution or approach here...'
-                      : 'Cite supporting evidence or reasoning for your claim label...'
+                      ? 'Optional: paste your Python attempt here...'
+                      : 'Optional: explain your verdict evidence...'
                   }
                   className={`w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-cyan-500 ${
                     session.current_task.domain === 'coding' ? 'font-mono' : ''
@@ -836,269 +840,351 @@ export const InteractiveTutorView: React.FC<InteractiveTutorViewProps> = ({ conf
                     <button
                       disabled={busy}
                       onClick={() =>
-                        handleNextStep({
+                        handleVoluntarySubmit({
                           student_answer: answerInput || `Claim verdict: ${scienceLabel}`,
                           user_label: scienceLabel,
                         })
                       }
-                      className="px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105"
+                      className="px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-xs"
                     >
-                      Submit Verdict &amp; Evidence
+                      Check Claim Verdict
                     </button>
                   ) : (
                     <>
                       <button
                         disabled={busy}
                         onClick={() =>
-                          handleNextStep({
-                            student_answer: answerInput || 'Attempted solution — still need guidance.',
+                          handleVoluntarySubmit({
+                            student_answer: answerInput || 'Attempted solution — still need help.',
                             self_outcome: 'failed',
                           })
                         }
-                        className="px-3.5 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100"
+                        className="px-3 py-1.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold"
                       >
-                        Submit &amp; Request Guidance
+                        Record Unsuccessful Attempt
                       </button>
                       <button
                         disabled={busy}
                         onClick={() =>
-                          handleNextStep({
-                            student_answer: answerInput || 'Completed solution independently.',
+                          handleVoluntarySubmit({
+                            student_answer: answerInput || 'Completed independently.',
                             self_outcome: 'succeeded',
                           })
                         }
-                        className="px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold shadow-sm hover:brightness-105"
+                        className="px-4 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-semibold shadow-xs"
                       >
-                        Submit &amp; Mark Solved
+                        Record Solved Attempt
                       </button>
                     </>
                   )}
                 </div>
               </div>
             )}
+
+            {/* Always-Available Question & Follow-Up Composer */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-500 font-medium">Examples:</span>
+                  <button
+                    onClick={() => handleAskQuestion('Explain counting sort with an example.', 'code_001')}
+                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
+                  >
+                    Explain counting sort
+                  </button>
+                  <button
+                    onClick={() => handleAskQuestion('Can you help me implement counting sort?', 'code_001')}
+                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
+                  >
+                    Implement counting sort
+                  </button>
+                  <button
+                    onClick={() => handleAskQuestion('Verify SciFact claim sci_001', 'sci_001')}
+                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:border-cyan-400 text-slate-700"
+                  >
+                    Verify Science (sci_001)
+                  </button>
+                </div>
+
+                {session?.mode === 'roleplay' && session.current_task && (
+                  <button
+                    type="button"
+                    onClick={() => setShowVoluntaryAnswer(!showVoluntaryAnswer)}
+                    className="px-2.5 py-0.5 rounded-full bg-white border border-slate-300 hover:border-cyan-500 text-slate-700 font-medium"
+                  >
+                    {showVoluntaryAnswer ? 'Hide Optional Attempt Box' : 'Optional: Submit Your Attempt'}
+                  </button>
+                )}
+              </div>
+
+              <div className="flex gap-2">
+                <textarea
+                  rows={2}
+                  value={questionInput}
+                  onChange={(e) => setQuestionInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleAskQuestion();
+                    }
+                  }}
+                  placeholder={
+                    session?.current_task
+                      ? 'Ask a follow-up (e.g. "Can you provide more guidance?") or a brand new question...'
+                      : 'Ask a coding or science question (e.g. "Explain counting sort with an example.")...'
+                  }
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-cyan-500"
+                />
+                <button
+                  disabled={busy || !questionInput.trim()}
+                  onClick={() => handleAskQuestion()}
+                  className="px-5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white text-xs font-semibold shadow-sm hover:brightness-105 disabled:opacity-45 inline-flex items-center gap-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send</span>
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* RIGHT SIDEBAR: Collapsible Research Insights Drawer (320px) */}
+        {/* RIGHT SIDEBAR: Research Insights Panel */}
         {drawerOpen && (
           <aside className="w-full lg:w-[330px] shrink-0 rounded-2xl border border-slate-200 bg-white/95 shadow-xs p-3.5 flex flex-col gap-3 lg:overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                 Research Insights
               </span>
-              {activeSnap && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                  {activeSnap.event_id}
-                </span>
-              )}
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                {activeSnap?.neutral ? 'Awaiting question' : activeSnap?.event_id ?? 'Awaiting question'}
+              </span>
             </div>
 
-            {/* Compact Observable KPI Summary */}
-            {session && (
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-                  <div className="text-[10px] text-slate-500">Route / Level</div>
-                  <div className="font-mono font-bold text-slate-900 mt-0.5">
-                    {activeSnap ? `${activeSnap.decision.route === 'HUMAN_FIRST' ? 'HF' : 'AI'} · L${activeSnap.decision.actual_level}` : '—'}
+            {activeSnap?.neutral || !activeSnap?.decision ? (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
+                <div className="font-semibold text-slate-800">Awaiting question</div>
+                <p className="leading-relaxed">
+                  Routing decisions, recommended assistance, validation checks, and observable knowledge updates appear here once a question is processed.
+                </p>
+                {session && (
+                  <div className="pt-2 border-t border-slate-200 font-mono text-[11px] space-y-1 text-slate-700">
+                    <div>Coding Knowledge: {session.knowledge_summary.coding.toFixed(2)}</div>
+                    <div>Science Knowledge: {session.knowledge_summary.science.toFixed(2)}</div>
                   </div>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
-                  <div className="text-[10px] text-slate-500">Transfer Pre &rarr; Post</div>
-                  <div className="font-mono font-bold text-emerald-700 mt-0.5">
-                    {session.pre_transfer}% &rarr; {session.post_transfer ?? '—'}%
-                  </div>
-                </div>
-                <div className="rounded-xl bg-cyan-50/70 border border-cyan-200 p-2.5">
-                  <div className="text-[10px] text-cyan-800">Coding Knowledge</div>
-                  <div className="font-mono font-bold text-slate-900 mt-0.5">
-                    {activeSnap ? `${activeSnap.knowledge.coding_before.toFixed(2)} → ${activeSnap.knowledge.coding_after.toFixed(2)}` : session.knowledge_summary.coding.toFixed(2)}
-                  </div>
-                </div>
-                <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-2.5">
-                  <div className="text-[10px] text-purple-800">Science Knowledge</div>
-                  <div className="font-mono font-bold text-slate-900 mt-0.5">
-                    {activeSnap ? `${activeSnap.knowledge.science_before.toFixed(2)} → ${activeSnap.knowledge.science_after.toFixed(2)}` : session.knowledge_summary.science.toFixed(2)}
-                  </div>
-                </div>
+                )}
               </div>
-            )}
-
-            {/* Optional 3-Family Comparison Summary */}
-            {session?.family_comparison && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-mono space-y-1">
-                <div className="font-sans font-bold text-slate-800">3-Family Cross Check (Same Seed &amp; Tasks)</div>
-                {(['A', 'B', 'C'] as const).map((f) => {
-                  const s = session.family_comparison?.[f];
-                  if (!s) return null;
-                  return (
-                    <div key={f} className="flex justify-between text-slate-700">
-                      <span>Family {f}:</span>
-                      <span>
-                        Imm {s.immediate_success_rate}% · Trans {s.post_transfer}% ({s.transfer_gain_pp >= 0 ? '+' : ''}{s.transfer_gain_pp}pp)
-                      </span>
+            ) : (
+              <>
+                {/* Observable Knowledge & Routing Summary */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+                    <div className="text-[10px] text-slate-500">Recommended</div>
+                    <div className="font-mono font-bold text-cyan-800 mt-0.5">
+                      {activeSnap.decision.policy_recommended_route ?? activeSnap.decision.route} · L{activeSnap.decision.policy_recommended_level ?? activeSnap.decision.capped_level}
                     </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* 5 Inspector Tabs */}
-            <div className="flex flex-wrap gap-1 border-b border-slate-200 pb-2 text-[11px] font-medium">
-              {[
-                { id: 'decision', label: 'Decision' },
-                { id: 'knowledge', label: 'Knowledge' },
-                { id: 'hint_pipeline', label: 'Hint' },
-                { id: 'reward', label: 'Reward' },
-                { id: 'transfer', label: 'Transfer' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setInspectorTab(t.id as InspectorTab)}
-                  className={`px-2.5 py-1 rounded-full transition-colors ${
-                    inspectorTab === t.id
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-
-            {activeSnap && (
-              <div className="flex-1 text-xs space-y-3 overflow-y-auto pr-0.5">
-                {inspectorTab === 'decision' && (
-                  <div className="space-y-2.5 font-mono text-[11px]">
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                      <div>Policy: <strong>{activeSnap.decision.policy}</strong></div>
-                      <div>Route: <strong>{activeSnap.decision.route}</strong> (Action #{activeSnap.decision.action_id})</div>
-                      <div>Requested: L{activeSnap.decision.requested_level} · Cap: L{activeSnap.decision.op_cap} · Actual: <strong>L{activeSnap.decision.actual_level}</strong></div>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5">
+                    <div className="text-[10px] text-slate-500">User vs Actual Level</div>
+                    <div className="font-mono font-bold text-slate-900 mt-0.5">
+                      {activeSnap.decision.user_requested_level !== null && activeSnap.decision.user_requested_level !== undefined
+                        ? `User L${activeSnap.decision.user_requested_level} · Del L${activeSnap.decision.actual_level ?? 0}`
+                        : activeSnap.decision.actual_level !== null
+                        ? `Auto · L${activeSnap.decision.actual_level}`
+                        : 'Pending'}
                     </div>
-                    <p className="font-sans text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5">
-                      {activeSnap.decision.policy_inspector.reason}
-                    </p>
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                      <div className="text-[10px] text-slate-500 uppercase">8D Observable State</div>
-                      <div className="text-slate-800">[{activeSnap.decision.obs_before.join(', ')}] &rarr; [{activeSnap.decision.obs_after.join(', ')}]</div>
-                      <div className="text-[10px] text-slate-500 pt-1">Valid Actions Mask (Why This Response?):</div>
-                      <div className="flex flex-wrap gap-1">
-                        {Array.from({ length: 10 }, (_, a) => {
-                          const ok = activeSnap.decision.valid_actions.includes(a);
-                          return (
-                            <span
-                              key={a}
-                              className={`px-1.5 py-0.5 rounded border text-[10px] ${
-                                activeSnap.decision.action_id === a
-                                  ? 'bg-cyan-600 text-white border-cyan-600 font-bold'
-                                  : ok
-                                  ? 'bg-white border-slate-200 text-slate-700'
-                                  : 'bg-slate-100 border-slate-200 text-slate-400 line-through'
-                              }`}
-                            >
-                              {a < 5 ? `HF${a}` : `AI${a - 5}`}
-                            </span>
-                          );
-                        })}
-                      </div>
+                  </div>
+                  <div className="rounded-xl bg-cyan-50/70 border border-cyan-200 p-2.5">
+                    <div className="text-[10px] text-cyan-800">Coding Knowledge</div>
+                    <div className="font-mono font-bold text-slate-900 mt-0.5">
+                      {activeSnap.knowledge.coding_before.toFixed(2)} &rarr; {activeSnap.knowledge.coding_after.toFixed(2)}
                     </div>
+                  </div>
+                  <div className="rounded-xl bg-purple-50/70 border border-purple-200 p-2.5">
+                    <div className="text-[10px] text-purple-800">Science Knowledge</div>
+                    <div className="font-mono font-bold text-slate-900 mt-0.5">
+                      {activeSnap.knowledge.science_before.toFixed(2)} &rarr; {activeSnap.knowledge.science_after.toFixed(2)}
+                    </div>
+                  </div>
+                </div>
+
+                {session?.family_comparison && (
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] font-mono space-y-1">
+                    <div className="font-sans font-bold text-slate-800">3-Family Cross Check</div>
+                    {(['A', 'B', 'C'] as const).map((f) => {
+                      const s = session.family_comparison?.[f];
+                      if (!s) return null;
+                      return (
+                        <div key={f} className="flex justify-between text-slate-700">
+                          <span>Fam {f}:</span>
+                          <span>Imm {s.immediate_success_rate}% · Trans {s.post_transfer}%</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
-                {inspectorTab === 'knowledge' && (
-                  <div className="space-y-2.5 text-xs">
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 font-mono text-[11px] space-y-1">
-                      <div>Evidence weight L{activeSnap.decision.actual_level} = <strong>{activeSnap.knowledge.level_weight_used}</strong></div>
-                      <div>Formula: K = (weighted_success + 2) / (evidence + 4)</div>
-                    </div>
-
+                {/* 5 Inspector Tabs */}
+                <div className="flex flex-wrap gap-1 border-b border-slate-200 pb-2 text-[11px] font-medium">
+                  {[
+                    { id: 'decision', label: 'Decision' },
+                    { id: 'knowledge', label: 'Knowledge' },
+                    { id: 'hint_pipeline', label: 'Hint' },
+                    { id: 'reward', label: 'Reward' },
+                    { id: 'transfer', label: 'Transfer' },
+                  ].map((t) => (
                     <button
-                      onClick={() => setShowFullMatrix(!showFullMatrix)}
-                      className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700"
+                      key={t.id}
+                      onClick={() => setInspectorTab(t.id as InspectorTab)}
+                      className={`px-2.5 py-1 rounded-full transition-colors ${
+                        inspectorTab === t.id
+                          ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
                     >
-                      <span>Expand 4×2 Domain-Operation Matrix</span>
-                      {showFullMatrix ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      {t.label}
                     </button>
+                  ))}
+                </div>
 
-                    {showFullMatrix && (
-                      <div className="rounded-xl border border-slate-200 bg-white p-2 font-mono text-[10px] space-y-1">
-                        {activeSnap.knowledge.after.matrix.map((row) => (
-                          <div key={row.op} className="grid grid-cols-3 gap-1 py-0.5 border-b border-slate-100 last:border-0">
-                            <span className="truncate text-slate-700">{row.op}</span>
-                            <span className="text-center text-cyan-800">{row.coding.value.toFixed(2)}</span>
-                            <span className="text-center text-purple-800">{row.science.value.toFixed(2)}</span>
-                          </div>
-                        ))}
+                <div className="flex-1 text-xs space-y-3 overflow-y-auto pr-0.5">
+                  {inspectorTab === 'decision' && (
+                    <div className="space-y-2.5 font-mono text-[11px]">
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div>Policy: <strong>{activeSnap.decision.policy}</strong></div>
+                        <div>Operation: <strong>{activeSnap.operation}</strong> (Cap L{activeSnap.decision.op_cap})</div>
+                        <div>Policy Rec: <strong>{activeSnap.decision.policy_recommended_route} L{activeSnap.decision.policy_recommended_level}</strong></div>
+                        <div>
+                          User Override:{' '}
+                          <strong>
+                            {activeSnap.decision.user_requested_level !== null && activeSnap.decision.user_requested_level !== undefined
+                              ? `Yes (L${activeSnap.decision.user_requested_level})`
+                              : 'None (Policy)'}
+                          </strong>
+                        </div>
                       </div>
-                    )}
+                      <p className="font-sans text-xs text-slate-700 leading-relaxed bg-white border border-slate-200 rounded-xl p-2.5">
+                        {activeSnap.decision.policy_inspector.reason}
+                      </p>
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div className="text-[10px] text-slate-500 uppercase">Valid Action Mask (0–9)</div>
+                        <div className="flex flex-wrap gap-1">
+                          {Array.from({ length: 10 }, (_, a) => {
+                            const ok = activeSnap.decision!.valid_actions.includes(a);
+                            return (
+                              <span
+                                key={a}
+                                className={`px-1.5 py-0.5 rounded border text-[10px] ${
+                                  activeSnap.decision!.action_id === a
+                                    ? 'bg-cyan-600 text-white border-cyan-600 font-bold'
+                                    : ok
+                                    ? 'bg-white border-slate-200 text-slate-700'
+                                    : 'bg-slate-100 border-slate-200 text-slate-400 line-through'
+                                }`}
+                              >
+                                {a < 5 ? `HF${a}` : `AI${a - 5}`}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
-                    {/* Strictly isolated Researcher-Only Private Diagnostics */}
-                    <div className="pt-1 border-t border-slate-200">
+                  {inspectorTab === 'knowledge' && (
+                    <div className="space-y-2.5 text-xs">
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 font-mono text-[11px] space-y-1">
+                        <div>Coding K: {activeSnap.knowledge.coding_before.toFixed(3)} &rarr; {activeSnap.knowledge.coding_after.toFixed(3)}</div>
+                        <div>Science K: {activeSnap.knowledge.science_before.toFixed(3)} &rarr; {activeSnap.knowledge.science_after.toFixed(3)}</div>
+                        <div className="text-[10px] text-slate-500 pt-0.5 font-sans">
+                          Updated only when an actual attempt occurs (never on passive hint clicks).
+                        </div>
+                      </div>
+
                       <button
-                        onClick={() => setShowPrivateDiag(!showPrivateDiag)}
-                        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-mono text-slate-700"
+                        onClick={() => setShowFullMatrix(!showFullMatrix)}
+                        className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700"
                       >
-                        <span className="inline-flex items-center gap-1.5">
-                          {showPrivateDiag ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                          <span>Researcher-Only Private State</span>
-                        </span>
-                        <ChevronLeft className={`w-3.5 h-3.5 transition-transform ${showPrivateDiag ? '-rotate-90' : ''}`} />
+                        <span>Expand 4×2 Domain-Operation Matrix</span>
+                        {showFullMatrix ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
-                      {showPrivateDiag && (
-                        <div className="mt-1.5 rounded-lg bg-purple-50 border border-purple-200 p-2.5 text-[11px] font-mono text-purple-950 space-y-1">
-                          <div>Mastery: {activeSnap.knowledge.researcher_private.mastery_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.mastery_after_pct}%</div>
-                          <div>Dependence: {activeSnap.knowledge.researcher_private.dependence_pct}%</div>
-                          <div>Transfer Dmg: {activeSnap.knowledge.researcher_private.transfer_damage_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.transfer_damage_after_pct}%</div>
-                          <div className="text-[10px] text-purple-700 font-sans pt-0.5">
-                            Strictly excluded from RL policy inputs.
+
+                      {showFullMatrix && (
+                        <div className="rounded-xl border border-slate-200 bg-white p-2 font-mono text-[10px] space-y-1">
+                          {activeSnap.knowledge.after.matrix.map((row) => (
+                            <div key={row.op} className="grid grid-cols-3 gap-1 py-0.5 border-b border-slate-100 last:border-0">
+                              <span className="truncate text-slate-700">{row.op}</span>
+                              <span className="text-center text-cyan-800">{row.coding.value.toFixed(2)}</span>
+                              <span className="text-center text-purple-800">{row.science.value.toFixed(2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="pt-1 border-t border-slate-200">
+                        <button
+                          onClick={() => setShowPrivateDiag(!showPrivateDiag)}
+                          className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-100 text-[11px] font-mono text-slate-700"
+                        >
+                          <span className="inline-flex items-center gap-1.5">
+                            {showPrivateDiag ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            <span>Researcher-Only Private State</span>
+                          </span>
+                          <ChevronLeft className={`w-3.5 h-3.5 transition-transform ${showPrivateDiag ? '-rotate-90' : ''}`} />
+                        </button>
+                        {showPrivateDiag && (
+                          <div className="mt-1.5 rounded-lg bg-purple-50 border border-purple-200 p-2.5 text-[11px] font-mono text-purple-950 space-y-1">
+                            <div>Mastery: {activeSnap.knowledge.researcher_private.mastery_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.mastery_after_pct}%</div>
+                            <div>Dependence: {activeSnap.knowledge.researcher_private.dependence_pct}%</div>
+                            <div>Transfer Dmg: {activeSnap.knowledge.researcher_private.transfer_damage_before_pct}% &rarr; {activeSnap.knowledge.researcher_private.transfer_damage_after_pct}%</div>
+                            <div className="text-[10px] text-purple-700 font-sans pt-0.5">
+                              Strictly excluded from RL policy inputs.
+                            </div>
                           </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {inspectorTab === 'hint_pipeline' && (
+                    <div className="space-y-2 text-[11px] font-mono">
+                      <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+                        <div>Task: <strong>{activeSnap.task_id}</strong> ({activeSnap.operation})</div>
+                        <div>Source: <strong>{activeSnap.hint_pipeline?.final_hint?.source ?? activeSnap.hint_pipeline?.hint?.source ?? 'n/a'}</strong></div>
+                        <div>Validation: {String(activeSnap.hint_pipeline?.final_hint?.compliant ?? true)} (Leak={String(activeSnap.hint_pipeline?.final_hint?.leakage_flag ?? false)})</div>
+                      </div>
+                      {activeSnap.hint_pipeline?.attempts_trace?.[0]?.user_prompt && (
+                        <div className="rounded-xl bg-white border border-slate-200 p-2.5">
+                          <div className="text-[10px] text-slate-500 uppercase mb-1">v8 Prompt</div>
+                          <pre className="whitespace-pre-wrap text-[10px] text-slate-700 max-h-40 overflow-y-auto">
+                            {activeSnap.hint_pipeline.attempts_trace[0].user_prompt}
+                          </pre>
                         </div>
                       )}
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {inspectorTab === 'hint_pipeline' && (
-                  <div className="space-y-2 text-[11px] font-mono">
-                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
-                      <div>Task: <strong>{activeSnap.task_id}</strong> ({activeSnap.operation})</div>
-                      <div>Source: <strong>{activeSnap.hint_pipeline?.final_hint?.source ?? activeSnap.hint_pipeline?.hint?.source ?? 'n/a'}</strong></div>
-                      <div>Compliant: {String(activeSnap.hint_pipeline?.final_hint?.compliant ?? activeSnap.hint_pipeline?.hint?.compliant ?? true)}</div>
-                    </div>
-                    {activeSnap.hint_pipeline?.attempts_trace?.[0]?.user_prompt && (
-                      <div className="rounded-xl bg-white border border-slate-200 p-2.5">
-                        <div className="text-[10px] text-slate-500 uppercase mb-1">Assembled v8 Prompt</div>
-                        <pre className="whitespace-pre-wrap text-[10px] text-slate-700 max-h-40 overflow-y-auto">
-                          {activeSnap.hint_pipeline.attempts_trace[0].user_prompt}
-                        </pre>
+                  {inspectorTab === 'reward' && activeSnap.reward && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
+                      <div className="flex justify-between"><span>Progress (+1.0):</span><strong>+{activeSnap.reward.progress_term}</strong></div>
+                      <div className="flex justify-between"><span>Takeover Penalty:</span><strong>{activeSnap.reward.takeover_term}</strong></div>
+                      <div className="flex justify-between"><span>Full L4 Penalty:</span><strong>{activeSnap.reward.full_assist_term}</strong></div>
+                      <div className="flex justify-between"><span>Terminal Transfer:</span><strong>{activeSnap.reward.transfer_term}</strong></div>
+                      <div className="flex justify-between border-t border-slate-200 pt-1.5 text-cyan-800">
+                        <span>Step / Cumulative:</span>
+                        <strong>{activeSnap.reward.step_reward} / {activeSnap.reward.cumulative_reward}</strong>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {inspectorTab === 'reward' && (
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
-                    <div className="flex justify-between"><span>Progress (+1.0):</span><strong>+{activeSnap.reward.progress_term}</strong></div>
-                    <div className="flex justify-between"><span>Takeover Penalty:</span><strong>{activeSnap.reward.takeover_term}</strong></div>
-                    <div className="flex justify-between"><span>Full L4 Penalty:</span><strong>{activeSnap.reward.full_assist_term}</strong></div>
-                    <div className="flex justify-between"><span>Terminal Transfer:</span><strong>{activeSnap.reward.transfer_term}</strong></div>
-                    <div className="flex justify-between border-t border-slate-200 pt-1.5 text-cyan-800">
-                      <span>Step / Cumulative:</span>
-                      <strong>{activeSnap.reward.step_reward} / {activeSnap.reward.cumulative_reward}</strong>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {inspectorTab === 'transfer' && (
-                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
-                    <div className="flex justify-between"><span>Pre-Transfer Baseline:</span><strong>{activeSnap.transfer.pre_transfer}%</strong></div>
-                    <div className="flex justify-between"><span>Post-Transfer Est:</span><strong>{activeSnap.transfer.post_transfer ?? 'Pending'}%</strong></div>
-                    <div className="flex justify-between"><span>Transfer Gain:</span><strong>{activeSnap.transfer.transfer_gain_pp >= 0 ? '+' : ''}{activeSnap.transfer.transfer_gain_pp} pp</strong></div>
-                    <div className="text-[10px] font-sans text-slate-600 pt-1 border-t border-slate-200">
-                      Seed {session?.seed} · {transferRepeats} unaided repeats per paired variant.
+                  {inspectorTab === 'transfer' && (
+                    <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-[11px] space-y-1.5">
+                      <div className="flex justify-between"><span>Pre-Transfer Baseline:</span><strong>{activeSnap.transfer.pre_transfer}%</strong></div>
+                      <div className="flex justify-between"><span>Post-Transfer Est:</span><strong>{activeSnap.transfer.post_transfer ?? 'Pending'}%</strong></div>
+                      <div className="flex justify-between"><span>Transfer Gain:</span><strong>{activeSnap.transfer.transfer_gain_pp >= 0 ? '+' : ''}{activeSnap.transfer.transfer_gain_pp} pp</strong></div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </>
             )}
           </aside>
         )}

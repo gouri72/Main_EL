@@ -54,9 +54,14 @@ from tutor_engine import (
     RECORDED_BENCHMARK_POLICIES,
     SCENARIO_CATALOG,
     ask_question_in_session,
+    choose_assistance_level,
     create_tutor_session,
     format_tutor_state,
+    handle_followup_in_session,
+    infer_operation_from_query,
+    is_followup_guidance_query,
     step_tutor_next,
+    submit_voluntary_attempt,
 )
 
 PROFILE_DESCRIPTIONS: Dict[str, str] = {
@@ -1765,11 +1770,31 @@ def start_tutor(req: TutorStartRequest) -> Dict[str, Any]:
     return res
 
 
+class TutorChooseLevelRequest(BaseModel):
+    session_id: str
+    level: int = Field(..., ge=0, le=4)
+
+
 @app.post("/api/tutor/ask")
 def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
     sess = TUTOR_SESSIONS.get(req.session_id)
     if not sess:
         raise HTTPException(status_code=404, detail="Tutor session not found.")
+
+    # Natural follow-up questions during active exploration (e.g. "Can you provide more guidance?")
+    if (
+        sess.get("active_task_ctx")
+        and sess["mode"] == "roleplay"
+        and not req.task_id
+        and is_followup_guidance_query(req.question_text)
+    ):
+        state_out = handle_followup_in_session(sess, req.question_text)
+        return {
+            "question_accepted": True,
+            "question_mode": "MODE_A_DATASET_REPLAY",
+            "match_reason": "Follow-up request for current active task.",
+            "tutor_state": state_out,
+        }
 
     match = _match_student_question(req.question_text, domain_hint=req.domain, explicit_task_id=req.task_id)
     if match["mode"] == "MODE_B_CUSTOM_QUESTION":
@@ -1782,16 +1807,24 @@ def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
             "tutor_state": format_tutor_state(sess),
         }
 
-    # If the session was already finished, reset env task_idx cleanly for new question or proceed if waiting
-    if sess["state"] in {"SESSION_COMPLETED", "TRANSFER_ASSESSMENT"}:
-        raise HTTPException(status_code=400, detail="Session completed. Click New Session to ask a new topic.")
+    # In interactive exploration mode, if session ended previously, wrap index cleanly for new question
+    env: ConfiguredEnv = sess["env"]
+    if env.current_task_idx >= len(env.tasks):
+        if sess["mode"] == "roleplay":
+            env.current_task_idx = 0
+        else:
+            raise HTTPException(status_code=400, detail="Session completed. Click New Session to ask a new topic.")
 
     matched_task = match["matched_task"]
+    task_ops = [o["op"] for o in matched_task.get("operations", [])]
+    default_op = env._get_current_operation(matched_task)
+    resolved_op = req.operation if req.operation in VALID_OPERATIONS else infer_operation_from_query(req.question_text, task_ops, default_op)
+
     state_out = ask_question_in_session(
         sess,
         req.question_text.strip(),
         matched_task=matched_task,
-        op_override=req.operation,
+        op_override=resolved_op,
     )
     return {
         "question_accepted": True,
@@ -1799,6 +1832,33 @@ def ask_tutor(req: TutorAskRequest) -> Dict[str, Any]:
         "match_reason": match["match_reason"],
         "tutor_state": state_out,
     }
+
+
+@app.post("/api/tutor/choose-level")
+def choose_tutor_level(req: TutorChooseLevelRequest) -> Dict[str, Any]:
+    sess = TUTOR_SESSIONS.get(req.session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="Tutor session not found.")
+    try:
+        return choose_assistance_level(sess, req.level)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/tutor/submit-attempt")
+def submit_tutor_attempt(req: TutorNextRequest) -> Dict[str, Any]:
+    sess = TUTOR_SESSIONS.get(req.session_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="Tutor session not found.")
+    try:
+        return submit_voluntary_attempt(
+            sess,
+            student_answer=req.student_answer or "",
+            user_label=req.user_label,
+            self_outcome=req.self_outcome,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/tutor/next")

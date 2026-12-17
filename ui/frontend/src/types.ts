@@ -609,22 +609,36 @@ export interface TutorLadderPill {
   completed: boolean;
 }
 
+export interface TutorAssistanceOption {
+  level: number;
+  button_label: string;
+  short: string;
+  enabled: boolean;
+  locked: boolean;
+  recommended: boolean;
+  lock_reason: string | null;
+}
+
 export interface TutorSnapshot {
   event_id: string;
+  neutral?: boolean;
   task_index: number;
   total_tasks: number;
-  task_id: string;
-  domain: 'coding' | 'science';
-  operation: string;
-  difficulty: number;
+  task_id: string | null;
+  domain: 'coding' | 'science' | null;
+  operation: string | null;
+  difficulty: number | null;
   decision: {
     policy: string;
     is_recorded_benchmark_policy: boolean;
     route: 'HUMAN_FIRST' | 'AI_FIRST';
+    policy_recommended_route?: 'HUMAN_FIRST' | 'AI_FIRST';
+    policy_recommended_level?: number;
+    user_requested_level?: number | null;
     action_id: number;
     requested_level: number;
     capped_level: number;
-    actual_level: number;
+    actual_level: number | null;
     op_cap: number;
     obs_before: number[];
     obs_after: number[];
@@ -633,7 +647,7 @@ export interface TutorSnapshot {
     masked_reasons: Record<string, string>;
     policy_inspector: PolicyInspectorData;
     attempt: any;
-  };
+  } | null;
   knowledge: {
     before: KnowledgeSnapshot;
     after: KnowledgeSnapshot;
@@ -641,7 +655,7 @@ export interface TutorSnapshot {
     coding_after: number;
     science_before: number;
     science_after: number;
-    level_weight_used: number;
+    level_weight_used: number | null;
     researcher_private: {
       mastery_before_pct: number;
       mastery_after_pct: number;
@@ -650,7 +664,7 @@ export interface TutorSnapshot {
       transfer_damage_after_pct: number;
     };
   };
-  hint_pipeline: Record<string, any>;
+  hint_pipeline: Record<string, any> | null;
   reward: {
     progress_term: number;
     takeover_term: number;
@@ -658,7 +672,7 @@ export interface TutorSnapshot {
     transfer_term: number;
     step_reward: number;
     cumulative_reward: number;
-  };
+  } | null;
   transfer: {
     pre_transfer: number;
     post_transfer: number | null;
@@ -683,7 +697,7 @@ export interface TutorSessionState {
     operation: string;
     op_cap: number;
     difficulty: number;
-  };
+  } | null;
   waiting_for_student_answer: boolean;
   composer_prompt: string;
   next_step_label: string;

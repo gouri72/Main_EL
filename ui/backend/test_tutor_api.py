@@ -34,66 +34,69 @@ def test_health_and_scenarios_loaded():
     assert "rule_adaptive" in sc["recorded_benchmark_policies"]
 
 
-def test_roleplay_human_first_wait_and_no_duplicate_step():
-    # Start roleplay on Family A, novice, fixed_human_first (always HUMAN_FIRST then max cap)
+def test_roleplay_natural_exploration_and_operation_caps():
+    # Start roleplay on Family A, novice, fixed_human_first -> neutral awaiting state
     st = client.post("/api/tutor/start", json={
         "family": "A", "profile": "novice", "policy": "fixed_human_first",
         "mode": "roleplay", "seed": 42, "session_length": 4,
     }).json()
     assert st["state"] == "AWAITING_QUESTION"
+    assert st["current_task"] is None
+    assert st["ladder_status"] == []
+    assert st["messages"][0]["text"] == "Ask me a coding or science question. I'll help you at the level of guidance you need."
+    assert st["snapshots"][st["active_event_id"]]["neutral"] is True
 
-    # Ask real dataset question
+    # Ask an Explain question for counting sort -> infers explain (cap L2), no forced attempt
     ask = client.post("/api/tutor/ask", json={
         "session_id": st["session_id"],
-        "question_text": "Can you help me implement counting sort?",
+        "question_text": "Explain counting sort with an example.",
     }).json()
     assert ask["question_accepted"] is True
     assert ask["question_mode"] == "MODE_A_DATASET_REPLAY"
     ts = ask["tutor_state"]
-    assert ts["state"] == "AWAITING_INDEPENDENT_ATTEMPT"
+    assert ts["state"] == "EXPLORING_QUESTION"
     assert ts["waiting_for_student_answer"] is False
+    assert ts["current_task"]["operation"] == "explain"
+    assert ts["current_task"]["op_cap"] == 2
+    opts = ts["messages"][-1]["meta"]["assistance_options"]
+    assert len(opts) == 5
+    assert opts[3]["locked"] is True and opts[4]["locked"] is True
 
-    # First Next Step activates student answer composer and waits
-    n1 = client.post("/api/tutor/next", json={"session_id": st["session_id"]}).json()
-    assert n1["waiting_for_student_answer"] is True
-    assert n1["next_step_disabled"] is True
-    msg_count_before = len(n1["messages"])
+    # Clicking L2 returns conceptual hint, separates policy recommendation vs user override, and does NOT fake knowledge gain
+    c2 = client.post("/api/tutor/choose-level", json={"session_id": st["session_id"], "level": 2}).json()
+    snap2 = c2["snapshots"][c2["active_event_id"]]
+    assert snap2["decision"]["user_requested_level"] == 2
+    assert snap2["decision"]["actual_level"] == 2
+    assert snap2["knowledge"]["coding_before"] == snap2["knowledge"]["coding_after"]
+    assert snap2["knowledge"]["science_before"] == snap2["knowledge"]["science_after"]
 
-    # Duplicate Next Step without answer must not advance state or duplicate messages
-    n_dup = client.post("/api/tutor/next", json={"session_id": st["session_id"]}).json()
-    assert n_dup["waiting_for_student_answer"] is True
-    assert len(n_dup["messages"]) == msg_count_before
+    # Trying blocked L3 must return HTTP 400 (cannot bypass cap)
+    r3 = client.post("/api/tutor/choose-level", json={"session_id": st["session_id"], "level": 3})
+    assert r3.status_code == 400
 
-    # Submit failed independent attempt -> tutor delivers conditional hint
-    n2 = client.post("/api/tutor/next", json={
+    # Follow-up question keeps previous messages visible
+    msg_count_before = len(c2["messages"])
+    fu = client.post("/api/tutor/ask", json={
         "session_id": st["session_id"],
-        "student_answer": "I tried comparing pairs only.",
-        "self_outcome": "failed",
+        "question_text": "Can you provide more guidance?",
     }).json()
-    assert n2["state"] == "AWAITING_ASSISTED_ATTEMPT"
-    assert n2["waiting_for_student_answer"] is False
-    assert n2["snapshots"][n2["active_event_id"]]["decision"]["actual_level"] <= 4
-
-    # Historical snapshot inspection stays consistent
-    first_ev_id = n2["messages"][1]["event_id"]
-    assert first_ev_id in n2["snapshots"]
+    assert fu["question_accepted"] is True
+    assert len(fu["tutor_state"]["messages"]) > msg_count_before
 
 
-def test_roleplay_human_first_independent_success_skips_hint():
+def test_roleplay_voluntary_attempt_updates_knowledge():
     st = client.post("/api/tutor/start", json={
         "family": "A", "profile": "advanced", "policy": "fixed_human_first",
         "mode": "roleplay", "seed": 42, "session_length": 4, "task_id": "code_001", "operation": "execute",
     }).json()
-    # Activate composer then mark solved
-    client.post("/api/tutor/next", json={"session_id": st["session_id"]})
-    done = client.post("/api/tutor/next", json={
+    assert st["state"] == "EXPLORING_QUESTION"
+    done = client.post("/api/tutor/submit-attempt", json={
         "session_id": st["session_id"],
         "student_answer": "def counting_sort(arr): ...",
         "self_outcome": "succeeded",
     }).json()
     assert done["state"] == "TASK_COMPLETED"
     snap = done["snapshots"][done["active_event_id"]]
-    assert snap["decision"]["actual_level"] == 0
     assert snap["knowledge"]["coding_after"] > snap["knowledge"]["coding_before"]
 
 

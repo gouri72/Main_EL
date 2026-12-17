@@ -383,6 +383,81 @@ SCENARIO_CATALOG: List[Dict[str, Any]] = [
 ]
 
 
+ASSISTANCE_OPTIONS_META = [
+    {"level": 0, "button_label": "L0: Try Independently", "short": "Try Independently"},
+    {"level": 1, "button_label": "L1: Give Me a Clue", "short": "Give Me a Clue"},
+    {"level": 2, "button_label": "L2: Explain the Concept", "short": "Explain the Concept"},
+    {"level": 3, "button_label": "L3: Guide Me Step by Step", "short": "Guide Me Step by Step"},
+    {"level": 4, "button_label": "L4: Show Complete Solution", "short": "Show Complete Solution"},
+]
+
+PROVENANCE_LABELS = {
+    "qwen": "Recorded Qwen hint",
+    "handwritten": "Handwritten hint",
+    "fallback": "Fallback hint",
+    "unaided": "Independent prompt (L0)",
+    "missing": "Unavailable",
+}
+
+
+def build_assistance_options(
+    op: str,
+    op_cap: int,
+    recommended_level: int,
+) -> List[Dict[str, Any]]:
+    op_nice = op.replace("_", "/")
+    out = []
+    for item in ASSISTANCE_OPTIONS_META:
+        lv = item["level"]
+        locked = lv > op_cap
+        out.append({
+            "level": lv,
+            "button_label": item["button_label"],
+            "short": item["short"],
+            "enabled": not locked,
+            "locked": locked,
+            "recommended": (lv == recommended_level) and not locked,
+            "lock_reason": f"Locked: '{op_nice}' caps assistance at L{op_cap}." if locked else None,
+        })
+    return out
+
+
+def infer_operation_from_query(question_text: str, task_ops: List[str], default_op: str) -> str:
+    q = question_text.lower()
+    if any(w in q for w in ("explain", "why does", "conceptual", "meaning of")):
+        return "explain" if "explain" in task_ops or True else default_op
+    if any(w in q for w in ("debug", "verify", "bug", "error", "fix ", "test case")):
+        return "debug_verify"
+    if any(w in q for w in ("plan", "approach", "strategy", "understand")):
+        return "understand_plan"
+    if any(w in q for w in ("implement", "write a function", "write code", "solve", "code for")):
+        return "execute"
+    return default_op
+
+
+def is_followup_guidance_query(question_text: str) -> bool:
+    q = question_text.strip().lower()
+    cues = (
+        "more guidance",
+        "more help",
+        "another hint",
+        "next hint",
+        "more clue",
+        "clue",
+        "explain further",
+        "step by step",
+        "complete solution",
+        "full solution",
+        "show solution",
+        "still confused",
+        "still stuck",
+        "don't understand",
+        "do not understand",
+        "help me more",
+    )
+    return len(q) <= 120 and any(c in q for c in cues)
+
+
 def _make_snapshot(
     event_id: str,
     sess: Dict[str, Any],
@@ -395,7 +470,7 @@ def _make_snapshot(
     policy_info: Dict[str, Any],
     requested_level: int,
     capped_level: int,
-    actual_level: int,
+    actual_level: Optional[int],
     hint_obj: Dict[str, Any],
     km_before: Dict[str, Any],
     km_after: Dict[str, Any],
@@ -405,6 +480,8 @@ def _make_snapshot(
     attempt_info: Optional[Dict[str, Any]],
     transfer_info: Dict[str, Any],
     hint_pipeline_trace: Optional[Dict[str, Any]] = None,
+    user_requested_level: Optional[int] = None,
+    policy_recommended_level: Optional[int] = None,
 ) -> Dict[str, Any]:
     env: ConfiguredEnv = sess["env"]
     op_cap = env.operation_caps[op]
@@ -413,6 +490,9 @@ def _make_snapshot(
         for a in range(10)
         if a not in valid_actions
     }
+    rec_route = "HUMAN_FIRST" if (action_id // 5) == 0 else "AI_FIRST"
+    rec_lvl = capped_level if policy_recommended_level is None else policy_recommended_level
+    lvl_key = 0 if actual_level is None else int(actual_level)
     return {
         "event_id": event_id,
         "task_index": env.current_task_idx,
@@ -424,7 +504,10 @@ def _make_snapshot(
         "decision": {
             "policy": sess["policy_name"],
             "is_recorded_benchmark_policy": sess["policy_name"] in RECORDED_BENCHMARK_POLICIES,
-            "route": "HUMAN_FIRST" if (action_id // 5) == 0 else "AI_FIRST",
+            "route": rec_route,
+            "policy_recommended_route": rec_route,
+            "policy_recommended_level": rec_lvl,
+            "user_requested_level": user_requested_level,
             "action_id": action_id,
             "requested_level": requested_level,
             "capped_level": capped_level,
@@ -445,9 +528,9 @@ def _make_snapshot(
             "coding_after": km_after["domain_estimates"]["coding"],
             "science_before": km_before["domain_estimates"]["science"],
             "science_after": km_after["domain_estimates"]["science"],
-            "level_weight_used": KnowledgeEstimator.LEVEL_WEIGHTS[str(actual_level)]
-            if hasattr(KnowledgeEstimator, "LEVEL_WEIGHTS") and str(actual_level) in KnowledgeEstimator.LEVEL_WEIGHTS
-            else KnowledgeEstimator.LEVEL_WEIGHTS.get(actual_level, 1.0),
+            "level_weight_used": KnowledgeEstimator.LEVEL_WEIGHTS[str(lvl_key)]
+            if hasattr(KnowledgeEstimator, "LEVEL_WEIGHTS") and str(lvl_key) in KnowledgeEstimator.LEVEL_WEIGHTS
+            else KnowledgeEstimator.LEVEL_WEIGHTS.get(lvl_key, 1.0),
             "researcher_private": {
                 "mastery_before_pct": round(mastery_before * 100.0, 2),
                 "mastery_after_pct": round(float(env.learner._mastery) * 100.0, 2),
@@ -459,7 +542,7 @@ def _make_snapshot(
         "hint_pipeline": hint_pipeline_trace or {
             "task_id": task["task_id"],
             "operation": op,
-            "level": actual_level,
+            "level": lvl_key,
             "hint": hint_obj,
         },
         "reward": reward_parts,
@@ -645,35 +728,44 @@ def create_tutor_session(
         messages.append({
             "id": "msg_welcome",
             "event_id": "evt_init",
-            "role": "system",
-            "title": "New Session Ready",
-            "text": (
-                f"Configured Family {family} · Profile '{profile}' · Policy '{policy_name}' · Mode '{mode.upper()}'. "
-                f"Pre-transfer baseline: {round(pre_transfer * 100.0, 1)}%."
-            ),
+            "role": "assistant",
+            "title": "AI Tutor",
+            "text": "Ask me a coding or science question. I'll help you at the level of guidance you need.",
         })
-        snapshots["evt_init"] = _make_snapshot(
-            event_id="evt_init",
-            sess={"env": env, "policy_name": policy_name},
-            task=tasks_seq[0],
-            op=env._get_current_operation(tasks_seq[0]),
-            obs_before=obs0,
-            obs_after=obs0,
-            valid_actions=env.get_valid_actions(),
-            action_id=0,
-            policy_info={"policy": policy_name, "reason": "Session initialized; awaiting student question."},
-            requested_level=0,
-            capped_level=0,
-            actual_level=0,
-            hint_obj=hint_lookup(tasks_seq[0], env._get_current_operation(tasks_seq[0]), 0),
-            km_before=extract_knowledge_matrix(env.estimator),
-            km_after=extract_knowledge_matrix(env.estimator),
-            mastery_before=float(env.learner._mastery),
-            tdmg_before=float(env.learner._transfer_damage),
-            reward_parts={"progress_term": 0.0, "takeover_term": 0.0, "full_assist_term": 0.0, "transfer_term": 0.0, "step_reward": 0.0, "cumulative_reward": 0.0},
-            attempt_info=None,
-            transfer_info={"pre_transfer": round(pre_transfer * 100.0, 2), "post_transfer": None, "transfer_gain_pp": 0.0},
-        )
+        snapshots["evt_init"] = {
+            "event_id": "evt_init",
+            "neutral": True,
+            "task_index": 0,
+            "total_tasks": len(tasks_seq),
+            "task_id": None,
+            "domain": None,
+            "operation": None,
+            "difficulty": None,
+            "decision": None,
+            "knowledge": {
+                "before": extract_knowledge_matrix(env.estimator),
+                "after": extract_knowledge_matrix(env.estimator),
+                "coding_before": 0.5,
+                "coding_after": 0.5,
+                "science_before": 0.5,
+                "science_after": 0.5,
+                "level_weight_used": None,
+                "researcher_private": {
+                    "mastery_before_pct": round(float(env.learner._mastery) * 100.0, 2),
+                    "mastery_after_pct": round(float(env.learner._mastery) * 100.0, 2),
+                    "dependence_pct": round(float(env.learner._dependence) * 100.0, 1),
+                    "transfer_damage_before_pct": round(float(env.learner._transfer_damage) * 100.0, 2),
+                    "transfer_damage_after_pct": round(float(env.learner._transfer_damage) * 100.0, 2),
+                },
+            },
+            "hint_pipeline": None,
+            "reward": None,
+            "transfer": {
+                "pre_transfer": round(pre_transfer * 100.0, 2),
+                "post_transfer": None,
+                "transfer_gain_pp": 0.0,
+            },
+        }
         state = "AWAITING_QUESTION"
 
     sess_obj: Dict[str, Any] = {
@@ -766,8 +858,89 @@ def ask_question_in_session(
         "meta": {"domain": task_copy["domain"], "operation": op, "difficulty": task_copy["difficulty"]},
     })
 
-    if route == 0:
-        # HUMAN_FIRST: request independent attempt L0 first, no hint delivered yet
+    if sess["mode"] == "roleplay":
+        # Interactive conversational exploration mode: DO NOT force answer submission!
+        rec_route = "HUMAN_FIRST" if route == 0 else "AI_FIRST"
+        rec_level = capped_level
+        options = build_assistance_options(op, op_cap, rec_level)
+        sess["active_task_ctx"] = {
+            "task": task_copy,
+            "op": op,
+            "op_cap": op_cap,
+            "obs_before": obs_before,
+            "valid_actions": valid_actions,
+            "action_id": action_id,
+            "policy_info": pol_info,
+            "route": route,
+            "requested_level": requested_level,
+            "capped_level": capped_level,
+            "km_start": km_before,
+            "mastery_start": mastery_before,
+            "tdmg_start": tdmg_before,
+            "stage": 1,
+            "stage1_res": None,
+            "last_selected_level": None,
+        }
+        cap_note = (
+            f" Note: Full assistance is unavailable during {op.replace('_', ' ')} (max Level {op_cap})."
+            if op_cap < 4
+            else ""
+        )
+        sess["messages"].append({
+            "id": f"msg_a_{len(sess['messages'])}",
+            "event_id": ev_id,
+            "role": "assistant",
+            "title": "AI Tutor",
+            "text": f"How would you like to explore this problem?\nPolicy recommendation: {rec_route} · L{rec_level}.{cap_note}",
+            "meta": {
+                "route": rec_route,
+                "policy_recommended_level": rec_level,
+                "op": op,
+                "op_cap": op_cap,
+                "assistance_options": options,
+            },
+        })
+        sess["state"] = "EXPLORING_QUESTION"
+        sess["waiting_for_student_answer"] = False
+        sess["composer_prompt"] = "Ask a follow-up question, pick a guidance level above, or submit an optional attempt."
+        sess["snapshots"][ev_id] = _make_snapshot(
+            event_id=ev_id,
+            sess=sess,
+            task=task_copy,
+            op=op,
+            obs_before=obs_before,
+            obs_after=obs_before,
+            valid_actions=valid_actions,
+            action_id=action_id,
+            policy_info=pol_info,
+            requested_level=requested_level,
+            capped_level=capped_level,
+            actual_level=None,
+            hint_obj=sess["hint_lookup"](task_copy, op, rec_level),
+            km_before=km_before,
+            km_after=km_before,
+            mastery_before=mastery_before,
+            tdmg_before=tdmg_before,
+            reward_parts={
+                "progress_term": 0.0,
+                "takeover_term": 0.0,
+                "full_assist_term": 0.0,
+                "transfer_term": 0.0,
+                "step_reward": 0.0,
+                "cumulative_reward": round(sess["cumulative_reward"], 4),
+            },
+            attempt_info=None,
+            transfer_info={
+                "pre_transfer": round(sess["pre_transfer"] * 100.0, 2),
+                "post_transfer": None,
+                "transfer_gain_pp": 0.0,
+            },
+            hint_pipeline_trace=sess["inspect_fn"](task_copy["task_id"], op, rec_level),
+            user_requested_level=None,
+            policy_recommended_level=rec_level,
+        )
+    elif route == 0:
+        # Automated simulator HUMAN_FIRST: request independent attempt L0 first, no hint delivered yet
         sess["active_task_ctx"] = {
             "task": task_copy,
             "op": op,
@@ -1197,30 +1370,272 @@ def step_tutor_next(
     return format_tutor_state(sess)
 
 
+def choose_assistance_level(sess: Dict[str, Any], level: int) -> Dict[str, Any]:
+    """Deliver user-requested permitted hint option without updating knowledge or faking an attempt."""
+    ctx = sess.get("active_task_ctx")
+    if not ctx:
+        raise ValueError("No active question in this session. Ask a question first.")
+    task = ctx["task"]
+    op = ctx["op"]
+    op_cap = ctx["op_cap"]
+    if level < 0 or level > 4:
+        raise ValueError("Assistance level must be between 0 and 4.")
+    if level > op_cap:
+        raise ValueError(f"Level {level} is locked: operation '{op}' allows at most Level {op_cap}.")
+
+    env: ConfiguredEnv = sess["env"]
+    hint_obj = sess["hint_lookup"](task, op, level)
+    provenance_lbl = PROVENANCE_LABELS.get(hint_obj.get("source", "qwen"), "Recorded hint")
+    opt_meta = next((o for o in ASSISTANCE_OPTIONS_META if o["level"] == level), ASSISTANCE_OPTIONS_META[0])
+    ctx["last_selected_level"] = level
+
+    ev_id = f"evt_opt_{len(sess['messages'])}"
+    sess["messages"].append({
+        "id": f"msg_u_{len(sess['messages'])}",
+        "event_id": ev_id,
+        "role": "student",
+        "title": "Student",
+        "text": f"Selected {opt_meta['button_label']}",
+    })
+
+    if level == 0:
+        reply_text = (
+            "Try solving this problem on your own first—no substantive hint is shown at Level 0. "
+            "Whenever you want, you can ask a follow-up question, choose another level below, or open the optional answer box."
+        )
+    else:
+        reply_text = hint_obj["text"]
+
+    next_options = build_assistance_options(op, op_cap, ctx["capped_level"])
+    sess["messages"].append({
+        "id": f"msg_a_{len(sess['messages'])}",
+        "event_id": ev_id,
+        "role": "assistant",
+        "title": f"AI Tutor · L{level} ({opt_meta['short']})",
+        "text": reply_text,
+        "meta": {
+            "route": "HUMAN_FIRST" if ctx["route"] == 0 else "AI_FIRST",
+            "policy_recommended_level": ctx["capped_level"],
+            "user_requested_level": level,
+            "actual_level": level,
+            "source": hint_obj.get("source"),
+            "provenance_label": provenance_lbl,
+            "op": op,
+            "op_cap": op_cap,
+            "assistance_options": next_options,
+        },
+    })
+
+    km_now = extract_knowledge_matrix(env.estimator)
+    obs_now = env._get_obs()
+    sess["snapshots"][ev_id] = _make_snapshot(
+        event_id=ev_id,
+        sess=sess,
+        task=task,
+        op=op,
+        obs_before=ctx["obs_before"],
+        obs_after=obs_now,
+        valid_actions=ctx["valid_actions"],
+        action_id=ctx["action_id"],
+        policy_info=ctx["policy_info"],
+        requested_level=ctx["requested_level"],
+        capped_level=ctx["capped_level"],
+        actual_level=level,
+        hint_obj=hint_obj,
+        km_before=km_now,
+        km_after=km_now,  # Viewing a hint never increments knowledge automatically
+        mastery_before=float(env.learner._mastery),
+        tdmg_before=float(env.learner._transfer_damage),
+        reward_parts={
+            "progress_term": 0.0,
+            "takeover_term": 0.0,
+            "full_assist_term": 0.0,
+            "transfer_term": 0.0,
+            "step_reward": 0.0,
+            "cumulative_reward": round(sess["cumulative_reward"], 4),
+        },
+        attempt_info=None,
+        transfer_info={
+            "pre_transfer": round(sess["pre_transfer"] * 100.0, 2),
+            "post_transfer": None,
+            "transfer_gain_pp": 0.0,
+        },
+        hint_pipeline_trace=sess["inspect_fn"](task["task_id"], op, level),
+        user_requested_level=level,
+        policy_recommended_level=ctx["capped_level"],
+    )
+    sess["active_event_id"] = ev_id
+    return format_tutor_state(sess)
+
+
+def handle_followup_in_session(sess: Dict[str, Any], question_text: str) -> Dict[str, Any]:
+    """Handle conversational follow-up requests cleanly while preserving history."""
+    ctx = sess.get("active_task_ctx")
+    if not ctx:
+        return format_tutor_state(sess)
+    env: ConfiguredEnv = sess["env"]
+    task = ctx["task"]
+    op = ctx["op"]
+    op_cap = ctx["op_cap"]
+    last_lvl = ctx.get("last_selected_level")
+    if last_lvl is None:
+        suggested = ctx["capped_level"]
+    else:
+        suggested = min(op_cap, int(last_lvl) + 1)
+
+    ev_id = f"evt_fup_{len(sess['messages'])}"
+    sess["messages"].append({
+        "id": f"msg_u_{len(sess['messages'])}",
+        "event_id": ev_id,
+        "role": "student",
+        "title": "Student",
+        "text": question_text.strip(),
+    })
+
+    if last_lvl is not None and int(last_lvl) >= op_cap:
+        text = (
+            f"We have already reached Level {op_cap}, the maximum assistance permitted during "
+            f"{op.replace('_', ' ')}. You can review the permitted guidance above, ask a new question, or voluntarily submit an attempt."
+        )
+    else:
+        opt_name = ASSISTANCE_OPTIONS_META[suggested]["short"]
+        cap_msg = f" Higher levels above L{op_cap} remain locked for {op.replace('_', ' ')}." if op_cap < 4 else ""
+        text = f"Sure — choose any permitted guidance level below (I suggest Level {suggested}: {opt_name} next).{cap_msg}"
+
+    options = build_assistance_options(op, op_cap, suggested)
+    sess["messages"].append({
+        "id": f"msg_a_{len(sess['messages'])}",
+        "event_id": ev_id,
+        "role": "assistant",
+        "title": "AI Tutor",
+        "text": text,
+        "meta": {
+            "route": "HUMAN_FIRST" if ctx["route"] == 0 else "AI_FIRST",
+            "policy_recommended_level": ctx["capped_level"],
+            "user_requested_level": None,
+            "op": op,
+            "op_cap": op_cap,
+            "assistance_options": options,
+        },
+    })
+    km_now = extract_knowledge_matrix(env.estimator)
+    sess["snapshots"][ev_id] = _make_snapshot(
+        event_id=ev_id,
+        sess=sess,
+        task=task,
+        op=op,
+        obs_before=ctx["obs_before"],
+        obs_after=env._get_obs(),
+        valid_actions=ctx["valid_actions"],
+        action_id=ctx["action_id"],
+        policy_info=ctx["policy_info"],
+        requested_level=ctx["requested_level"],
+        capped_level=ctx["capped_level"],
+        actual_level=ctx.get("last_selected_level"),
+        hint_obj=sess["hint_lookup"](task, op, suggested),
+        km_before=km_now,
+        km_after=km_now,
+        mastery_before=float(env.learner._mastery),
+        tdmg_before=float(env.learner._transfer_damage),
+        reward_parts={
+            "progress_term": 0.0,
+            "takeover_term": 0.0,
+            "full_assist_term": 0.0,
+            "transfer_term": 0.0,
+            "step_reward": 0.0,
+            "cumulative_reward": round(sess["cumulative_reward"], 4),
+        },
+        attempt_info=None,
+        transfer_info={"pre_transfer": round(sess["pre_transfer"] * 100.0, 2), "post_transfer": None, "transfer_gain_pp": 0.0},
+        user_requested_level=None,
+        policy_recommended_level=ctx["capped_level"],
+    )
+    sess["active_event_id"] = ev_id
+    return format_tutor_state(sess)
+
+
+def submit_voluntary_attempt(
+    sess: Dict[str, Any],
+    student_answer: str = "",
+    user_label: Optional[str] = None,
+    self_outcome: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Record a voluntary student attempt in roleplay exploration mode and update KnowledgeEstimator."""
+    ctx = sess.get("active_task_ctx")
+    if not ctx:
+        raise ValueError("No active task to submit an answer for.")
+    env: ConfiguredEnv = sess["env"]
+    task = ctx["task"]
+    op = ctx["op"]
+    attempt_level = int(ctx["last_selected_level"]) if ctx.get("last_selected_level") is not None else 0
+
+    eval_r = _evaluate_roleplay_submission(task, student_answer, user_label, self_outcome)
+    env.learner._attempts += 1
+    if env.learner.family == "C" and env.learner._attempts > 1:
+        env.learner._mastery *= 0.985
+    if env.learner.family == "A" and attempt_level >= 3:
+        env.learner._transfer_damage += 0.025 * (attempt_level - 2)
+        if attempt_level == 4:
+            env.learner._transfer_damage += 0.025 * env.learner._dependence
+    if eval_r["success"]:
+        if env.learner.family == "C":
+            env.learner._mastery += 0.045 * (1.0 - env.learner._mastery)
+        elif attempt_level <= 2:
+            env.learner._mastery += 0.025 * (1.0 - env.learner._mastery)
+    env.learner._mastery = max(0.01, min(0.99, env.learner._mastery))
+    env.estimator.update(domain=task["domain"], operation=op, success=bool(eval_r["success"]), level=attempt_level)
+
+    res = {
+        "success": bool(eval_r["success"]),
+        "time": 35.0,
+        "frustrated": False,
+        "abandoned": False,
+        "copied": bool(attempt_level == 4 and eval_r["success"]),
+    }
+    sess["messages"].append({
+        "id": f"msg_u_{len(sess['messages'])}",
+        "event_id": sess["active_event_id"],
+        "role": "student",
+        "title": f"Voluntary Attempt (L{attempt_level})",
+        "text": (student_answer or f"Claim verdict: {user_label or self_outcome}").strip(),
+        "meta": {"grading_note": eval_r["grading_note"]},
+    })
+    ctx["stage1_res"] = res
+    ctx["capped_level"] = attempt_level
+    ctx["delivered_hint"] = sess["hint_lookup"](task, op, attempt_level)
+    _finalize_task(sess, ctx, res, second_res=res if attempt_level > 0 else None)
+    return format_tutor_state(sess)
+
+
 def format_tutor_state(sess: Dict[str, Any]) -> Dict[str, Any]:
     env: ConfiguredEnv = sess["env"]
     ctx = sess.get("active_task_ctx")
     km = extract_knowledge_matrix(env.estimator)
-    cur_t = env.tasks[min(env.current_task_idx, len(env.tasks) - 1)]
-    active_op = ctx["op"] if ctx else env._get_current_operation(cur_t, min(env.current_task_idx, len(env.tasks) - 1))
-    op_cap = env.operation_caps[active_op]
+    is_neutral = sess["state"] == "AWAITING_QUESTION"
 
-    # Build L0-L4 progression status indicators (only historical / active levels — never exposing locked answers)
+    cur_t = None if is_neutral else (ctx["task"] if ctx else env.tasks[min(env.current_task_idx, len(env.tasks) - 1)])
+    active_op = (ctx["op"] if ctx else (env._get_current_operation(cur_t, min(env.current_task_idx, len(env.tasks) - 1)) if cur_t else None))
+    op_cap = env.operation_caps[active_op] if active_op else None
+
     delivered_set = set(sess["delivered_levels"])
     current_lvl = None
     if ctx:
-        current_lvl = 0 if sess["state"] == "AWAITING_INDEPENDENT_ATTEMPT" else ctx["capped_level"]
-    ladder_status = []
-    for lv in range(5):
-        ladder_status.append({
-            "level": lv,
-            "label": ["Independent", "Reflective cue", "Conceptual hint", "Partial scaffold", "Full assistance"][lv],
-            "locked": lv > op_cap,
-            "active": current_lvl == lv,
-            "completed": lv in delivered_set,
-        })
+        if ctx.get("last_selected_level") is not None:
+            current_lvl = ctx["last_selected_level"]
+        elif sess["mode"] == "auto":
+            current_lvl = 0 if sess["state"] == "AWAITING_INDEPENDENT_ATTEMPT" else ctx["capped_level"]
 
-    # Compute optional post-task archive hints ONLY after TASK_COMPLETED or SESSION_COMPLETED
+    ladder_status = []
+    if not is_neutral and op_cap is not None:
+        for lv in range(5):
+            ladder_status.append({
+                "level": lv,
+                "label": ASSISTANCE_OPTIONS_META[lv]["short"],
+                "locked": lv > op_cap,
+                "active": current_lvl == lv,
+                "completed": lv in delivered_set,
+            })
+
     post_task_archive = None
     if sess["state"] in {"TASK_COMPLETED", "SESSION_COMPLETED"} and sess["messages"]:
         last_completed = next((m["meta"] for m in reversed(sess["messages"]) if m.get("meta", {}).get("completed_task")), None)
@@ -1234,6 +1649,7 @@ def format_tutor_state(sess: Dict[str, Any]) -> Dict[str, Any]:
 
     next_btn_label = {
         "AWAITING_QUESTION": "Ask a Question",
+        "EXPLORING_QUESTION": "Submit Optional Answer",
         "AWAITING_INDEPENDENT_ATTEMPT": "Attempt Answer" if sess["mode"] == "roleplay" else "Run Independent Attempt",
         "AWAITING_ASSISTED_ATTEMPT": "Try With Hint" if sess["mode"] == "roleplay" else "Run Assisted Attempt",
         "TASK_COMPLETED": f"Next Task ({env.current_task_idx + 1}/{len(env.tasks)})",
@@ -1257,13 +1673,17 @@ def format_tutor_state(sess: Dict[str, Any]) -> Dict[str, Any]:
         "seed": sess["seed"],
         "task_index": env.current_task_idx,
         "total_tasks": len(env.tasks),
-        "current_task": {
-            "task_id": cur_t["task_id"],
-            "domain": cur_t["domain"],
-            "operation": active_op,
-            "op_cap": op_cap,
-            "difficulty": cur_t.get("difficulty", 2),
-        },
+        "current_task": (
+            {
+                "task_id": cur_t["task_id"],
+                "domain": cur_t["domain"],
+                "operation": active_op,
+                "op_cap": op_cap,
+                "difficulty": cur_t.get("difficulty", 2),
+            }
+            if cur_t and active_op and op_cap is not None
+            else None
+        ),
         "waiting_for_student_answer": sess["waiting_for_student_answer"],
         "composer_prompt": sess["composer_prompt"],
         "next_step_label": next_btn_label,
